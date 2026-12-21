@@ -1,0 +1,15 @@
+# roy in a green tunic and cape
+character = "Roy"
+base = "Nr"
+name = "Emerald"
+
+[[swap]]
+from = "#243b64"
+to = "#1e5a32"
+range = 25
+
+# pale blue glove cuffs
+[[swap]]
+from = "#b6cfe7"
+to = "#b6e2c6"
+range = 20

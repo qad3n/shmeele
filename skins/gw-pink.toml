@@ -1,0 +1,9 @@
+# game and watch in hot pink, from the red costume
+character = "Mr. Game & Watch"
+base = "Re"
+name = "Pink"
+
+[[swap]]
+from = "#6e0000"
+to = "#a3376c"
+range = 30

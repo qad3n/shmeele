@@ -1,0 +1,16 @@
+# sheik in a magenta suit
+character = "Sheik"
+base = "Nr"
+name = "Pink"
+
+# the head wrap on the stock icon is shaded in a blue gray that stays
+[[swap]]
+from = "#638494"
+to = "#638494"
+range = 12
+textures = []
+
+[[swap]]
+from = "#272b62"
+to = "#75274d"
+range = 25

@@ -1,0 +1,21 @@
+# sheik in white wraps with an ice blue suit
+character = "Sheik"
+base = "Nr"
+name = "Snow"
+
+# the head wrap on the stock icon is shaded in a blue gray that stays
+[[swap]]
+from = "#638494"
+to = "#638494"
+range = 12
+textures = []
+
+[[swap]]
+from = "#192144"
+to = "#4a7fb0"
+range = 25
+
+[[swap]]
+from = "#a19c90"
+to = "#f0f0f4"
+range = 0.15
