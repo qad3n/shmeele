@@ -1,0 +1,107 @@
+[kit]
+# stage code the archive runs on: every generated stage runs on Battlefield code
+base = "NBa"
+# vanilla stage whose collision, points and ground param the archive keeps untouched
+layout = "NBa"
+# gobj of the base archive that holds the stage model and its collision
+stage_gobj = 6
+# background gobjs Battlefield cycles through, emptied because the sky lives in the stage gobj
+clear_gobjs = [1, 2, 4, 5]
+# the transition gobj keeps its joints and animation so the cycle keeps its vanilla timing, and draws nothing
+strip_gobjs = [3]
+# code:gobj of the vanilla stage gobj whose lights the stage takes, with that stage's fighter lights
+lights = "Sh:2"
+
+[deck]
+# the floor follows the collision top and the first hull points, then the kit parts carry on below
+hull_points = 2
+# back and front edge of the floor, game units
+depth = [-20.0, 20.0]
+# material: code:gobj:joint:dobj of a vanilla mesh, tile: game units per texture repeat, colors: vertex tints picked per corner
+top = { material = "Sh:2:6:3", tile = [14.2, 18.0], colors = ["#FFFFFF", "#EEDDCC", "#FFDDBB", "#EEEEEE", "#DDDDDD", "#DDBBAA", "#CCCCCC"] }
+trim = { material = "Sh:2:6:4", tile = [26.0, 35.0], colors = ["#FFFFFF", "#EEDDCC", "#DDDDDD", "#FFDDBB"] }
+# first color at the outer edge, last toward the middle
+under = { material = "Sh:2:6:5", tile = [14.2, 18.0], colors = ["#888888", "#555555"] }
+
+[deck.platform]
+depth = [-11.0, 11.0]
+# height of the side band and how far the underside steps in at each end
+band = 4.0
+inset = 1.6
+top = { material = "Sh:2:6:3", tile = [14.2, 18.0], colors = ["#FFFFFF", "#FFEEDD", "#EEEEEE", "#FFDDBB"] }
+trim = { material = "Sh:2:6:1", tile = [24.0, 20.0], colors = ["#FFFFFF", "#EEDDCC", "#DDDDDD"] }
+
+# parts: pieces of vanilla joints as code:gobj:joint or code:gobj:joint#piece (pieces by triangle count),
+# or { piece, move } to shift a piece inside its part,
+# at in game units, anchor top, bottom or center, scale, turn in degrees about y, mirror, tint,
+# bob = { height, frames, phase } for a slow float, graft = a whole vanilla joint with its animations
+[[part]]
+name = "islet"
+from = ["Sh:2:22#1"]
+anchor = "top"
+at = [0.0, -15.0, 0.0]
+scale = [1.02, 0.74, 0.6]
+
+[[part]]
+name = "column left"
+from = ["Sh:2:16#3"]
+at = [-62.0, 0.0, -14.5]
+
+[[part]]
+name = "column right"
+from = ["Sh:2:16#4"]
+at = [62.0, 0.0, -14.5]
+
+[[part]]
+name = "ruin left"
+from = ["Sh:2:6", "Sh:2:5", "Sh:2:22#1", "Sh:2:16#3", "Sh:2:16#4"]
+anchor = "center"
+at = [-178.0, 22.0, -215.0]
+turn = 18.0
+bob = { height = 3.0, frames = 720.0 }
+
+[[part]]
+name = "colonnade"
+# two standing columns, a fallen one and rubble moved onto the islet top, moves in Temple archive units
+from = [
+    "Sh:2:22#0",
+    { piece = "Sh:2:16#0", move = [-300.45, 27.5, 78.6] },
+    { piece = "Sh:2:16#1", move = [-276.05, 27.5, 23.7] },
+    { piece = "Sh:2:16#5", move = [-101.15, 32.1, 59.9] },
+    { piece = "Sh:2:16#7", move = [-107.2, 27.5, 63.2] },
+]
+anchor = "center"
+at = [205.0, 30.0, -280.0]
+scale = 0.85
+turn = -20.0
+bob = { height = 4.0, frames = 900.0, phase = 0.5 }
+
+[[part]]
+name = "far temple"
+# the Temple island far off, its pieces in the places HAL gave them
+from = ["Sh:2:17", "Sh:2:19", "Sh:2:9", "Sh:2:12", "Sh:2:14", "Sh:2:11", "Sh:2:22#0"]
+anchor = "center"
+at = [-430.0, 15.0, -900.0]
+scale = 0.9
+turn = 14.0
+
+[[part]]
+name = "far castle"
+from = ["Sh:2:18"]
+anchor = "center"
+at = [400.0, 60.0, -800.0]
+turn = -25.0
+
+[[part]]
+name = "sky"
+# the Temple sky dome with its cloud animation
+graft = "Sh:1:1"
+anchor = "origin"
+at = [0.0, 0.0, 0.0]
+
+[preview]
+# vanilla stages rendered beside the stage: camera x, y and view width in that stage's archive units
+reference = [
+    { source = "Sh", x = -210.0, y = 20.0, width = 190.0 },
+    { source = "NBa", x = 0.0, y = 40.0, width = 300.0, gobjs = [6] },
+]
