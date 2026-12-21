@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Checks that keep mod code apart from the game's code. Run by tools/mod.py build."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MOD_DIR = ROOT / "src" / "mod"
+# trees the mod may only reach through guarded lines
+GAME_DIRS = [
+    "src/melee",
+    "src/sysdolphin",
+    "src/MSL",
+    "src/Runtime",
+    "src/dolphin",
+    "libs",
+    "extern",
+]
+GUARD = "MUST_MATCH"
+DIRECTIVE = re.compile(r"#\s*(ifndef|ifdef|if|elif|else|endif)\b\s*(.*)")
+OPENERS = ("if", "ifdef", "ifndef")
+MOD_CALL = re.compile(r"\bmod[A-Z]\w*_\w+")
+OBJECT = re.compile(r'Object\(\s*\w+,\s*"(mod/[^"]+)"')
+# calls that stop the game on a missing file or a full heap, or that draw from the gameplay rng
+BANNED = {
+    "lbArchive_LoadArchive": "use modArchive_Open, it gives NULL where this asserts",
+    "lbArchive_LoadSymbols": "use modArchive_Open, it gives NULL where this asserts",
+    "HSD_MemAlloc": "asserts on a full heap, use static storage or modArchive",
+    "HSD_Randi": "gameplay rng",
+    "HSD_Randf": "gameplay rng",
+    "HSD_Rand": "gameplay rng",
+}
+# reviewed uses of a banned call: file -> calls
+ALLOWED = {
+    # one menu draw over vanilla and mod stages, only with a mod stage in random
+    "stages/stagepage.c": {"HSD_Randi"},
+}
+
+
+def git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout
+
+
+def matching_view(text: str) -> str:
+    """The source the matching build compiles: guard blocks resolved with the guard defined."""
+    kept: list[str] = []
+    # one entry per open conditional: None for a foreign one, else whether its lines are live
+    stack: list[bool | None] = []
+    for line in text.splitlines():
+        match = DIRECTIVE.match(line.strip())
+        if match:
+            directive, argument = match.group(1), match.group(2).split("//")[0].strip()
+            if directive in ("ifdef", "ifndef") and argument == GUARD:
+                stack.append(directive == "ifdef")
+                continue
+            if directive in OPENERS:
+                stack.append(None)
+            elif directive == "else" and stack and stack[-1] is not None:
+                stack[-1] = not stack[-1]
+                continue
+            elif directive == "endif" and stack and stack.pop() is not None:
+                continue
+        if all(live is not False for live in stack):
+            kept.append(line)
+    return re.sub(r"\s+", "", "\n".join(kept))
+
+
+def check_guards() -> list[str]:
+    """Every edit to a game file sits inside a guard block, so the matching build sees upstream code."""
+    errors = []
+    changed = git("diff", "--name-only", "HEAD", "--", *GAME_DIRS).split()
+    for name in changed:
+        path = ROOT / name
+        if not path.exists():
+            errors.append(f"{name}: game file deleted")
+            continue
+        if matching_view(git("show", f"HEAD:{name}")) != matching_view(
+            path.read_text()
+        ):
+            errors.append(f"{name}: an edit sits outside #ifndef {GUARD}")
+    added = git("ls-files", "--others", "--exclude-standard", "--", *GAME_DIRS).split()
+    errors += [
+        f"{name}: new file in a game folder, mod code lives in src/mod"
+        for name in added
+    ]
+    return errors
+
+
+def check_hooks() -> list[str]:
+    """A game file names mod code only inside a guard block."""
+    errors = []
+    for folder in GAME_DIRS:
+        for path in (ROOT / folder).rglob("*.[ch]"):
+            text = path.read_text(errors="replace")
+            if "mod" not in text:
+                continue
+            visible = matching_view(text)
+            for call in sorted(set(MOD_CALL.findall(text))):
+                if call in visible:
+                    errors.append(
+                        f"{path.relative_to(ROOT)}: {call} is outside #ifndef {GUARD}"
+                    )
+    return errors
+
+
+def check_registered() -> list[str]:
+    """Every mod source builds, and every registered mod object exists."""
+    registered = set(OBJECT.findall((ROOT / "configure.py").read_text()))
+    sources = {
+        f"mod/{path.relative_to(MOD_DIR).as_posix()}" for path in MOD_DIR.rglob("*.c")
+    }
+    errors = [
+        f"src/{name}: not registered in configure.py"
+        for name in sorted(sources - registered)
+    ]
+    errors += [
+        f"configure.py: {name} has no source file"
+        for name in sorted(registered - sources)
+    ]
+    return errors
+
+
+def check_banned() -> list[str]:
+    """Mod code stays off the calls that hang the game or move the gameplay rng."""
+    errors = []
+    for path in sorted(MOD_DIR.rglob("*.c")):
+        name = path.relative_to(MOD_DIR).as_posix()
+        code = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S)
+        for call, reason in BANNED.items():
+            if re.search(rf"\b{call}\s*\(", code) and call not in ALLOWED.get(
+                name, set()
+            ):
+                errors.append(f"src/mod/{name}: {call}, {reason}")
+    return errors
+
+
+CHECKS = [check_guards, check_hooks, check_registered, check_banned]
+
+
+def run() -> list[str]:
+    return [error for check in CHECKS for error in check()]
+
+
+def main() -> None:
+    errors = run()
+    for error in errors:
+        print(f"modcheck: {error}", file=sys.stderr)
+    if errors:
+        sys.exit(1)
+    print("modcheck: ok")
+
+
+if __name__ == "__main__":
+    main()
