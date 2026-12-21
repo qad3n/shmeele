@@ -210,6 +210,14 @@ parser.add_argument(
     action="store_false",
     help="do not always run dtk dol apply after linking",
 )
+parser.add_argument(
+    "--smoke",
+    metavar="FAULT",
+    type=int,
+    nargs="?",
+    const=0,
+    help="build the mod stage smoke test (tools/smoke.py), FAULT 1-3 forces a crash on stage 0",
+)
 args = parser.parse_args()
 
 if args.debug and args.sym == "auto":
@@ -330,6 +338,10 @@ if args.non_matching:
     args.always_apply = False
 else:
     cflags_base.append("-DMUST_MATCH")
+
+if args.smoke is not None:
+    cflags_base.append("-DMOD_STAGE_SMOKE")
+    cflags_base.append(f"-DMOD_STAGE_SMOKE_FAULT={args.smoke}")
 
 if args.verbose:
     cflags_base.append("-verbose")
@@ -2023,6 +2035,42 @@ config.libs = [
                 "sysdolphin/baselib/hsd_3B5C.c",
                 extra_cflags=["-Cpp_exceptions on"],
             ),
+        ],
+    ),
+    MeleeLib(
+        "mod (Mod)",
+        [
+            Object(Equivalent, "mod/core/archive.c"),
+            Object(Equivalent, "mod/core/label.c"),
+            Object(Equivalent, "mod/core/recover.c"),
+            Object(Equivalent, "mod/core/savelayout.c"),
+            Object(Equivalent, "mod/core/vsrules.c"),
+            Object(Equivalent, "mod/rules/hazardlist.c"),
+            Object(Equivalent, "mod/rules/hazards.c"),
+            Object(Equivalent, "mod/rules/ruleplus.c"),
+            Object(Equivalent, "mod/rules/stagefirst.c"),
+            Object(Equivalent, "mod/css/randomchar.c"),
+            Object(Equivalent, "mod/match/banner.c"),
+            Object(Equivalent, "mod/stages/stagelist.c"),
+            Object(Equivalent, "mod/stages/stageload.c"),
+            Object(Equivalent, "mod/stages/stagemusic.c"),
+            Object(Equivalent, "mod/stages/stagepage.c"),
+            Object(Equivalent, "mod/stages/stageprefs.c"),
+            Object(Equivalent, "mod/stages/smoke.c"),
+            Object(Equivalent, "mod/stages/stageswitch.c"),
+            Object(Equivalent, "mod/training/combo.c"),
+            Object(Equivalent, "mod/training/debugcfg.c"),
+            Object(Equivalent, "mod/training/debugdraw.c"),
+            Object(Equivalent, "mod/training/displaymenu.c"),
+            Object(Equivalent, "mod/training/fighterstate.c"),
+            Object(Equivalent, "mod/training/framedata.c"),
+            Object(Equivalent, "mod/training/framestep.c"),
+            Object(Equivalent, "mod/training/hud.c"),
+            Object(Equivalent, "mod/training/inputdisplay.c"),
+            Object(Equivalent, "mod/training/ledgeinfo.c"),
+            Object(Equivalent, "mod/costumes/costumeacc.c"),
+            Object(Equivalent, "mod/costumes/costumeart.c"),
+            Object(Equivalent, "mod/costumes/costumelist.c"),
         ],
     ),
 ]

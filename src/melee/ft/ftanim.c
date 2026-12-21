@@ -19,6 +19,10 @@
 #include <sysdolphin/baselib/mtx.h>
 #include <sysdolphin/baselib/object.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumelist.h>
+#endif
+
 static HSD_AnimJoint* ftAnim_804590D8[30];
 static HSD_MatAnimJoint* ftAnim_804590D8_unk[30];
 static HSD_Joint* ftAnim_804590D8_F0[30];
@@ -1011,7 +1015,13 @@ void ftAnim_80070200(Fighter* fp, ftData_x8_x8* r4, CostumeTObjList* r5,
     if (r5->n_costume_tobjs > ARRAY_SIZE(r5->costume_tobjs)) {
         HSD_ASSERTREPORT(1228, 0, "fighter tobj num over!\n");
     }
+#ifndef MUST_MATCH
+    r5->x5D0 = r4->xC[modCostumeList_Base(fp->kind, fp->costume_id)]
+                   ? r4->xC[modCostumeList_Base(fp->kind, fp->costume_id)]
+                   : r4->xC[0];
+#else
     r5->x5D0 = r4->xC[fp->costume_id] ? r4->xC[fp->costume_id] : r4->xC[0];
+#endif
 
     for (i = 0; i < r5->n_costume_tobjs; i++) {
         r5->costume_tobjs[i] = ftParts_80075240(r6, r5->x5D0[i]);

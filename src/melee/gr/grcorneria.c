@@ -1,5 +1,9 @@
 #include "grcorneria.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <placeholder.h>
 
 #include "granime.h"
@@ -685,9 +689,15 @@ void grCorneria_801DD9A8(Ground_GObj* gobj)
         grZakoGenerator_801CA43C(gp->u.corneria.xCC, Ground_801C3FA4(gobj, 0),
                                  speed);
 
-        grCorneria_801E1348(gobj);
+#ifndef MUST_MATCH
+        if (modHazards_IsActive(St_Kind_Corneria))
+#endif
+            grCorneria_801E1348(gobj);
         grCorneria_801E0E40();
-        grCorneria_801DCE1C();
+#ifndef MUST_MATCH
+        if (modHazards_IsActive(St_Kind_Corneria))
+#endif
+            grCorneria_801DCE1C();
     }
 
     for (i = 0; i < 5; i++) {

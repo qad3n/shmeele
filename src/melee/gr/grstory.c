@@ -14,6 +14,10 @@
 #include <sysdolphin/baselib/gobjproc.h>
 #include <sysdolphin/baselib/random.h>
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 /* 1E302C */ static void grStory_801E302C(bool);
 /* 1E36D0 */ static lbColl_80008D30_arg1* grStory_801E36D0(enum_t);
 
@@ -227,6 +231,11 @@ void grStory_801E3418(Ground_GObj* gobj)
 
     Ground* gp = GET_GROUND(gobj);
 
+#ifndef MUST_MATCH
+    if (!modHazards_IsActive(St_Kind_Story)) {
+        return;
+    }
+#endif
     // Don't trigger if any shy guys are still onscreen
     if (it_8026B3C0(It_Kind_Heiho) != 0) {
         return;

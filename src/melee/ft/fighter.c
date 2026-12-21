@@ -92,6 +92,10 @@
 #include <sysdolphin/baselib/mtx.h>
 #include <sysdolphin/baselib/random.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#endif
+
 extern MotionState* ftData_CharacterStateTables[Ft_Kind_Max];
 
 /// ==== fighter.c variables ====
@@ -892,6 +896,9 @@ Fighter_GObj* Fighter_Create(struct plAllocInfo* input)
     Fighter_Create_Inline2(gobj);
 
     ftColl_8007B320(gobj);
+#ifndef MUST_MATCH
+    modCostumeAcc_Create(gobj);
+#endif
     fp->x890_cameraBox = Camera_80029020();
 
     jobj = GET_JOBJ(gobj);
@@ -3100,6 +3107,9 @@ void Fighter_Unload_8006DABC(void* user_data)
     it_8026B7F8(fp->gobj);
     Camera_800290D4(fp->x890_cameraBox);
     ftCo_UnloadDynamicBones(fp);
+#ifndef MUST_MATCH
+    modCostumeAcc_Destroy(fp);
+#endif
     ftColl_800765AC(fp->gobj);
     ft_80088C5C(fp->gobj);
     lbShadow_8000EE8C(&fp->x20A4);

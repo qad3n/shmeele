@@ -23,6 +23,14 @@
 #include <sysdolphin/baselib/sislib.h>
 #include <sysdolphin/baselib/video.h>
 
+#ifndef MUST_MATCH
+#include <mod/core/recover.h>
+#include <mod/costumes/costumeart.h>
+#include <mod/costumes/costumelist.h>
+#include <mod/rules/stagefirst.h>
+#include <mod/stages/smoke.h>
+#endif
+
 struct routingInfo {
     u8 curr_mode;     ///< ::GameModeKind
     u8 pending_mode;  ///< ::GameModeKind
@@ -183,10 +191,15 @@ void gm_801A4014(GameMode* mode)
         (GameScene*) ((uintptr_t) gm_FindGameSceneHandler(kind) | (zero = 0));
     gm_801A4BD4();
     gm_801A4B88(info);
+#ifdef MUST_MATCH
     if (scene->on_enter != NULL) {
         scene->on_enter(info->enter_data);
     }
     gm_801A4D34(scene->on_frame, info);
+#else
+    modRecover_Run(scene, info);
+    modCostumeArt_CloseCss();
+#endif
     if (!gmMainLib_8046B0F0.resetting && scene->on_exit != NULL) {
         scene->on_exit(info->exit_data);
     }
@@ -203,6 +216,10 @@ void gm_801A4014(GameMode* mode)
         } else {
             sm->routing.curr_state_id = nextState(mode->states);
         }
+#ifndef MUST_MATCH
+        sm->routing.curr_state_id = modStageFirst_RouteState(
+            mode->kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
+#endif
     }
     lb_8001CDB4();
     lbCardNew_CompleteAllTasks(11);
@@ -338,6 +355,11 @@ u8 runGameMode(u8 mode_kind)
     if (mode->on_load != NULL) {
         mode->on_load();
     }
+#ifndef MUST_MATCH
+    sm->routing.curr_state_id = modStageFirst_RouteState(
+        mode_kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
+    modCostumeList_Sync(mode_kind);
+#endif
     while (!sm->pending_mode_change) {
         if (state_machine.get_override != NULL &&
             (override = state_machine.get_override(), override != GM_COUNT))
@@ -389,6 +411,11 @@ void gm_801A4510(void)
 
     while (true) {
         u8 next_mode = runGameMode(state_machine.routing.curr_mode);
+#ifndef MUST_MATCH
+#ifdef MOD_STAGE_SMOKE
+        next_mode = modSmoke_Mode(next_mode);
+#endif
+#endif
         if (gmMainLib_8046B0F0.resetting) {
             gmMainLib_8046B0F0.resetting = false;
         }

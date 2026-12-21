@@ -22,6 +22,13 @@
 #include <sysdolphin/baselib/jobj.h>
 #include <sysdolphin/baselib/lobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeart.h>
+#include <mod/match/banner.h>
+#include <mod/stages/smoke.h>
+#include <mod/training/hud.h>
+#endif
+
 static struct ifAll_804A0FD8_t {
     /* 0x00 */ HSD_GObj* gobj;
     /* 0x04 */ HSD_GObj* gobj_2;
@@ -241,12 +248,23 @@ void ifAll_802F390C(void)
     un_802FD4C8();
     un_802FF1B4();
     un_802FF498();
+#ifndef MUST_MATCH
+    modHud_Create();
+    modBanner_Load();
+    modCostumeArt_LoadStocks();
+#ifdef MOD_STAGE_SMOKE
+    modSmoke_Watch();
+#endif
+#endif
 }
 
 void ifAll_802F3A64(void)
 {
     struct ifAll_804A0FD8_t* data;
 
+#ifndef MUST_MATCH
+    modHud_Destroy();
+#endif
     un_802FE390();
     ifStock_802FB390();
     ifStock_802FB41C();
@@ -256,6 +274,10 @@ void ifAll_802F3A64(void)
     ifTime_FreeTimers();
     ifStatus_802F6804();
     ifStatus_802F7220();
+#ifndef MUST_MATCH
+    modBanner_Unload();
+    modCostumeArt_UnloadStocks();
+#endif
 
     data = &ifAll_804A0FD8;
     if (data->gobj != NULL) {

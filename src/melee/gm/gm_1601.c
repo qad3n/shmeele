@@ -42,6 +42,10 @@
 #include <sysdolphin/baselib/sislib.h>
 #include <sysdolphin/baselib/video.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumelist.h>
+#endif
+
 struct lbl_80473700_t {
     /* +0 */ char pad_0[0x114];
 };
@@ -4069,6 +4073,11 @@ void fn_80168A6C(void* arg0, void* arg1, s32 idx)
 f32 gm_80168B34(CharacterKind ckind, int arg1, int arg2)
 {
     int base;
+#ifndef MUST_MATCH
+    /* vanilla reads base from the ckind register for kinds below zelda */
+    base = ckind;
+    arg2 = modCostumeList_Icon(ckind, arg1, arg2);
+#endif
     if (ckind == CKind_GKoops) {
         return 58.0F;
     }

@@ -20,6 +20,11 @@
 #include <sysdolphin/baselib/memory.h>
 #include <sysdolphin/baselib/sislib.h>
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazardlist.h>
+#include <mod/stages/stageswitch.h>
+#endif
+
 #define NUM_STAGES 29
 
 typedef struct MnStageSwData {
@@ -55,6 +60,14 @@ static u8 mnStageSw_stageIcons[NUM_STAGES] = {
     0x1D, 0x17, 0x0F, 0x10, 0x12, 0x13, 0x14, 0x15, 0x1A, 0x1B,
     0x1C, 0x16, 0x18, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24,
 };
+
+#ifndef MUST_MATCH
+/* stage queries below go through the hazards list */
+#define gm_80164430 modHazardList_IsSelectable
+#define gm_IsStageUnlocked modHazardList_IsStageOn
+#define gm_801641E4 modHazardList_SetStageOn
+#define gm_801641CC modStageSwitch_Kind
+#endif
 
 static f32 mnStageSw_804D4BB8[2] = { 0.0F, 1.0F };
 static HSD_GObj* mnStageSw_804D6BF0;
@@ -120,7 +133,13 @@ static void mnStageSw_802359C8(MnStageSwData* data)
             HSD_SisLib_803A6368(text,
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
+#ifndef MUST_MATCH
+            modHazardList_SetLockedName(
+                text, mnStageSw_803ED4C4[i],
+                mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
+#else
             HSD_SisLib_803A6368(text, 0x25);
+#endif
         }
     }
 
@@ -137,7 +156,13 @@ static void mnStageSw_802359C8(MnStageSwData* data)
             HSD_SisLib_803A6368(text,
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
+#ifndef MUST_MATCH
+            modHazardList_SetLockedName(
+                text, mnStageSw_803ED4C4[i],
+                mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
+#else
             HSD_SisLib_803A6368(text, 0x25);
+#endif
         }
     }
 }
@@ -223,6 +248,13 @@ static void mnStageSw_80235DC8(const u8* user_data, s32 buttons)
     u8 idx;
 
     idx = mn_804A04F0.hovered_selection;
+#ifndef MUST_MATCH
+    if (modStageSwitch_Flip(mnStageSw_804D6BF0->user_data, buttons,
+                            mnStageSw_803ED4C4))
+    {
+        return;
+    }
+#endif
     if (buttons & 1) {
         do {
             switch (idx) {
@@ -325,7 +357,13 @@ static void fn_80235F80(HSD_GObj* gobj)
                 if (*(confirmed = &mn_804A04F0.confirmed_selection) != 0) {
                     user_data = mnStageSw_804D6BF0->user_data;
                     count = mnStageSw_CountEnabled(user_data);
+#ifndef MUST_MATCH
+                    if (count > 1 || modHazardList_IsOpen() ||
+                        modStageSwitch_IsModPage())
+                    {
+#else
                     if (count > 1) {
+#endif
                         enabled = 0;
                     } else {
                         enabled = 1;
@@ -592,6 +630,9 @@ static void fn_80236998(HSD_GObj* gobj)
                 return;
             case 2:
             case 4:
+#ifndef MUST_MATCH
+                modStageSwitch_Close();
+#endif
                 mnStageSw_FreeTexts(data);
                 HSD_GObjFree(gobj);
                 return;
@@ -773,6 +814,11 @@ void mnStageSw_80237410(void)
     HSD_GObj* gobj;
     HSD_GObjProc* proc;
 
+#ifndef MUST_MATCH
+    modHazardList_SetOpen(mn_804A04F0.hovered_selection ==
+                          RULEPLUS_STAGE_HAZARDS);
+    modStageSwitch_Open();
+#endif
     mn_804A04F0.prev_menu = mn_804A04F0.cur_menu;
     mn_804A04F0.cur_menu = 0x11;
     mn_804A04F0.hovered_selection = mnStageSw_80235C58(0);

@@ -43,6 +43,18 @@
 #include <sysdolphin/baselib/sislib.h>
 #include <sysdolphin/baselib/sislib_font.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeart.h>
+#include <mod/costumes/costumelist.h>
+#include <mod/css/randomchar.h>
+
+#define gm_GetNumCostumesForCKind modCostumeList_Colors
+
+static bool mnCharSel_IsRandomHidden(int door);
+static void mnCharSel_HideRandomName(HSD_Text* text, int door);
+static void mnCharSel_RestoreRandom(s32 doors);
+#endif
+
 static u8 mnCharSel_804D50C8[4] = { 1, 2, 4, 8 };
 static u8 mnCharSel_804D50CC[4] = { 1, 0, 0, 2 };
 static u8 mnCharSel_804D50D0[8] = { 2, 0, 1, 0, 5, 3, 4, 0 };
@@ -1193,6 +1205,9 @@ void mnCharSel_8025DB34(u8 arg0)
                 mnCharSel_803F0E8C[arg0].data->text, 0,
                 (char*) gm_80160980(icons[sel_icon].char_kind));
         }
+#ifndef MUST_MATCH
+        mnCharSel_HideRandomName(mnCharSel_803F0E8C[arg0].data->text, arg0);
+#endif
     }
 
     /* Costume duplicate check */
@@ -1535,8 +1550,20 @@ void mnCharSel_8025DB34(u8 arg0)
                 }
                 mnCharSel_804D6CB0->vs.start.players[port].color = color;
             }
+#ifndef MUST_MATCH
+            hud_idx += modCostumeArt_Door(
+                           arg0, mnCharSel_803F0DFC.doors[arg0].costume_joint,
+                           icons[final_icon].char_kind, color) *
+                       0x1E;
+#else
             hud_idx += color * 0x1E;
+#endif
+#ifndef MUST_MATCH
+            mnCharSel_8025D5AC((int) arg0, hud_idx,
+                               mnCharSel_IsRandomHidden(arg0));
+#else
             mnCharSel_8025D5AC((int) arg0, hud_idx, 0);
+#endif
         }
     }
 }
@@ -1610,6 +1637,50 @@ static struct CSSCharModel {
     /* 0x10 */ float x10;
     /* 0x14 */ float x14;
 }* mnCharSel_804A0BD0[4];
+
+#ifndef MUST_MATCH
+/* a random pick resting on the card keeps its roll secret until the match */
+static bool mnCharSel_IsRandomHidden(int door)
+{
+    return modRandomChar_IsDoor(door) && mnCharSel_804A0BD0[door]->x5 == 0;
+}
+
+static void mnCharSel_HideRandomName(HSD_Text* text, int door)
+{
+    if (mnCharSel_IsRandomHidden(door)) {
+        HSD_SisLib_803A70A0(text, 0, (char*) modRandomChar_Name);
+    }
+}
+
+/* coming back to the css rolls again so every match gets a fresh pick */
+static void mnCharSel_RestoreRandom(s32 doors)
+{
+    s32 door;
+
+    for (door = 0; door < doors; door++) {
+        struct CSSCharModel* token = mnCharSel_804A0BD0[door];
+
+        if (!modRandomChar_IsDoor(door) ||
+            mnCharSel_803F0DFC.doors[door].p_kind == 3)
+        {
+            continue;
+        }
+        if (mnCharSel_803F0DFC.doors[door].sel_icon >= 0x19) {
+            modRandomChar_SetDoor(door, false);
+            continue;
+        }
+        modRandomChar_PlaceToken(&token->x8, &token->xC);
+        token->x10 = token->x8;
+        token->x14 = token->xC;
+        mnCharSel_8025FB50(door, 0);
+        do {
+            mnCharSel_803F0DFC.doors[door].costume =
+                HSD_Randi(gm_GetNumCostumesForCKind(
+                    icons[mnCharSel_803F0DFC.doors[door].sel_icon].char_kind));
+        } while (isDuplicateCostume(door));
+    }
+}
+#endif
 
 static inline void updateStockIcons(struct CSSDoorsData2* stock_data,
                                     HSD_JObj** stock_jobj, s32 i)
@@ -2003,6 +2074,10 @@ void mnCharSel_8025FB50(u8 door, s32 arg1)
     s32 icon_idx;
     s32 icon_offset;
     HSD_JObj* icon_jobj;
+#ifndef MUST_MATCH
+    bool hidden = modRandomChar_IsOnCard(mnCharSel_804A0BD0[door]->x8,
+                                         mnCharSel_804A0BD0[door]->xC);
+#endif
 
     do {
         s32 temp = HSD_Randi(0x19);
@@ -2027,14 +2102,27 @@ void mnCharSel_8025FB50(u8 door, s32 arg1)
     }
 
     mnCharSel_804A0BD0[door]->x5 = 0;
+#ifndef MUST_MATCH
+    if (!hidden) {
+#endif
     mnCharSel_804A0BD0[door]->x8 = 3.4f + icons[icon_idx].bound_l;
     mnCharSel_804A0BD0[door]->xC = -3.0f + icons[icon_idx].bound_u;
+#ifndef MUST_MATCH
+    }
+#endif
     if (arg1 != 0) {
         mnCharSel_804A0BD0[door]->x10 = mnCharSel_804A0BD0[door]->x8;
         mnCharSel_804A0BD0[door]->x14 = mnCharSel_804A0BD0[door]->xC;
     }
     HSD_GObjGXLink_803909D8(mnCharSel_804A0BD0[door]->gobj,
                             mnCharSel_804A0BC0[mnCharSel_804D6CF5 - 1]->gobj);
+#ifndef MUST_MATCH
+    modRandomChar_SetDoor(door, hidden);
+    if (hidden) {
+        OSReport("mod: random pick hidden for door %d\n", door);
+        return;
+    }
+#endif
 
     if (mnCharSel_804D6CF5 == 1) {
         lb_80011E24(mnCharSel_804D6CC0, &icon_jobj,
@@ -2063,6 +2151,9 @@ s32 mnCharSel_8025FDEC(u8 door)
     int player;
     s8 c_kind;
     int icon_idx;
+#ifndef MUST_MATCH
+    bool hidden = modRandomChar_IsDoor(door);
+#endif
 
     if (mnCharSel_804D6CF5 == 1) {
         if (door != 0) {
@@ -2096,6 +2187,12 @@ s32 mnCharSel_8025FDEC(u8 door)
 
         mnCharSel_804A0BD0[door]->x8 = 3.4f + icons[icon_idx].bound_l;
         mnCharSel_804A0BD0[door]->xC = -3.0f + icons[icon_idx].bound_u;
+#ifndef MUST_MATCH
+        if (hidden) {
+            modRandomChar_PlaceToken(&mnCharSel_804A0BD0[door]->x8,
+                                     &mnCharSel_804A0BD0[door]->xC);
+        }
+#endif
 
         mnCharSel_803F0DFC.doors[door].sel_icon_prev = icon_idx;
         mnCharSel_803F0DFC.doors[door].sel_icon = icon_idx;
@@ -2113,14 +2210,25 @@ s32 mnCharSel_8025FDEC(u8 door)
             lb_80011E24(mnCharSel_804D6CC0, &sp10, icons[icon_idx].joint_id_vs,
                         -1);
         }
+#ifndef MUST_MATCH
+        if (!hidden) {
+#endif
         HSD_ForeachAnim(sp10, JOBJ_TYPE, TOBJ_MASK, HSD_AObjReqAnim,
                         AOBJ_ARG_AF, 10.0);
 
         icons[icon_idx].anim_timer = 0xC;
+#ifndef MUST_MATCH
+        }
+#endif
 
         pickUniqueCostume(door);
 
-        if (mnCharSel_804D6CF6 != 3 && mnCharSel_804D6CF6 != 4) {
+#ifndef MUST_MATCH
+        if (!hidden && mnCharSel_804D6CF6 != 3 && mnCharSel_804D6CF6 != 4)
+#else
+        if (mnCharSel_804D6CF6 != 3 && mnCharSel_804D6CF6 != 4)
+#endif
+        {
             int sel = mnCharSel_803F0DFC.doors[door].sel_icon;
             lbAudioAx_80023870(icons[sel].sfx, 0x7F, 0x40, sel + 0x8A);
             gm_80168C5C(icons[sel].char_kind);
@@ -2134,6 +2242,11 @@ void mnCharSel_CostumeChange(int door, u32 input)
 {
     u8 prev_costume = mnCharSel_803F0DFC.doors[door].costume;
 
+#ifndef MUST_MATCH
+    if (mnCharSel_IsRandomHidden(door)) {
+        return;
+    }
+#endif
     if (mnCharSel_803F0DFC.doors[door].sel_icon >= 0x19) {
         return;
     }
@@ -2548,6 +2661,9 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                         .players[player_idx]
                                         .ckind = ChKind_None;
                                 }
+#ifndef MUST_MATCH
+                                modRandomChar_SetDoor(door, false);
+#endif
                             }
                             mnCharSel_8025DB34(door);
                             cursor->x5 = 2;
@@ -2568,7 +2684,13 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                             break;
                                         }
                                     }
-                                    if (icon_count == 0x19) {
+#ifndef MUST_MATCH
+                                    if (icon_count == 0x19 ||
+                                        modRandomChar_IsOnCard(m->x8, m->xC))
+#else
+                                    if (icon_count == 0x19)
+#endif
+                                    {
                                         mnCharSel_8025FB50(door, 0);
                                         while (true) {
                                             mnCharSel_803F0DFC.doors[door]
@@ -2626,6 +2748,9 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                                                .doors[door]
                                                                .sel_icon]
                                                     .char_kind;
+#ifndef MUST_MATCH
+                                            modRandomChar_SetDoor(door, false);
+#endif
                                             if (mnCharSel_804D6CF5 == 1) {
                                                 lb_80011E24(
                                                     mnCharSel_804D6CC0, &sp98,
@@ -3540,6 +3665,11 @@ void fn_80262648(HSD_GObj* gobj)
                     dp++;
                 }
 
+#ifndef MUST_MATCH
+                if (mnCharSel_IsRandomHidden(model->x4)) {
+                    modRandomChar_ClampToken(&model->x8, &model->xC);
+                } else
+#endif
                 {
                     f32 x;
 
@@ -3895,6 +4025,9 @@ void fn_802633B0(HSD_GObj* gobj)
                         icons[mnCharSel_803F0DFC.doors[tag->port].sel_icon]
                             .char_kind));
             }
+#ifndef MUST_MATCH
+            mnCharSel_HideRandomName(tag->name_ls, tag->port);
+#endif
         } else {
             HSD_SisLib_803A70A0(tag->name_ls, 0,
                                 "\x82\x6d\x82\x60\x82\x6c\x82\x64\x81\x40"
@@ -4051,6 +4184,9 @@ void fn_802633B0(HSD_GObj* gobj)
                             icons[mnCharSel_803F0DFC.doors[tag->port].sel_icon]
                                 .char_kind));
                 }
+#ifndef MUST_MATCH
+                mnCharSel_HideRandomName(tag->text, tag->port);
+#endif
                 tag->text->default_kerning = 1;
                 if (mnCharSel_803F0DFC.doors[tag->port].sel_icon < 0x19U) {
                     tag->text->hidden = 0;
@@ -4330,6 +4466,9 @@ s32 mnCharSel_802640A0(void)
     HSD_JObjReqAnimAll(jobj, 0.0f);
     HSD_JObjAnimAll(jobj);
 
+#ifndef MUST_MATCH
+    modCostumeArt_OpenCss();
+#endif
     mnCharSel_804D6CBC = GObj_Create(4, 5, 0x80);
     if (mnCharSel_804D6CF5 == 1) {
         mnCharSel_804D6CC0 = HSD_JObjLoadJoint(css_models->regend_menu.joint);
@@ -4348,7 +4487,11 @@ s32 mnCharSel_802640A0(void)
         HSD_GObjObject_80390A70(mnCharSel_804D6CBC, obj_kind,
                                 mnCharSel_804D6CC0);
     }
+#ifndef MUST_MATCH
+    GObj_SetupGXLink(mnCharSel_804D6CBC, modCostumeArt_DrawCss, 1, 0x80);
+#else
     GObj_SetupGXLink(mnCharSel_804D6CBC, HSD_GObj_JObjCallback, 1, 0x80);
+#endif
     HSD_GObj_SetupProc(mnCharSel_804D6CBC, fn_8025F0E0, 4);
     HSD_JObjReqAnimAll(mnCharSel_804D6CC0, 0.0f);
     HSD_JObjAnimAll(mnCharSel_804D6CC0);
@@ -4420,6 +4563,13 @@ s32 mnCharSel_802640A0(void)
             break;
         }
     }
+
+#ifndef MUST_MATCH
+    modRandomChar_Create(
+        mnCharSel_804D6CC0,
+        mnCharSel_804D6CF5 == 1 ? &css_models->regend_menu : &css_models->menu,
+        icons, mnCharSel_804D6CF5 == 1, ctx, mnCharSel_804D6CB0->match_type);
+#endif
 
     {
         u8 mt = mnCharSel_804D6CB0->match_type;
@@ -4574,6 +4724,10 @@ s32 mnCharSel_802640A0(void)
             }
         }
     }
+
+#ifndef MUST_MATCH
+    mnCharSel_RestoreRandom(num_players);
+#endif
 
     spE8 = mnCharSel_804DC580;
     for (i = 0; i < num_players; i++) {

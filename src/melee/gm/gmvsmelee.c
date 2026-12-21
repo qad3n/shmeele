@@ -19,6 +19,10 @@
 #include <melee/lb/lbtime.h>
 #include <melee/mn/types.h>
 
+#ifndef MUST_MATCH
+#include <mod/rules/stagefirst.h>
+#endif
+
 /* 1A5360 */ static u8 findSmallestLoser(MatchEnd*);
 /* 4807B0 */ CSSData gmVsMelee_CssData;
 /* 480668 */ SSSData gmVsMelee_SssData;
@@ -130,6 +134,13 @@ void gmVsMelee_ExitCss(GameModeState* state, VsModeData* vs)
 {
     CSSData* css = gm_GetGameModeStateExitData(state);
     if (css->pending_scene_change == CSSPendingSceneChange_2) {
+#ifndef MUST_MATCH
+        /* stage first routes this back to stage select */
+        if (modStageFirst_IsActive(gm_GetCurrentGameMode())) {
+            gm_SetNextGameModeStateId(gmVsMode_State_Css);
+            return;
+        }
+#endif
         gm_ChangeGameModeAfterCurrentScene(GM_MENU);
         return;
     }

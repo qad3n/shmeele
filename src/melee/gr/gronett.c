@@ -1,5 +1,9 @@
 #include "gronett.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include <placeholder.h>
@@ -506,6 +510,12 @@ void grOnett_801E43E0(Ground_GObj* gobj)
     u8 pad[4];
     f32 cam_x, cam_y, cam_z;
     PAD_STACK(32);
+
+#ifndef MUST_MATCH
+    if (!modHazards_IsActive(St_Kind_Onett)) {
+        return;
+    }
+#endif
 
     if (!gp->u.onettcar.x0_b0) {
         HSD_JObj* car_jobj;

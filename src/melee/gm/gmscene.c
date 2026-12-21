@@ -22,6 +22,10 @@
 #include <sysdolphin/baselib/perf.h>
 #include <sysdolphin/baselib/sobjlib.h>
 
+#ifndef MUST_MATCH
+#include <mod/training/framestep.h>
+#endif
+
 /* 479D30 */ static HSD_GObjLibInitDataType gobj_init_data;
 /* 479D58 */ static struct gm_80479D58_t gm_80479D58;
 /* 4D672C */ HSD_GObj* gm_804D672C;
@@ -305,6 +309,9 @@ void gm_801A4D34(void (*on_frame)(void), UNUSED GameSceneInfo* info)
             if (DbLevel >= DbLKind_DebugRom) {
                 gm_801A4970(&temp_r25->unk_10.db_input);
             }
+#ifndef MUST_MATCH
+            modFrameStep_Poll();
+#endif
             if (gm_801A46B8(0) || !gm_GetDbPauseFlag(0)) {
                 temp_r25->unk_10.unk_38_0 = true;
             } else {

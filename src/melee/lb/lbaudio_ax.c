@@ -31,6 +31,10 @@
 #include <sysdolphin/baselib/random.h>
 #include <sysdolphin/baselib/synth.h>
 
+#ifndef MUST_MATCH
+#include <mod/stages/stageload.h>
+#endif
+
 /// Sound object userdata (0x48 bytes, allocated by HSD_ObjAlloc)
 typedef struct {
     /* 0x00 */ int x0;
@@ -718,7 +722,12 @@ static inline const char* getHPSFile(int arg0)
     } else if (arg0 >= 0x62) {
         return NULL;
     } else {
+#ifndef MUST_MATCH
+        strcpy(&cur_hps_file[hps_stem_pos],
+               modStageLoad_Track(arg0, hps_files[arg0]));
+#else
         strcpy(&cur_hps_file[hps_stem_pos], hps_files[arg0]);
+#endif
         return cur_hps_file;
     }
 }

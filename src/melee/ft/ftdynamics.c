@@ -16,6 +16,11 @@
 #include <sysdolphin/baselib/debug.h>
 #include <sysdolphin/baselib/jobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#include <mod/costumes/costumelist.h>
+#endif
+
 /* 09CB40 */ static void ftCo_8009CB40(Fighter* fp, ssize_t bone_idx, bool,
                                        s32 set);
 /* 09DD94 */ static void ftCo_8009DD94(Fighter_GObj*, bool);
@@ -306,9 +311,17 @@ void ftCo_8009DC54(Fighter* fp)
     ssize_t i;
     ssize_t idx;
     ftData* data = fp->ft_data;
+#ifndef MUST_MATCH
+    if (modCostumeList_Base(fp->kind, fp->costume_id) == 2) {
+#else
     if (fp->costume_id == 2) {
+#endif
         idx = 0;
+#ifndef MUST_MATCH
+    } else if (modCostumeList_Base(fp->kind, fp->costume_id) == 3) {
+#else
     } else if (fp->costume_id == 3) {
+#endif
         idx = 1;
     } else {
         return;
@@ -428,6 +441,9 @@ void ftCo_8009DD94(Fighter_GObj* gobj, bool arg1)
 void ftCo_8009E0A8(Fighter_GObj* gobj)
 {
     ftCo_8009DD94(gobj, GET_FIGHTER(gobj)->x2228_b1);
+#ifndef MUST_MATCH
+    modCostumeAcc_Update(gobj);
+#endif
 }
 
 void ftCo_UnloadDynamicBones(Fighter* fp)

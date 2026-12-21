@@ -1,5 +1,9 @@
 #include "grkongo.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <melee/mp/forward.h>
 
 #include <math.h>
@@ -1251,6 +1255,11 @@ void grKongo_801D7BBC(Ground_GObj* gobj)
     gp->u.kongo.xE6 = event_kind;
     switch (event_kind) {
     case 1:
+#ifndef MUST_MATCH
+        if (!modHazards_IsActive(St_Kind_Kongo)) {
+            break;
+        }
+#endif
         other_gobj = grKongo_801D5340(11);
         if (other_gobj != NULL && it_802E18B4(other_gobj) == NULL) {
             Ground_801C4A08(other_gobj);

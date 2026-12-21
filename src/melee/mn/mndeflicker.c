@@ -21,6 +21,10 @@
 #include <sysdolphin/baselib/memory.h>
 #include <sysdolphin/baselib/sislib.h>
 
+#ifndef MUST_MATCH
+#include <mod/training/displaymenu.h>
+#endif
+
 void mnDeflicker_8024A168(HSD_GObj* gobj);
 void mnDeflicker_8024A2E8(HSD_GObj* gobj);
 void mnDeflicker_8024A344(HSD_GObj* gobj);
@@ -49,6 +53,14 @@ void mnDeflicker_8024A168(HSD_GObj* gobj)
         return;
     }
     events = Menu_GetAllInputs();
+#ifndef MUST_MATCH
+    if (mnDeflicker_804D6C3C &&
+        modDisplayMenu_HandleInput(events, menu,
+                                   GET_JOBJ(mnDeflicker_804D6C38)))
+    {
+        return;
+    }
+#endif
     if ((events & MenuInput_Back)) {
         sfxBack();
         gmMainLib_8015F4F4(
@@ -91,10 +103,16 @@ void mnDeflicker_8024A344(HSD_GObj* gobj)
         p = HSD_GObj_SetupProc(gobj, &mnDeflicker_8024A2E8, 0);
         p->flags_3 = HSD_GObj_804D783C;
         HSD_SisLib_803A5CC4(menu->text);
+#ifndef MUST_MATCH
+        modDisplayMenu_Free();
+#endif
     } else {
         HSD_JObj* asd;
         lb_80011E24(jobj, &asd, 6, -1);
         mn_8022ED6C(asd, &mnDeflicker_803EEFF0);
+#ifndef MUST_MATCH
+        modDisplayMenu_Update(jobj);
+#endif
     }
 }
 
@@ -108,8 +126,14 @@ void mnDeflicker_8024A3E8(HSD_GObj* gobj)
         p = HSD_GObj_SetupProc(gobj, &mnDeflicker_8024A2E8, 0);
         p->flags_3 = HSD_GObj_804D783C;
         HSD_SisLib_803A5CC4(menu->text);
+#ifndef MUST_MATCH
+        modDisplayMenu_Free();
+#endif
     } else {
         float f = mn_8022EC18(jobj, &mnDeflicker_803EEFD8, 0x400);
+#ifndef MUST_MATCH
+        modDisplayMenu_Update(jobj);
+#endif
         if (f == mnDeflicker_803EEFD8.end_frame) {
             HSD_GObjProc_RemoveProc(HSD_GObj_CurrentInvokedProc);
             p = HSD_GObj_SetupProc(gobj, &mnDeflicker_8024A344, 0);
@@ -179,6 +203,9 @@ void mnDeflicker_8024A6C4(HSD_GObj* arg0)
     mn_804A04F0.cur_menu = 0x15;
     mn_804A04F0.hovered_selection = 0;
     mnDeflicker_804D6C3C = 0;
+#ifndef MUST_MATCH
+    modDisplayMenu_Reset();
+#endif
     archive = mn_804D6BB8;
     lbArchive_LoadSections(
         archive, &mnDeflicker_804A08B8.joint, "MenMainConDf_Top_joint",

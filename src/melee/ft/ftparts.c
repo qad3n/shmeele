@@ -20,6 +20,11 @@
 #include <sysdolphin/baselib/pobj.h>
 #include <sysdolphin/baselib/util.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#include <mod/costumes/costumelist.h>
+#endif
+
 /// .bss
 struct ft_jobj_scale_t {
     Mtx mtx;
@@ -550,8 +555,12 @@ void ftParts_800749CC(Fighter_GObj* gobj)
     Fighter* fp = GET_FIGHTER(gobj);
     int i;
 
+#ifndef MUST_MATCH
+    modCostumeAcc_InitParts(fp);
+#else
     ftParts_8007487C(&fp->ft_data->x8->x0, &fp->x5AC, fp->costume_id,
                      &fp->dobj_list, &fp->x203C);
+#endif
     for (i = 0; i < fp->x5AC.model_num; i++) {
         fp->x5F4_arr[i].prev = -1;
     }
@@ -735,6 +744,9 @@ u32 ftParts_8007506C(enum FighterKind ftkind, int part)
 
 void ftParts_800750C8(Fighter* fp, enum_t arg1, bool arg2)
 {
+#ifndef MUST_MATCH
+    modCostumeAcc_Toggle(fp, arg1, arg2);
+#endif
     if (arg1 == 2) {
         if (arg2) {
             ftParts_80074B6C(fp, &fp->x5AC, 2, &fp->x203C);

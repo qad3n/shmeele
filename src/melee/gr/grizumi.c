@@ -1,5 +1,9 @@
 #include "grizumi.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include "granime.h"
 #include "grdatfiles.h"
 #include "grdisplay.h"
@@ -424,6 +428,13 @@ void grIzumi_801CC358(Ground_GObj* gobj)
             float f =
                 HSD_Randf() * (yakumono_param->x40 + yakumono_param->x44 +
                                yakumono_param->x48);
+#ifndef MUST_MATCH
+            if (!modHazards_IsActive(St_Kind_Izumi)) {
+                gp->u.izumi3.xC6 =
+                    rand_range(yakumono_param->x3C, yakumono_param->x38);
+                break;
+            }
+#endif
             f -= yakumono_param->x40;
             if (f < 0.0) {
                 gp->u.izumi3.xC4 = 2;

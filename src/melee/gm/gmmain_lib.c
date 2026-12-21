@@ -51,7 +51,12 @@ GameRules gmMainLib_DefaultGameRules = {
 };
 
 struct GamePrefs gmMainLib_DefaultGamePrefs = {
+#ifdef MUST_MATCH
     2, U64_MAX, { true, true, true, true }, 0, true, LANG_JP, U32_MAX,
+#else
+    2, 0, 0, 0, 0, U64_MAX, { true, true, true, true }, 0, true, LANG_JP, 0,
+    U32_MAX,
+#endif
 };
 
 GXRenderModeObj gmMainLib_803D4A80 = {

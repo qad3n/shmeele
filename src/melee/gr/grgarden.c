@@ -1,5 +1,9 @@
 #include "grgarden.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include "granime.h"
@@ -298,6 +302,11 @@ void grGarden_80203250(Ground_GObj* gobj)
 
     switch (gp->u.garden2.xc8) {
     case 0:
+#ifndef MUST_MATCH
+        if (!modHazards_IsActive(St_Kind_Garden)) {
+            break;
+        }
+#endif
         if (gp->u.garden2.xcc == 0) {
             Item_80268E5C(gp->u.garden2.xc4, 2, 2);
             grAnime_801C8138(gobj, gp->map_id, 0);

@@ -13,8 +13,17 @@ enum RulePlusOption {
     RULEPLUS_SCORE,
     RULEPLUS_SD_PENALTY,
     RULEPLUS_STAGE_SELECT,
+#ifndef MUST_MATCH
+    RULEPLUS_STAGE_HAZARDS,
+    RULEPLUS_STAGE_FIRST,
+#endif
     RULEPLUS_COUNT,
 };
+
+#ifndef MUST_MATCH
+/* rows from the hazards row on are mod rows without baked label art */
+#define RULEPLUS_MOD_COUNT (RULEPLUS_COUNT - RULEPLUS_STAGE_HAZARDS)
+#endif
 
 typedef struct _MenuRulesPlusData {
     MenuKind8 menu_kind;
@@ -26,14 +35,32 @@ typedef struct _MenuRulesPlusData {
             u8 pause;
             u8 score;
             u8 sd_penalty;
+#ifndef MUST_MATCH
+            u8 stage_select;
+            u8 stage_hazards;
+            u8 stage_first;
+#endif
         } x0;
+#ifdef MUST_MATCH
         u8 values[5];
+#else
+        u8 values[RULEPLUS_COUNT];
+#endif
     } rule_values;
     u8 x7;
     MenuState8 state;
     HSD_JObj* xC[10]; ///< layout tree?
+#ifdef MUST_MATCH
     HSD_JObj* x34[6][7];
+#else
+    HSD_JObj* x34[RULEPLUS_COUNT][7];
+#endif
     HSD_Text* description;
+#ifndef MUST_MATCH
+    HSD_JObj* extra_slot;
+    HSD_JObj* mod_label_jobjs[RULEPLUS_MOD_COUNT];
+    HSD_Text* mod_labels[RULEPLUS_MOD_COUNT];
+#endif
 } MenuRulesPlusData;
 
 typedef struct mn_803ED1D0_t {

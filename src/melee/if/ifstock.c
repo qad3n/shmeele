@@ -28,6 +28,10 @@
 #include <sysdolphin/baselib/mobj.h>
 #include <sysdolphin/baselib/tobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeart.h>
+#endif
+
 static struct ifStock_804A1378 ifStock_804A1378;
 static struct IfStockUserData ifStock_804A157C[6];
 static struct ifStock_804A1774 ifStock_804A1774;
@@ -484,7 +488,11 @@ void fn_802F94E0(HSD_GObj* gobj, intptr_t renderpass)
     struct IfStockUserData* p = HSD_GObjGetUserData(gobj);
     struct HudIndex* x = ifStatus_GetHUDInfo();
     if (!x->players[p->player].flags.hide_all_digits) {
+#ifndef MUST_MATCH
+        modCostumeArt_DrawStock(gobj, renderpass, p->player);
+#else
         HSD_GObj_JObjCallback(gobj, renderpass);
+#endif
     }
 }
 

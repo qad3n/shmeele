@@ -37,6 +37,10 @@
 #include <sysdolphin/baselib/gobjuserdata.h>
 #include <sysdolphin/baselib/objalloc.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#endif
+
 static HSD_GObjEvent on_create_fighter[16] = {
     ftCo_800BECB0, ftCo_800BED88, ftCo_800BEF04, NULL,
     ftCo_800BEFD4, ftCo_800BF034, ftCo_800BF108, ftCo_800C6150,
@@ -109,6 +113,9 @@ Fighter_GObj* ftDemo_CreateFighter(plAllocInfo2* alloc_info)
             ftData_OnLoad[fp->kind](gobj);
         }
         ftColl_8007B320(gobj);
+#ifndef MUST_MATCH
+        modCostumeAcc_Create(gobj);
+#endif
         fp->x890_cameraBox = Camera_80029020();
         lbShadow_8000ED54(&fp->x20A4, gobj->hsd_obj);
     }

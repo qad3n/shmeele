@@ -24,6 +24,10 @@ typedef struct _MainMenuPanelData {
     /* 0x0001 */ MenuKind8 prev_menu;
     /* 0x0002 */ u8 x2;
     /* 0x0003 */ MenuState8 state;
+#ifndef MUST_MATCH
+    HSD_Text* hazards_title;
+    bool hazards_title_hidden;
+#endif
 } MainMenuPanelData;
 
 typedef struct _MenuFlow {

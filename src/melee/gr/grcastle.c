@@ -1,5 +1,9 @@
 #include "grcastle.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <placeholder.h>
 
 #include "granime.h"
@@ -706,7 +710,12 @@ void grCastle_801CE19C(Ground_GObj* gobj)
 {
     Ground* gp = GET_GROUND(gobj);
     PAD_STACK(4);
-    if (gp->u.castle3.xDE_b0) {
+    if (gp->u.castle3.xDE_b0
+#ifndef MUST_MATCH
+        && modHazards_IsActive(St_Kind_Castle)
+#endif
+    )
+    {
         s16 timer = gp->u.castle3.xD4;
         gp->u.castle3.xD4 = timer - 1;
         if (timer < 0) {

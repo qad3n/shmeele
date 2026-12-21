@@ -1,5 +1,9 @@
 #include "groldpupupu.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <sysdolphin/baselib/forward.h>
 
 #include <placeholder.h>
@@ -563,6 +567,11 @@ static inline void grOldPupupu_Advance(Ground_GObj* gobj)
         gp->u.oldpupupu.xC4 = 0;
     }
     gp->u.oldpupupu.xC8 = grOp_803E67D8[gp->u.oldpupupu.xC4];
+#ifndef MUST_MATCH
+    if (!modHazards_IsActive(St_Kind_OldPupupu)) {
+        gp->u.oldpupupu.xC8 = 0;
+    }
+#endif
     gp->u.oldpupupu.xD4 = 1;
 }
 

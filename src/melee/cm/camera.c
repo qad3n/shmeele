@@ -45,6 +45,10 @@
 #include <sysdolphin/baselib/random.h>
 #include <sysdolphin/baselib/wobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/training/debugdraw.h>
+#endif
+
 /* 029AAC */ static void Camera_80029AAC(CameraBounds* bounds,
                                          CameraTransformState* transform,
                                          f32 speed);
@@ -4012,6 +4016,9 @@ static void fn_800301D0(HSD_GObj* gobj, intptr_t arg1)
                 mpLib_DrawSpecialPoints();
             }
         }
+#ifndef MUST_MATCH
+        modDebugDraw_World();
+#endif
         HSD_CObjEndCurrent();
     }
 }

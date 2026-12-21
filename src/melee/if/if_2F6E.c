@@ -17,6 +17,10 @@
 #include <sysdolphin/baselib/gobjproc.h>
 #include <sysdolphin/baselib/jobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/match/banner.h>
+#endif
+
 /* 3F9628 */ Element_803F9628 ifStatus_803F9628[8] = {
     { NULL, 0, if_802F74D0, 0x7C860, 8, 0, { 0 }, 0, NULL, NULL, 0, 0 },
     { NULL, 0, if_802F73C4, 0xC351, 0, 0, { 0 }, 0, NULL, NULL, 0, 0 },
@@ -121,6 +125,9 @@ void ifStatus_802F7034(IfStatusCb arg0)
         return;
     }
     ifStatus_802F6EA4(5, a, b, c, arg0, NULL);
+#ifndef MUST_MATCH
+    modBanner_Apply(ifStatus_803F9628[5].x0);
+#endif
 }
 
 void ifStatus_802F7134(void)

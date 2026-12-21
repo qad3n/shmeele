@@ -1,5 +1,9 @@
 #include "grkraid.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include "forward.h"
 #include "grzakogenerator.h"
 #include "inlines.h"
@@ -383,7 +387,12 @@ void grKraid_801FEA00(Ground_GObj* gobj)
     case 0:
         if (gp->u.kraid2.xC <= 0) {
             Ground* map = Ground_GetMapGObj(3)->user_data;
-            if ((int) map->u.kraid.x4 == 0) {
+            if ((int) map->u.kraid.x4 == 0
+#ifndef MUST_MATCH
+                && modHazards_IsActive(St_Kind_Kraid)
+#endif
+            )
+            {
                 grKraid_801FEE54(gobj);
                 HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
                 HSD_JObjClearFlagsAll(Ground_GetMapGObj(1)->hsd_obj,

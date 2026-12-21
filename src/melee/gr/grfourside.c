@@ -1,5 +1,9 @@
 #include "grfourside.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include <math.h>
@@ -504,7 +508,12 @@ static inline void grFourside_801F3894_inline(Ground_GObj* gobj, Ground* gp,
             if (gp->u.foursideUfo.x2 >= (s16) yakumono_param->ufo_challenge) {
                 prob = (s16) yakumono_param->x48;
             }
-            if (prob != 0 && HSD_Randi(prob) == 0) {
+            if (prob != 0 && HSD_Randi(prob) == 0
+#ifndef MUST_MATCH
+                && modHazards_IsActive(St_Kind_Fourside)
+#endif
+            )
+            {
                 s32 building;
                 gp->u.foursideUfo.x2 = 0;
                 do {

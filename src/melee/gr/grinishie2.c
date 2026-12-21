@@ -1,5 +1,9 @@
 #include "grinishie2.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include <sysdolphin/baselib/forward.h>
@@ -447,7 +451,12 @@ void grInishie2_801FD3CC(HSD_GObj* gobj)
     s16 counter;
     Ground* gp = GET_GROUND(gobj);
 
-    if (gp->u.inishie2.xC4_flags.b3) {
+    if (gp->u.inishie2.xC4_flags.b3
+#ifndef MUST_MATCH
+        && modHazards_IsActive(St_Kind_Inishie2)
+#endif
+    )
+    {
         counter = gp->u.inishie2.xCA;
         gp->u.inishie2.xCA = counter - 1;
         if (counter < 0) {
@@ -559,7 +568,12 @@ void grInishie2_801FD7A8(HSD_GObj* gobj)
 
     gp = GET_GROUND(gobj);
 
-    if (gp->u.inishie2.xC4_flags.b4) {
+    if (gp->u.inishie2.xC4_flags.b4
+#ifndef MUST_MATCH
+        && modHazards_IsActive(St_Kind_Inishie2)
+#endif
+    )
+    {
         counter = gp->u.inishie2.xCC;
         gp->u.inishie2.xCC = counter - 1;
 

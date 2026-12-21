@@ -18,6 +18,11 @@
 #include <melee/ft/types.h>
 #include <melee/it/it_26B1.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#include <mod/costumes/costumelist.h>
+#endif
+
 /* 45A480 */ UnkCostumeStruct ftPc_CostumeList[4];
 
 MotionState ftPc_Init_MotionStateTable[ftPk_MS_SelfCount] = {
@@ -362,7 +367,11 @@ void ftPc_Init_OnDeath(HSD_GObj* gobj)
     Fighter* fp = gobj->user_data;
 
     ftParts_80074A4C(gobj, 0, 0);
+#ifndef MUST_MATCH
+    temp_r0 = modCostumeAcc_PartsIndex(fp);
+#else
     temp_r0 = fp->costume_id;
+#endif
 
     switch (temp_r0) {
     case 0:

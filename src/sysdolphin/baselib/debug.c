@@ -4,6 +4,10 @@
 
 #include <dolphin/os.h>
 
+#ifndef MUST_MATCH
+#include <mod/core/recover.h>
+#endif
+
 struct DebugContext {
     OSContext context;
     u8 unk[0x10];
@@ -44,6 +48,9 @@ void __assert(const char* str, u32 arg1, const char* arg2)
 
 void HSD_Panic(const char* arg0, u32 line, const char* arg2)
 {
+#ifndef MUST_MATCH
+    modRecover_Panic(arg0, line);
+#endif
     if (panicCallback != NULL) {
         OSSaveContext(&HSD_Debug_804C2608.context);
         OSReport("%s in %s on line %d.\n", arg2, arg0, line);

@@ -120,6 +120,16 @@
 #include <sysdolphin/baselib/spline.h>
 #include <sysdolphin/baselib/wobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/stages/stageload.h>
+
+/* stage archive names below go through the mod stage loader */
+#define lbDvd_800178E8(a, name, c, d, e, f, g, h, i)                          \
+    lbDvd_800178E8(a, modStageLoad_PreloadFile(name), c, d, e, f, g, h, i)
+#define grDatFiles_801C6038(name, a, b)                                       \
+    grDatFiles_801C6038(modStageLoad_File(name), a, b)
+#endif
+
 /* 1BFFA8 */ static void Ground_OnStart(void);
 /* 1BFFAC */ static void Ground_801BFFAC(int);
 /* 1C0478 */ static void mem_free(void* ptr);
@@ -2444,6 +2454,11 @@ s32 Ground_801C4210(void)
     ///       #HSD_JObj).
     enum_t count = 0;
     enum_t i;
+#ifndef MUST_MATCH
+    if (!modStageLoad_Spawns()) {
+        return 0;
+    }
+#endif
     for (i = 199; i < 220; i++) {
         if (stage_info.x280[i] != NULL &&
             it_8027B5B0(It_Kind_Mato, 0, stage_info.x280[i], NULL, 0) != NULL)
@@ -2461,6 +2476,11 @@ void Ground_801C42AC(void)
     BobOmbRain sp8;
     HSD_JObj* jobj;
     int i;
+#ifndef MUST_MATCH
+    if (!modStageLoad_Spawns()) {
+        return;
+    }
+#endif
     for (i = 0xFC; i < 0x104; i++) {
         jobj = stage_info.x280[i];
         if (jobj != NULL) {

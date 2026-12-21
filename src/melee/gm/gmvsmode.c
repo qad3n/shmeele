@@ -14,6 +14,10 @@
 #include <melee/lb/types.h>
 #include <melee/mn/types.h>
 
+#ifndef MUST_MATCH
+#include <mod/stages/smoke.h>
+#endif
+
 /* 1B13B8 */ static void onEnterDebugVs(GameModeState*);
 /* 1B14A0 */ static void onEnterCss(GameModeState*);
 /* 1B14DC */ static void onExitCss(GameModeState*);
@@ -192,6 +196,11 @@ void onEnterDebugVs(GameModeState* state)
     start->players[3].rumble_enabled = false;
 
     gm_LoadAnnouncer();
+#ifndef MUST_MATCH
+#ifdef MOD_STAGE_SMOKE
+    modSmoke_Setup(start);
+#endif
+#endif
 }
 
 void onEnterCss(GameModeState* state)

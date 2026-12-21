@@ -1,5 +1,9 @@
 #include "grzebes.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include "forward.h"
@@ -847,6 +851,11 @@ void grZebes_801D99E0(HSD_GObj* gobj)
     case 0:
         break;
     case 1: {
+#ifndef MUST_MATCH
+        if (!modHazards_IsActive(St_Kind_Zebes)) {
+            break;
+        }
+#endif
         gp->u.zebes5.xC6 = (s16) (gp->u.zebes5.xC6 - 1);
         if (gp->u.zebes5.xC6 < 0x78) {
             Camera_RequestQuake(QuakeKind_Loop, NULL);

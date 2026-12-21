@@ -22,6 +22,10 @@
 #include <melee/it/it_26B1.h>
 #include <melee/it/types.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumelist.h>
+#endif
+
 /* 45A4E0 */ UnkCostumeStruct ftGw_CostumeList[4];
 
 MotionState ftGw_Init_MotionStateTable[ftGw_MS_SelfCount] = {
@@ -535,8 +539,18 @@ void ftGw_Init_OnLoad(HSD_GObj* gobj)
     {
         ftGameWatchAttributes* da = fp->dat_attrs;
         fp->x34_scale.z = da->x0_GAMEWATCH_WIDTH;
+#ifndef MUST_MATCH
+        fp->x610_color_rgba[1] = *modCostumeList_Outline(
+            fp->kind, fp->costume_id, &da->x14_GAMEWATCH_OUTLINE);
+#else
         fp->x610_color_rgba[1] = da->x14_GAMEWATCH_OUTLINE;
+#endif
+#ifndef MUST_MATCH
+        ftMaterial_800BFB4C(gobj, modCostumeList_Tint(fp->kind, fp->costume_id,
+                                                      da->x4_GAMEWATCH_COLOR));
+#else
         ftMaterial_800BFB4C(gobj, &da->x4_GAMEWATCH_COLOR[fp->costume_id]);
+#endif
         fp->x5AC.xC[4] = *items[10].visibility;
 
         it_8026B3F8(items[0].article, It_Kind_GameWatch_Greenhouse);
@@ -632,7 +646,12 @@ void ftGw_Init_8014A7F4(HSD_GObj* gobj, ItemModStruct* item_mod)
     Fighter* fp = GET_FIGHTER(gobj);
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
+#ifndef MUST_MATCH
+    item_mod->x0_unk = *modCostumeList_Tint(fp->kind, fp->costume_id,
+                                            gawAttrs->x4_GAMEWATCH_COLOR);
+#else
     item_mod->x0_unk = gawAttrs->x4_GAMEWATCH_COLOR[fp->costume_id];
+#endif
 }
 
 /// 0x8014A814
@@ -643,7 +662,12 @@ void ftGw_Init_8014A814(HSD_GObj* gobj, ItemModStruct* item_mod)
     Fighter* fp = GET_FIGHTER(gobj);
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
+#ifndef MUST_MATCH
+    item_mod->x0_unk = *modCostumeList_Outline(
+        fp->kind, fp->costume_id, &gawAttrs->x14_GAMEWATCH_OUTLINE);
+#else
     item_mod->x0_unk = gawAttrs->x14_GAMEWATCH_OUTLINE;
+#endif
 }
 
 /// 0x8014A828

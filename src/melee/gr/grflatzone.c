@@ -1,5 +1,9 @@
 #include "grflatzone.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include "grdynamicattr.h"
 #include "grmaterial.h"
 #include "ground.h"
@@ -626,7 +630,12 @@ void grFlatzone_80217EF0(Ground_GObj* gobj)
         gp->u.flatzone3.xC4 = 0;
     }
     if ((s32) gp->u.unk.xC8 > 0) {
-        if ((gp->u.unk.xC8 % yakumono_param->unk14) == 0) {
+        if ((gp->u.unk.xC8 % yakumono_param->unk14) == 0
+#ifndef MUST_MATCH
+            && modHazards_IsActive(St_Kind_Flatzone)
+#endif
+        )
+        {
             Vec3 pos;
             {
                 f32 spawn_x = HSD_Randf();

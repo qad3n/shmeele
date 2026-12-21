@@ -38,6 +38,10 @@
 #include <sysdolphin/baselib/jobj.h>
 #include <sysdolphin/baselib/random.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumelist.h>
+#endif
+
 typedef struct ftKirby_CostumeArchive {
     /* +0 */ HSD_Joint* joint;
     /* +4 */ HSD_MatAnimJoint* matanim;
@@ -2775,6 +2779,9 @@ void ftKb_SpecialN_800EED50(s32 arg0, s32 arg1)
     Fighter_CostumeStrings* costumes;
     Fighter_CostumeStrings* cs;
 
+#ifndef MUST_MATCH
+    arg1 = modCostumeList_Base(Ft_Kind_Kirby, arg1);
+#endif
     if (arg0 != -1 && arg0 != 4) {
         if (ftKb_Init_803CA9D0[arg0].filename != NULL) {
             // The layout depends on the fighter: an ftKbCopy* struct
@@ -2862,7 +2869,11 @@ void ftKb_SpecialN_800EF040(Fighter_GObj* gobj, int arg1, KirbyHatStruct* hat)
         Fighter* fp = GET_FIGHTER(gobj);
         struct Fighter_804D6540_t* ft_data = Fighter_804D6540[fp->kind];
         int count = ft_data->x4;
+#ifndef MUST_MATCH
+        HSD_Joint* joint = ftKb_Init_803C9FC8[arg1][modCostumeList_Base(fp->kind, fp->costume_id)].joint;
+#else
         HSD_Joint* joint = ftKb_Init_803C9FC8[arg1][fp->costume_id].joint;
+#endif
         struct Fighter_804D6540_x0_t* parts = ft_data->x0;
         int i;
         for (i = 0; i < count; i++, parts++) {
@@ -2937,7 +2948,11 @@ void ftKb_SpecialN_800EF0E4(Fighter_GObj* gobj, int arg1, u8* arg2)
     s32 byte_base;
 
     ftPartsPObjSetDefaultClass();
+#ifndef MUST_MATCH
+    root = ftKb_Init_803C9FC8[arg1][modCostumeList_Base(fp->kind, fp->costume_id)].joint;
+#else
     root = ftKb_Init_803C9FC8[arg1][fp->costume_id].joint;
+#endif
     ftKb_SpecialN_insert_joint_refs(&total_dobjs, root, fp, &insert_part_idx,
                                     &current_joint, &joint_idx, &byte_base);
     joint_idx = 0;
@@ -3004,7 +3019,11 @@ void ftKb_SpecialN_800EF35C(Fighter_GObj* gobj, int arg1, u8* arg2)
 {
     Fighter* fp = GET_FIGHTER(gobj);
     ftKirby_CostumeArchive* costume_data = ftKb_Init_803C9FC8[arg1];
+#ifndef MUST_MATCH
+    HSD_MatAnimJoint* matanimjoint = costume_data[modCostumeList_Base(fp->kind, fp->costume_id)].matanim;
+#else
     HSD_MatAnimJoint* matanimjoint = costume_data[fp->costume_id].matanim;
+#endif
     int idx = 0;
     arg1 = 0;
     PAD_STACK(4);
@@ -3597,8 +3616,13 @@ static inline void ftKb_LoadHatParts(Fighter_GObj* gobj, int arg1,
     ftKb_SpecialN_800EF0E4(gobj, arg1, part_dobj_indices);
     ftKb_SpecialN_800EF35C(gobj, arg1, part_dobj_indices);
     ftKb_SpecialN_800EF438(gobj, hat);
+#ifndef MUST_MATCH
+    ftParts_8007487C((FtPartsDesc*) hat, &fp->u.kb.hat.x24, modCostumeList_Base(fp->kind, fp->costume_id),
+                     &fp->u.kb.hat.x14, &fp->u.kb.hat.x1C);
+#else
     ftParts_8007487C((FtPartsDesc*) hat, &fp->u.kb.hat.x24, fp->costume_id,
                      &fp->u.kb.hat.x14, &fp->u.kb.hat.x1C);
+#endif
     ftAnim_80070200(fp, (ftData_x8_x8*) &hat->desc.vis_table, &fp->u.kb.x44,
                     &fp->u.kb.hat.x14);
 }

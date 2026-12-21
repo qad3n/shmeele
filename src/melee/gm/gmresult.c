@@ -83,6 +83,10 @@ HSD_Archive* lbl_804D65B8;
 #include <sysdolphin/baselib/gobjproc.h>
 #include <sysdolphin/baselib/jobj.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeart.h>
+#endif
+
 MatchEnd* fn_80174274(void)
 {
     return lbl_8046DBE8.x94;
@@ -1144,7 +1148,11 @@ void fn_80175DC8(HSD_GObj* gobj)
         DynamicModelDesc* model = data->pnlsce->models[0];
         jobj = HSD_JObjLoadJoint(model->joint);
         HSD_GObjObject_80390A70(gobj, HSD_GObj_JObjKind, jobj);
+#ifndef MUST_MATCH
+        GObj_SetupGXLink(gobj, modCostumeArt_DrawResults, 11, 0);
+#else
         GObj_SetupGXLink(gobj, fn_80175038, 11, 0);
+#endif
         lb_8000C07C(jobj, 0, model->anims, model->matanims, model->shapeanims);
     }
     HSD_JObjReqAnimAll(jobj, 0.0F);
@@ -1780,6 +1788,9 @@ void gm_Scene_Results_OnEnter(void* arg0_)
     }
     un_802FF1B4();
     gmResultLoadArchive(data);
+#ifndef MUST_MATCH
+    modCostumeArt_LoadStocks();
+#endif
     fn_80176A6C();
     light_gobj = GObj_Create(0xB, 3, 0);
     if (light_gobj == NULL) {

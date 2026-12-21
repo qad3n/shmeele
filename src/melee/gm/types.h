@@ -132,11 +132,20 @@ ASSERT_SIZE(struct GameScene, 0x14);
 
 struct GamePrefs {
     /* +0 */ u8 item_freq;
+#ifndef MUST_MATCH
+    /* +1 */ u8 stage_first;        ///< alignment padding in vanilla saves
+    /* +2 */ u8 hitbox_display;     ///< alignment padding in vanilla saves
+    /* +3 */ u8 debug_display;      ///< alignment padding in vanilla saves
+    /* +4 */ u32 stage_hazards_off; ///< alignment padding in vanilla saves
+#endif
     /* +8 */ u64 item_mask;
     /* +10 */ u8 rumble_enabled[PAD_MAX_CONTROLLERS];
     /* +14 */ s8 sound_balance;
     /* +15 */ u8 deflicker;
     /* +16 */ u8 saved_language; /* 0x1CC6 */
+#ifndef MUST_MATCH
+    /* +17 */ u8 input_display; ///< alignment padding in vanilla saves
+#endif
     /* +18 */ u32 stage_mask;
 };
 
@@ -330,7 +339,13 @@ typedef struct {
     /* 0x0468 */ s16 trophy_count;
     /* 0x046A */ u16 trophy_category_flags;
     /* 0x046C */ u16 trophy_flags[TY_TROPHY_COUNT];
+#ifndef MUST_MATCH
+    /* 0x06B6 */ u8 mod_stage_random_off[6];  ///< padding in vanilla saves
+    /* 0x06BC */ u8 mod_stage_hazards_off[6]; ///< padding in vanilla saves
+    /* 0x06C2 */ u8 padding_trophy_flags[2];
+#else
     /* 0x06B6 */ u8 padding_trophy_flags[0xE];
+#endif
     /* 0x06C4 */ struct FighterData x1F2C[SELKIND_COUNT];
 } GmSaveData;
 ASSERT_SIZE(GmSaveData, 0x1790);

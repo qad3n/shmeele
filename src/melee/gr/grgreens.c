@@ -1,5 +1,9 @@
 #include "grgreens.h"
 
+#ifndef MUST_MATCH
+#include <mod/rules/hazards.h>
+#endif
+
 #include <Runtime/platform.h>
 
 #include <placeholder.h>
@@ -419,6 +423,11 @@ void grGreens_80213C10(Ground_GObj* gobj)
     }
 
     gp->u.greens2.x1C++;
+#ifndef MUST_MATCH
+    if (!modHazards_IsActive(St_Kind_Greens)) {
+        gp->u.greens2.x4 = 0;
+    }
+#endif
 
     switch (gp->u.greens2.x4) {
     case 0:

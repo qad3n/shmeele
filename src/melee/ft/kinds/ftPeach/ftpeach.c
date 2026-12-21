@@ -24,6 +24,11 @@
 #include <melee/it/it_26B1.h>
 #include <melee/lb/lbanim.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumeacc.h>
+#include <mod/costumes/costumelist.h>
+#endif
+
 /* 459DF0 */ UnkCostumeStruct ftPe_CostumeList[5];
 
 MotionState ftPe_Init_MotionStateTable[ftPe_MS_SelfCount] = {
@@ -418,7 +423,11 @@ void ftPe_Init_OnDeath(HSD_GObj* gobj)
     ftParts_80074A4C(gobj, 3, -1);
     ftParts_80074A4C(gobj, 4, 0);
 
+#ifndef MUST_MATCH
+    switch (modCostumeAcc_PartsIndex(fp)) {
+#else
     switch (fp->costume_id) {
+#endif
     case 1: {
         ftParts_80074A4C(gobj, 1, -1);
         ftParts_80074A4C(gobj, 5, 0);
