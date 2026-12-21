@@ -19,6 +19,8 @@ GAME_DIRS = [
     "extern",
 ]
 GUARD = "MUST_MATCH"
+# the game code as upstream has it, the mod commits sit on top
+UPSTREAM = "upstream/master"
 DIRECTIVE = re.compile(r"#\s*(ifndef|ifdef|if|elif|else|endif)\b\s*(.*)")
 OPENERS = ("if", "ifdef", "ifndef")
 MOD_CALL = re.compile(r"\bmod[A-Z]\w*_\w+")
@@ -69,17 +71,33 @@ def matching_view(text: str) -> str:
     return re.sub(r"\s+", "", "\n".join(kept))
 
 
+def upstream_base() -> str:
+    result = subprocess.run(
+        ["git", "merge-base", "HEAD", UPSTREAM],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        sys.exit(f"modcheck: no {UPSTREAM}, add the doldecomp/melee remote as upstream")
+    return result.stdout.strip()
+
+
 def check_guards() -> list[str]:
-    """Every edit to a game file sits inside a guard block, so the matching build sees upstream code."""
+    """Every edit to a game file since upstream sits inside a guard block, so the matching build sees upstream code."""
     errors = []
-    changed = git("diff", "--name-only", "HEAD", "--", *GAME_DIRS).split()
-    for name in changed:
-        path = ROOT / name
-        if not path.exists():
+    base = upstream_base()
+    diff = git("diff", "--name-status", "--no-renames", base, "--", *GAME_DIRS)
+    for line in diff.splitlines():
+        status, name = line.split("\t", 1)
+        if status == "A":
+            errors.append(
+                f"{name}: new file in a game folder, mod code lives in src/mod"
+            )
+        elif status == "D":
             errors.append(f"{name}: game file deleted")
-            continue
-        if matching_view(git("show", f"HEAD:{name}")) != matching_view(
-            path.read_text()
+        elif matching_view(git("show", f"{base}:{name}")) != matching_view(
+            (ROOT / name).read_text()
         ):
             errors.append(f"{name}: an edit sits outside #ifndef {GUARD}")
     added = git("ls-files", "--others", "--exclude-standard", "--", *GAME_DIRS).split()
