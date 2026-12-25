@@ -22,6 +22,7 @@
 
 #ifndef MUST_MATCH
 #include <mod/costumes/costumeacc.h>
+#include <mod/costumes/costumedrift.h>
 #include <mod/costumes/costumelist.h>
 #endif
 
@@ -799,6 +800,11 @@ HSD_TObj* ftParts_80075240(DObjList* arg0, int n)
                     if (tobj == NULL) {
                         break;
                     }
+#ifndef MUST_MATCH
+                    if (modCostumeDrift_IsLayer(tobj)) {
+                        break;
+                    }
+#endif
                     if (tobj_i == n) {
                         return tobj;
                     }

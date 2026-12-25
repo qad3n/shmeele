@@ -37,6 +37,12 @@ LIST_SYMBOL = "modStageList"
 ART_FILE = "MnSlMod.dat"
 ART_SYMBOL = "modStageArt"
 NAME_SIZE = 24
+# every stage shares this stage select page
+PAGE_NAME = "Custom Stages"
+# sort order on that page, a stage.toml group names one
+GROUPS = ("Smash Series", "Other Stages")
+DEFAULT_GROUP = "Other Stages"
+PAGE_MAX = 8
 STAGE_FILE = "GrMd{index:02d}.dat"
 TRACK_FILE = "md{index:02d}_{track}.hps"
 STAGE_GLOB = "GrMd[0-9][0-9].dat"
@@ -375,8 +381,9 @@ def align(size: int, step: int) -> int:
 
 ARCHIVE_HEADER = 0x20
 IMAGE_ALIGN = 0x20
-TABLE_SIZE = 8
-ROW_SIZE = 8 + NAME_SIZE
+TABLE_HEAD = 12
+TABLE_SIZE = TABLE_HEAD + PAGE_MAX * NAME_SIZE
+ROW_SIZE = 8 + NAME_SIZE + 4
 ART_SIZE = 8
 IMAGE_DESC_SIZE = 0x18
 
@@ -390,14 +397,18 @@ def write_archive(path: Path, body: bytes, relocs: list, symbol: str) -> None:
     path.write_bytes(header.ljust(ARCHIVE_HEADER, b"\0") + bytes(body) + tail)
 
 
+def name_bytes(text: str) -> bytes:
+    return text.encode("ascii", "replace")[: NAME_SIZE - 1]
+
+
 def write_list(path: Path, stages: list) -> None:
     """Archive layout mirrors modStageList_Table in src/mod/stages/stagelist.c."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(stages))
-    struct.pack_into(">iI", body, 0, len(stages), TABLE_SIZE)
+    struct.pack_into(">iIi", body, 0, len(stages), TABLE_SIZE, 1)
+    struct.pack_into(f"{NAME_SIZE}s", body, TABLE_HEAD, name_bytes(PAGE_NAME))
     for index, stage in enumerate(stages):
-        name = stage.name.encode("ascii", "replace")[: NAME_SIZE - 1]
         struct.pack_into(
-            f">hBBBbbB{NAME_SIZE}s",
+            f">hBBBbbB{NAME_SIZE}s4x",
             body,
             TABLE_SIZE + ROW_SIZE * index,
             stage.base[1],
@@ -407,7 +418,7 @@ def write_list(path: Path, stages: list) -> None:
             stage.sky,
             stage.lights,
             sum(1 << model for model in stage.collision),
-            name,
+            name_bytes(stage.name),
         )
     write_archive(path, body, [4], LIST_SYMBOL)
 
@@ -575,6 +586,7 @@ class Stage:
     flags: int
     archive: Path
     tracks: list
+    group: int = 0
     sets: int = 0
     sky: int = NO_SET
     lights: int = NO_SET
@@ -605,6 +617,9 @@ def load_stage(folder: Path) -> Stage:
             f"{folder.name}: archive has no rows for {base[3]} (StKind {base[1]}),"
             f" it carries {kinds}"
         )
+    group = config.get("group", DEFAULT_GROUP)
+    if group not in GROUPS:
+        raise PackError(f"{folder.name}: unknown group {group}, groups are {GROUPS}")
     tracks = sorted(folder.glob("*.hps"))
     if len(tracks) > TRACK_MAX:
         print(f"{folder.name}: only the first {TRACK_MAX} tracks are used")
@@ -618,6 +633,7 @@ def load_stage(folder: Path) -> Stage:
         flags=flags,
         archive=archives[0],
         tracks=tracks[:TRACK_MAX],
+        group=GROUPS.index(group),
         sets=config.get("sets", 0),
         sky=config.get("sky", NO_SET),
         lights=config.get("lights", NO_SET),
@@ -691,7 +707,8 @@ def load_stages() -> list:
     folders = sorted(path.parent for path in STAGES_DIR.glob("*/stage.toml"))
     if len(folders) > STAGE_MAX:
         raise PackError(f"{len(folders)} stages, the mod holds {STAGE_MAX}")
-    return [load_stage(folder) for folder in folders]
+    stages = [load_stage(folder) for folder in folders]
+    return sorted(stages, key=lambda stage: stage.group)
 
 
 def sync(source: Path, target: Path) -> None:
@@ -797,21 +814,29 @@ class Pack:
     joints: dict = field(default_factory=dict)
 
 
+def extract(archive: Path, target: Path) -> None:
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(target)
+    except zipfile.BadZipFile as error:
+        raise PackError(f"{archive.name} is not a readable zip") from error
+
+
 def unpack(source: Path, target: Path) -> None:
+    if not source.exists():
+        raise PackError(f"{source} does not exist")
     if source.suffix.lower() in DISC_SUFFIXES:
         subprocess.run([NODTOOL, "extract", source, target / "disc"], check=True)
     elif source.is_dir():
         shutil.copytree(source, target, dirs_exist_ok=True)
     elif zipfile.is_zipfile(source):
-        with zipfile.ZipFile(source) as archive:
-            archive.extractall(target)
+        extract(source, target)
     else:
         shutil.copy2(source, target / source.name)
     for nested in list(target.rglob("*.zip")):
         inner = nested.with_suffix("")
         inner.mkdir(exist_ok=True)
-        with zipfile.ZipFile(nested) as archive:
-            archive.extractall(inner)
+        extract(nested, inner)
         nested.unlink()
 
 
@@ -1375,7 +1400,10 @@ def init_toml(init: Init) -> str:
 
 
 def save_pack(pack: Pack) -> None:
-    folder = STAGES_DIR / slug(pack.name)
+    name = slug(pack.name)
+    if not name:
+        raise PackError(f"{pack.name!r} gives no folder name, rename the stage")
+    folder = STAGES_DIR / name
     folder.mkdir(parents=True, exist_ok=True)
     for stale in [*folder.glob("*.dat"), *folder.glob("*.hps")]:
         stale.unlink()
@@ -1399,6 +1427,8 @@ def save_pack(pack: Pack) -> None:
         f"base = {toml_string(pack.base[0])}\n"
         f"# true keeps that stage's hazards\n"
         f"hazards = {str(pack.hazards).lower()}\n"
+        f"# sort group on the stage select page, one of {', '.join(GROUPS)}\n"
+        f"group = {toml_string(DEFAULT_GROUP)}\n"
         f"{init_toml(pack.init)}"
     )
     print(
@@ -1422,8 +1452,8 @@ def import_packs(sources: list) -> None:
 def list_stages() -> None:
     for index, stage in enumerate(load_stages()):
         print(
-            f"{index:02d} {stage.name}: {stage.folder.name}, base {stage.base[3]},"
-            f" {len(stage.tracks)} tracks"
+            f"{index:02d} {stage.name}: {stage.folder.name}, group {GROUPS[stage.group]},"
+            f" base {stage.base[3]}, {len(stage.tracks)} tracks"
         )
 
 

@@ -33,6 +33,8 @@ def stage_toml(name: str, base: str) -> str:
         f'base = "{base}"\n'
         f"# true keeps that stage's hazards\n"
         f"hazards = false\n"
+        f"# sort group on the stage select page\n"
+        f"group = {design.toml_value(stagepack.DEFAULT_GROUP)}\n"
     )
 
 

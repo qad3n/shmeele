@@ -2,6 +2,7 @@
 
 #include "hazardlist.h"
 #include "hazards.h"
+#include "rulelabel.h"
 #include "stagefirst.h"
 #include <melee/lb/lbcardgame.h>
 #include <melee/lb/lbvector.h>
@@ -17,6 +18,7 @@
 
 typedef struct ModRuleRow {
     const char* label;
+    ModRuleArt art;
     const char* desc[2][2]; ///< [confirmed][line]
 } ModRuleRow;
 
@@ -24,9 +26,23 @@ extern mn_803ED1D0_t mn_803ED1D0;
 
 static const ModRuleRow modRulePlus_Rows[RULEPLUS_MOD_COUNT] = {
     { "Stage Hazards",
+      { 152,
+        { { SHEET_RANDOM_STAGE, 89, 58, 1 },
+          { SHEET_HANDICAP, 1, 14, 9 },
+          { SHEET_RANDOM_STAGE, 15, 11, 2 },
+          { SHEET_DRAWN_Z, 0, 10, 1 },
+          { SHEET_RANDOM_STAGE, 15, 11, 1 },
+          { SHEET_FRIENDLY_FIRE, 13, 7, 2 },
+          { SHEET_RANDOM_STAGE, 39, 11, 1 },
+          { SHEET_SELF_DESTRUCTS, 79, 10, 2 } } },
       { { "Stages will not have hazards.", NULL },
         { "Stages will have hazards.", "Set stages with the A Button." } } },
     { "Stage Select First",
+      { 176,
+        { { SHEET_STAGE_SELECTION, 0, 53, 1 },
+          { SHEET_STAGE_SELECTION, 56, 59, 8 },
+          { SHEET_FRIENDLY_FIRE, 91, 26, 8 },
+          { SHEET_SELF_DESTRUCTS, 79, 19, 1 } } },
       { { "Pick characters, then the stage.", NULL },
         { "Pick the stage, then characters.",
           "Stage Selection must be On." } } },
@@ -97,11 +113,15 @@ HSD_Text* modRulePlus_CreateDesc(u8 row, u8 confirmed)
                                mod_row->desc[confirmed][1]);
 }
 
-/* mod rows have no baked label art so their text joint is hidden */
+/* a text joint without art is hidden and gets a text label instead */
 void modRulePlus_SetLabelJoint(MenuRulesPlusData* data, u8 row, HSD_JObj* jobj)
 {
-    data->mod_label_jobjs[row - RULEPLUS_STAGE_HAZARDS] = jobj;
-    HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
+    s32 slot = row - RULEPLUS_STAGE_HAZARDS;
+
+    data->mod_label_jobjs[slot] = jobj;
+    if (!modRuleLabel_Apply(slot, &modRulePlus_Rows[slot].art, jobj)) {
+        HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
+    }
 }
 
 void modRulePlus_UpdateLabels(HSD_GObj* gobj, bool recolor)
@@ -126,6 +146,13 @@ void modRulePlus_UpdateLabels(HSD_GObj* gobj, bool recolor)
     for (i = 0; i < RULEPLUS_MOD_COUNT; i++) {
         HSD_Text** label = &data->mod_labels[i];
         bool created = *label == NULL;
+
+        /* the row animation puts the template row's art back */
+        if (!(HSD_JObjGetFlags(data->mod_label_jobjs[i]) & JOBJ_HIDDEN)) {
+            modRuleLabel_Apply(i, &modRulePlus_Rows[i].art,
+                               data->mod_label_jobjs[i]);
+            continue;
+        }
 
         if (created) {
             *label = modLabel_Create(modRulePlus_Rows[i].label, font_width,

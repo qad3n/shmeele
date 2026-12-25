@@ -1,12 +1,11 @@
 #include "costumelist.h"
 
-#include <dolphin/dvd.h>
 #include <dolphin/os.h>
 #include <melee/ft/ftdata.h>
 #include <melee/ft/types.h>
 #include <melee/gm/gm_1601.h>
 #include <melee/gm/gm_1A3F.h>
-#include <melee/lb/lbfile.h>
+#include <melee/lb/lbaudio_ax.h>
 #include <mod/core/archive.h>
 #include <mod/core/vsrules.h>
 #include <sysdolphin/baselib/archive.h>
@@ -53,7 +52,7 @@ s32 modCostumeList_Entry(const char* file)
     if (modCostumeList_count == 0) {
         return -1;
     }
-    return DVDConvertPathToEntrynum(lbFileGetFullName(file));
+    return modArchive_Entry(file);
 }
 
 const modCostumeList_Row* modCostumeList_Get(s32 index)
@@ -119,6 +118,22 @@ static s32 modCostumeList_GroupCount(u8 ckind)
         }
     }
     return count;
+}
+
+/* most extra slots any one select icon has */
+s32 modCostumeList_Slots(void)
+{
+    s32 slots = 0;
+    s32 i;
+
+    for (i = 0; i < modCostumeList_count; i++) {
+        s32 count = modCostumeList_GroupCount(modCostumeList_Rows[i].ckind);
+
+        if (count > slots) {
+            slots = count;
+        }
+    }
+    return slots;
 }
 
 /* the select screen count, vanilla while the vanilla tables are in */
@@ -193,6 +208,18 @@ GXColor* modCostumeList_Outline(FighterKind kind, u32 costume,
     return row < 0 ? vanilla : &modCostumeList_Rows[row].outline;
 }
 
+/* sound bank of the voice a recolor speaks with, zero for its own */
+u8 modCostumeList_Voice(FighterKind kind, u32 costume)
+{
+    s32 row;
+
+    if (!modCostumeList_IsExtra(kind, costume)) {
+        return 0;
+    }
+    row = modCostumeList_Own(kind, costume);
+    return row < 0 ? 0 : modCostumeList_Rows[row].voice;
+}
+
 /* jigglypuff's hat lives in each costume's own file under a per costume
  * symbol, so a recolor reads its base's symbol from its own file and skips
  * the vanilla cache that only has room for vanilla costumes */
@@ -241,7 +268,9 @@ static bool modCostumeList_Valid(const modCostumeList_Row* row)
 {
     u8 vanilla;
 
-    if (!modCostumeList_Supported(row->kind)) {
+    if (!modCostumeList_Supported(row->kind) ||
+        lbAudioAx_800230C8(row->voice, NULL, NULL) != 0)
+    {
         return false;
     }
     vanilla = CostumeListsForeachCharacter[row->kind].numCostumes;

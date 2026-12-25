@@ -11,6 +11,10 @@
 #include <sysdolphin/baselib/gobj.h>
 #include <sysdolphin/baselib/random.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumevoice.h>
+#endif
+
 #define TEST(expr) (expr) ? true : false
 
 bool ft_800877F8(HSD_GObj* gobj, s32 arg1)
@@ -305,7 +309,11 @@ s32 ft_80087C70(Fighter* fp, s32 arg1)
 
 s32 ft_80087D0C(Fighter* fighter, s32 sfx_id)
 {
+#ifdef MUST_MATCH
     enum_t sfx = lbAudioAx_800233EC(sfx_id);
+#else
+    enum_t sfx = lbAudioAx_800233EC(modCostumeVoice_Map(fighter, sfx_id));
+#endif
     enum_t ssm_id = lbAudioAx_80023130(sfx);
 
     switch (ssm_id) {

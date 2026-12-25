@@ -16,7 +16,6 @@
 #include <sysdolphin/baselib/gobjproc.h>
 #include <sysdolphin/baselib/mobj.h>
 
-#define NO_STAGE (-1)
 #define NO_BGM (-1)
 /* ground code reads one callback row per archive set and Dream Land has 9 */
 #define GENERIC_SETS 9
@@ -39,8 +38,8 @@ static const char modStageLoad_FileFormat[] = "/GrMd%02d.dat";
 static const char modStageLoad_TrackFormat[] = "md%02d_%d.hps";
 
 /* list indices of the stage being preloaded and of the stage in play */
-static s32 modStageLoad_preload = NO_STAGE;
-static s32 modStageLoad_current = NO_STAGE;
+static s32 modStageLoad_preload = MOD_STAGE_NONE;
+static s32 modStageLoad_current = MOD_STAGE_NONE;
 static s32 modStageLoad_bgm = NO_BGM;
 static u8 modStageLoad_turn;
 static char modStageLoad_file[16];
@@ -57,7 +56,7 @@ static StageData* const modStageLoad_Descriptors[] = {
 static s32 modStageLoad_Pick(StKind kind)
 {
     if (modStageList_Find(kind) == NULL) {
-        return NO_STAGE;
+        return MOD_STAGE_NONE;
     }
     return modStageList_Index(kind);
 }
@@ -76,7 +75,7 @@ StKind modStageLoad_Base(StKind kind)
     if (row != NULL) {
         return row->base;
     }
-    if (modStageList_Index(kind) != NO_STAGE) {
+    if (modStageList_Index(kind) != MOD_STAGE_NONE) {
         OSReport("mod: stage %d is not in the stage list\n", kind);
         return St_Kind_Battle;
     }
@@ -258,7 +257,7 @@ StKind modStageLoad_Enter(StKind kind)
 {
     modStageLoad_Restore();
     modStageLoad_current = modStageLoad_Pick(kind);
-    if (modStageLoad_current != NO_STAGE) {
+    if (modStageLoad_current != MOD_STAGE_NONE) {
         OSReport("mod: stage load %s on base %d\n",
                  modStageLoad_Name(modStageLoad_current),
                  modStageLoad_Base(kind));
@@ -270,12 +269,12 @@ StKind modStageLoad_Enter(StKind kind)
 /* target tests spawn targets and items from map points, mod stages do not */
 bool modStageLoad_Spawns(void)
 {
-    return modStageLoad_current == NO_STAGE;
+    return modStageLoad_current == MOD_STAGE_NONE;
 }
 
 const char* modStageLoad_PreloadFile(const char* file)
 {
-    if (modStageLoad_preload == NO_STAGE) {
+    if (modStageLoad_preload == MOD_STAGE_NONE) {
         return file;
     }
     return modStageLoad_Name(modStageLoad_preload);
@@ -283,7 +282,7 @@ const char* modStageLoad_PreloadFile(const char* file)
 
 char* modStageLoad_File(char* file)
 {
-    if (modStageLoad_current == NO_STAGE) {
+    if (modStageLoad_current == MOD_STAGE_NONE) {
         return file;
     }
     return modStageLoad_Name(modStageLoad_current);

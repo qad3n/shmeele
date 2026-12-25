@@ -24,6 +24,7 @@
 #include <sysdolphin/baselib/video.h>
 
 #ifndef MUST_MATCH
+#include <mod/core/label.h>
 #include <mod/core/recover.h>
 #include <mod/costumes/costumeart.h>
 #include <mod/costumes/costumelist.h>
@@ -89,6 +90,9 @@ void preloadState(GameModeState* state)
     PreloadedGameModeState* preloaded_state;
 
     lbDvd_80018CF4(state->preload);
+#ifndef MUST_MATCH
+    if (!modLabel_OpenHeap(state->info.scene_kind))
+#endif
     switch (state->info.scene_kind) {
     case GS_STAFFROLL:
     case GS_RESULTS:

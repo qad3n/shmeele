@@ -3,7 +3,6 @@
 #include <melee/ft/kinds/ftCommon/forward.h>
 
 #include <stdio.h>
-#include <string.h>
 
 #include "debugcfg.h"
 #include "fighterstate.h"
@@ -15,23 +14,12 @@
 #include <melee/pl/types.h>
 
 #define NO_PLAYER -1
-/* the game has no move id for a grab, this one past its ids stands in */
-#define MOVE_GRAB 0x100
 /* a target out of its hit reaction this long has escaped, enough slack for a
  * follow up that lands just after the flinch ends */
 #define COMBO_GRACE 12
 #define COMBO_HOLD 90
-/* older moves are only counted, the line has no room for them anyway */
-#define COMBO_MOVES 16
-#define COMBO_CHARS 24
-#define TRIM_MARK ".."
 #define POP_FRAMES 8
 #define SHAKE_FRAMES 14
-
-typedef struct MoveName {
-    MotionRange ids;
-    const char* name;
-} MoveName;
 
 /* the line runs hotter as the combo grows */
 typedef struct ComboHeat {
@@ -45,7 +33,6 @@ typedef struct ComboSlot {
     s32 victim;
     bool live;
     s32 hits;
-    u16 moves[COMBO_MOVES];
     f32 start_percent;
     s32 damage;
     s32 free_frames;
@@ -67,10 +54,9 @@ static const f32 modCombo_Pad = 0.3f;
 /* the glyph cells carry blank space on top so the line can tuck under */
 static const f32 modCombo_Gap = -0.3f;
 
-static GXColor modCombo_LiveColor = { 0xFF, 0xE0, 0x60, 0xFF };
 static GXColor modCombo_DoneColor = { 0xF0, 0xF0, 0xF0, 0xFF };
 
-static const ComboHeat modCombo_Heats[] = {
+static ComboHeat modCombo_Heats[] = {
     { 1, { 0xFF, 0xE0, 0x60, 0xFF } },
     { 3, { 0xFF, 0xB0, 0x40, 0xFF } },
     { 5, { 0xFF, 0x70, 0x30, 0xFF } },
@@ -96,43 +82,6 @@ static const struct {
     s32 big_damage;
 } Feel = { 0.25f, 0.45f, 0.6f, 13, 30, 0.7f, 4, 40 };
 
-/* the move ids the game tags every landed attack with, kirby's copied
- * neutral specials and cargo throws read as the move they stand for */
-static const MoveName modCombo_MoveNames[] = {
-    { { FtMoveId_Attack11, FtMoveId_Attack13 }, "JAB" },
-    { { FtMoveId_Attack100, FtMoveId_Attack100 }, "RAPID JAB" },
-    { { FtMoveId_AttackDash, FtMoveId_AttackDash }, "DASH ATK" },
-    { { FtMoveId_AttackS3, FtMoveId_AttackS3 }, "FTILT" },
-    { { FtMoveId_AttackHi3, FtMoveId_AttackHi3 }, "UTILT" },
-    { { FtMoveId_AttackLw3, FtMoveId_AttackLw3 }, "DTILT" },
-    { { FtMoveId_AttackS4, FtMoveId_AttackS4 }, "FSMASH" },
-    { { FtMoveId_AttackHi4, FtMoveId_AttackHi4 }, "USMASH" },
-    { { FtMoveId_AttackLw4, FtMoveId_AttackLw4 }, "DSMASH" },
-    { { FtMoveId_AttackAirN, FtMoveId_AttackAirN }, "NAIR" },
-    { { FtMoveId_AttackAirF, FtMoveId_AttackAirF }, "FAIR" },
-    { { FtMoveId_AttackAirB, FtMoveId_AttackAirB }, "BAIR" },
-    { { FtMoveId_AttackAirHi, FtMoveId_AttackAirHi }, "UAIR" },
-    { { FtMoveId_AttackAirLw, FtMoveId_AttackAirLw }, "DAIR" },
-    { { FtMoveId_SpecialN, FtMoveId_SpecialN }, "NEUTRAL B" },
-    { { FtMoveId_SpecialS, FtMoveId_SpecialS }, "SIDE B" },
-    { { FtMoveId_SpecialHi, FtMoveId_SpecialHi }, "UP B" },
-    { { FtMoveId_SpecialLw, FtMoveId_SpecialLw }, "DOWN B" },
-    { { FtMoveId_KbSpecialNMr, FtMoveId_KbSpecialNGk }, "NEUTRAL B" },
-    { { FtMoveId_DownAttackU, FtMoveId_DownAttackD }, "GETUP ATK" },
-    { { FtMoveId_CatchAttack, FtMoveId_CatchAttack }, "PUMMEL" },
-    { { FtMoveId_ThrowF, FtMoveId_ThrowF }, "FTHROW" },
-    { { FtMoveId_ThrowB, FtMoveId_ThrowB }, "BTHROW" },
-    { { FtMoveId_ThrowHi, FtMoveId_ThrowHi }, "UTHROW" },
-    { { FtMoveId_ThrowLw, FtMoveId_ThrowLw }, "DTHROW" },
-    { { FtMoveId_CargoThrowF, FtMoveId_CargoThrowF }, "FTHROW" },
-    { { FtMoveId_CargoThrowB, FtMoveId_CargoThrowB }, "BTHROW" },
-    { { FtMoveId_CargoThrowHi, FtMoveId_CargoThrowHi }, "UTHROW" },
-    { { FtMoveId_CargoThrowLw, FtMoveId_CargoThrowLw }, "DTHROW" },
-    { { FtMoveId_CliffAttackSlow, FtMoveId_CliffAttackQuick }, "LEDGE ATK" },
-    { { FtMoveId_SwordSwing1, FtMoveId_WarpStarFall }, "ITEM" },
-    { { MOVE_GRAB, MOVE_GRAB }, "GRAB" },
-};
-
 static const MotionRange modCombo_DeadStates = {
     ftCo_MS_DeadDown, ftCo_MS_DeadUpFallHitCameraIce
 };
@@ -144,24 +93,6 @@ static f32 modCombo_Percents[HUD_PLAYERS];
 bool modCombo_IsOn(void)
 {
     return modDebugCfg_Get(ModSetting_Combo) != ModCombo_Off;
-}
-
-static const char* modCombo_Name(u16 move)
-{
-    s32 i;
-
-    for (i = 0; i < ARRAY_SIZE(modCombo_MoveNames); i++) {
-        if (modFighterState_InRange(&modCombo_MoveNames[i].ids, move)) {
-            return modCombo_MoveNames[i].name;
-        }
-    }
-    return "HIT";
-}
-
-/* n counts back from the newest move */
-static const char* modCombo_Newest(ComboSlot* slot, s32 n)
-{
-    return modCombo_Name(slot->moves[(slot->hits - 1 - n) % COMBO_MOVES]);
 }
 
 /* a landed hit raises its target's percent that frame. a clank also reaches
@@ -226,12 +157,18 @@ static void modCombo_Heat(ComboSlot* slot)
     }
     if (heat != slot->heat) {
         slot->heat = heat;
-        modCombo_Tint(slot, (GXColor*) &modCombo_Heats[heat].color);
+        modCombo_Tint(slot, &modCombo_Heats[heat].color);
     }
 }
 
+static void modCombo_CountDamage(ComboSlot* slot, Fighter* target)
+{
+    slot->damage = (s32) (target->dmg.x1830_percent - slot->start_percent);
+}
+
+/* a grab lands with no hits of its own, it only starts or extends the combo */
 static void modCombo_Land(ComboSlot* slot, Fighter* attacker, s32 victim,
-                          u16 move)
+                          s32 hits)
 {
     s32 before;
 
@@ -243,13 +180,11 @@ static void modCombo_Land(ComboSlot* slot, Fighter* attacker, s32 victim,
         slot->start_percent = modCombo_Percents[victim];
         slot->damage = 0;
         slot->heat = 0;
-        modCombo_Tint(slot, &modCombo_LiveColor);
+        modCombo_Tint(slot, &modCombo_Heats[0].color);
     }
     before = slot->damage;
-    slot->moves[slot->hits % COMBO_MOVES] = move;
-    slot->hits++;
-    slot->damage = (s32) (modFighterState_Get(victim)->dmg.x1830_percent -
-                          slot->start_percent);
+    slot->hits += hits;
+    modCombo_CountDamage(slot, modFighterState_Get(victim));
     slot->free_frames = 0;
     modCombo_Impact(slot, slot->damage - before);
     modCombo_Heat(slot);
@@ -270,7 +205,7 @@ static void modCombo_TrackHits(ComboSlot* slot, s32 attacker)
         victim = move != FtMoveId_None ? modCombo_FindVictim(slot, attacker)
                                        : NO_PLAYER;
         if (victim != NO_PLAYER) {
-            modCombo_Land(slot, modFighterState_Get(attacker), victim, move);
+            modCombo_Land(slot, modFighterState_Get(attacker), victim, 1);
         }
     }
 }
@@ -285,7 +220,7 @@ static void modCombo_TrackGrab(ComboSlot* slot, s32 victim)
 
     if (grabbed && !slot->grabbed) {
         modCombo_Land(&modCombo_Slots[grabber->player_idx], grabber, victim,
-                      MOVE_GRAB);
+                      0);
     }
     slot->grabbed = grabbed;
 }
@@ -360,53 +295,31 @@ static void modCombo_TrackEnd(ComboSlot* slot, s32 attacker)
     target = modFighterState_Get(slot->victim);
     if (modCombo_Cut(slot, attacker, target)) {
         modCombo_Finish(slot, attacker);
-    } else if (modFighterState_Reeling(target)) {
+        return;
+    }
+    /* later hits of a multi hit move never reach the stale queue */
+    modCombo_CountDamage(slot, target);
+    if (modFighterState_Reeling(target)) {
         slot->free_frames = 0;
     } else if (++slot->free_frames >= COMBO_GRACE) {
         modCombo_Finish(slot, attacker);
     }
 }
 
-/* how many of the newest moves fit, leaving room for the trim mark while
- * older ones stay hidden */
-static s32 modCombo_Fit(ComboSlot* slot, s32 budget)
-{
-    s32 stored = MIN(slot->hits, COMBO_MOVES);
-    s32 used = 0;
-    s32 len;
-    s32 n;
-
-    for (n = 0; n < stored; n++) {
-        len = strlen(modCombo_Newest(slot, n)) + (n != 0 ? 1 : 0);
-        if (used + len + (n + 1 < slot->hits ? (s32) strlen(TRIM_MARK) : 0) >
-            budget)
-        {
-            break;
-        }
-        used += len;
-    }
-    return n;
-}
-
-/* the newest moves that fit, oldest first, with the damage once finished */
 static void modCombo_Build(ComboSlot* slot, char* str)
 {
-    char damage[HUD_LINE_CHARS];
-    s32 shown;
-    s32 used;
-    s32 n;
-
-    damage[0] = '\0';
-    if (!slot->live) {
-        sprintf(damage, " %d%s", slot->damage, HUD_PERCENT);
+    switch (slot->hits) {
+    case 0:
+        sprintf(str, "GRAB");
+        break;
+    case 1:
+        sprintf(str, "1 HIT %d%s", slot->damage, HUD_PERCENT);
+        break;
+    default:
+        sprintf(str, "%d HIT COMBO %d%s", slot->hits, slot->damage,
+                HUD_PERCENT);
+        break;
     }
-    shown = modCombo_Fit(slot, COMBO_CHARS - strlen(damage));
-    used = sprintf(str, "%s", shown < slot->hits ? TRIM_MARK : "");
-    for (n = shown - 1; n >= 0; n--) {
-        used += sprintf(str + used, "%s%s", n != shown - 1 ? " " : "",
-                        modCombo_Newest(slot, n));
-    }
-    strcpy(str + used, damage);
 }
 
 /* the pop eases back to normal size and the shake dies down with it */
@@ -525,7 +438,7 @@ void modCombo_Create(void)
             continue;
         }
         slot->stale_index = Player_GetStaleMoveTableIndexPtr(i)->current_index;
-        modHud_LineCreateAligned(&slot->line, &modCombo_LiveColor,
+        modHud_LineCreateAligned(&slot->line, &modCombo_Heats[0].color,
                                  HudAlign_Center);
     }
 }

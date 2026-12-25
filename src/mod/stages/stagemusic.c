@@ -16,7 +16,6 @@
 #include <sysdolphin/baselib/controller.h>
 #include <sysdolphin/baselib/sislib.h>
 
-#define NO_STAGE (-1)
 #define NO_BGM (-1)
 #define NO_CANVAS (-1)
 #define OPEN_BUTTON HSD_PAD_X
@@ -202,7 +201,7 @@ static GXColor modStageMusic_Idle = { 0xA0, 0xA0, 0xA0, 0xFF };
 static GXColor modStageMusic_Hint = { 0xB4, 0xB4, 0xB4, 0xFF };
 
 static const char* const modStageMusic_HintTexts[HINT_COUNT] = {
-    "Z  More Stages",
+    "Z  %s",
     "X  Music",
 };
 
@@ -220,6 +219,7 @@ static HSD_Text* modStageMusic_bar;
 static HSD_Text* modStageMusic_divider;
 static HSD_Text* modStageMusic_counter;
 static HSD_Text* modStageMusic_hints[HINT_COUNT];
+static u8 modStageMusic_hintPage;
 static bool modStageMusic_open;
 
 /* a pick made on this visit of the screen and the slot it was made on */
@@ -343,9 +343,9 @@ static void modStageMusic_AddOwn(StKind kind)
     if (stage == NULL) {
         return;
     }
-    modStageMusic_Add(stage->main, NO_STAGE, 0);
+    modStageMusic_Add(stage->main, MOD_STAGE_NONE, 0);
     if (stage->alt != NO_BGM) {
-        modStageMusic_Add(stage->alt, NO_STAGE, 0);
+        modStageMusic_Add(stage->alt, MOD_STAGE_NONE, 0);
     }
 }
 
@@ -359,7 +359,7 @@ static void modStageMusic_Build(StKind kind)
     modStageMusic_AddOwn(kind);
     modStageMusic_own = modStageMusic_count;
     for (i = 0; i < ARRAY_SIZE(modStageMusic_Songs); i++) {
-        modStageMusic_Insert(modStageMusic_Songs[i].bgm, NO_STAGE, 0);
+        modStageMusic_Insert(modStageMusic_Songs[i].bgm, MOD_STAGE_NONE, 0);
     }
     for (i = 0; i < modStageList_Count(); i++) {
         row = modStageList_Find(modStageList_Kind(i));
@@ -509,21 +509,32 @@ static void modStageMusic_Draw(void)
 }
 
 /* button hints sit right aligned against the left end of the STAGE SELECT
- * logo, in the dark gap under the stage name, lowest line first */
+ * logo, in the dark gap under the stage name, the last hint lowest */
+static void modStageMusic_AddHint(s32 hint, const char* text)
+{
+    modStageMusic_hints[hint] = modStageMusic_Text(
+        Layout.hint_right - Layout.hint_width,
+        Layout.hint_bottom + Layout.hint_pitch * (HINT_COUNT - 1 - hint),
+        Layout.hint_width, ALIGN_RIGHT, &Layout.hint, text,
+        &modStageMusic_Hint);
+}
+
+/* the page hint names the group the page button turns to */
+static void modStageMusic_PageHint(void)
+{
+    char text[NAME_SIZE];
+
+    modLabel_Free(&modStageMusic_hints[HINT_PAGE]);
+    modStageMusic_hintPage = modStagePage_Current();
+    sprintf(text, modStageMusic_HintTexts[HINT_PAGE], modStagePage_NextName());
+    modStageMusic_AddHint(HINT_PAGE, text);
+}
+
 static void modStageMusic_CreateHints(void)
 {
-    s32 line = 0;
-    s32 i;
-
-    for (i = HINT_COUNT - 1; i >= 0; i--) {
-        if (i == HINT_PAGE && modStagePage_Pages() == 0) {
-            continue;
-        }
-        modStageMusic_hints[i] = modStageMusic_Text(
-            Layout.hint_right - Layout.hint_width,
-            Layout.hint_bottom + Layout.hint_pitch * line++, Layout.hint_width,
-            ALIGN_RIGHT, &Layout.hint, modStageMusic_HintTexts[i],
-            &modStageMusic_Hint);
+    modStageMusic_AddHint(HINT_MUSIC, modStageMusic_HintTexts[HINT_MUSIC]);
+    if (modStagePage_Pages() != 0) {
+        modStageMusic_PageHint();
     }
 }
 
@@ -554,7 +565,7 @@ static void modStageMusic_Show(u8 hover)
 {
     StKind kind = modStagePage_Kind(hover);
 
-    if (kind == NO_STAGE || modStageMusic_canvas == NO_CANVAS) {
+    if (kind == MOD_STAGE_NONE || modStageMusic_canvas == NO_CANVAS) {
         return;
     }
     modStageMusic_Build(kind);
@@ -597,11 +608,32 @@ static void modStageMusic_Choose(u8 hover)
     OSReport("mod: stage music picks %s\n", name);
 }
 
+/* the texts die with the scene heap, and a soft reset never closes the screen
+ * so the next one drops them too */
+static void modStageMusic_Forget(void)
+{
+    s32 i;
+
+    modStageMusic_picked = false;
+    modStageMusic_open = false;
+    modStageMusic_canvas = NO_CANVAS;
+    modStageMusic_bar = NULL;
+    modStageMusic_divider = NULL;
+    modStageMusic_counter = NULL;
+    for (i = 0; i < PART_COUNT; i++) {
+        modStageMusic_parts[i] = NULL;
+    }
+    for (i = 0; i < ROWS; i++) {
+        modStageMusic_rows[i] = NULL;
+    }
+    for (i = 0; i < HINT_COUNT; i++) {
+        modStageMusic_hints[i] = NULL;
+    }
+}
+
 void modStageMusic_Create(HSD_GObj* camera)
 {
-    modStageMusic_canvas = NO_CANVAS;
-    modStageMusic_open = false;
-    modStageMusic_picked = false;
+    modStageMusic_Forget();
     if (!modVsRules_AppliesMatch(gm_GetCurrentGameMode())) {
         return;
     }
@@ -618,6 +650,11 @@ void modStageMusic_Think(u32* trigger, s8* stick_x, s8* stick_y, s32 port,
 {
     u64 repeat;
 
+    if (modStageMusic_hints[HINT_PAGE] != NULL &&
+        modStageMusic_hintPage != modStagePage_Current())
+    {
+        modStageMusic_PageHint();
+    }
     if (!modStageMusic_open) {
         if (busy || !(*trigger & OPEN_BUTTON)) {
             return;
@@ -659,29 +696,13 @@ void modStageMusic_Think(u32* trigger, s8* stick_x, s8* stick_y, s32 port,
 /* the scene frees its texts on exit so only the pointers go */
 void modStageMusic_Close(bool start, u8 hover)
 {
-    s32 i;
-
     modStageMusic_armed =
         start && modStageMusic_picked && hover == modStageMusic_slot;
     modStageMusic_mode = gm_GetCurrentGameMode();
     if (modStageMusic_armed) {
         OSReport("mod: stage music armed\n");
     }
-    modStageMusic_picked = false;
-    modStageMusic_open = false;
-    modStageMusic_canvas = NO_CANVAS;
-    modStageMusic_bar = NULL;
-    modStageMusic_divider = NULL;
-    modStageMusic_counter = NULL;
-    for (i = 0; i < PART_COUNT; i++) {
-        modStageMusic_parts[i] = NULL;
-    }
-    for (i = 0; i < ROWS; i++) {
-        modStageMusic_rows[i] = NULL;
-    }
-    for (i = 0; i < HINT_COUNT; i++) {
-        modStageMusic_hints[i] = NULL;
-    }
+    modStageMusic_Forget();
 }
 
 /* the vanilla pick has already run so its rng calls stay as they were */

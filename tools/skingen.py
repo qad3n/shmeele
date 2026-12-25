@@ -3,11 +3,12 @@
 """Design recolor skins from recipe files and turn them into costume packs.
 
 A recipe in skins/<name>.toml names a character, the vanilla costume to start
-from and a list of color swaps. Build copies that vanilla costume, moves the
-colors of its textures, palettes and materials, recolors the vanilla portrait
-and stock icon the same way and writes costumes/<Character> - <Name>/ as a pack
-that tools/costumepack.py installs like any other. Only colors change, so the
-pack passes the recolor check byte for byte.
+from, a list of color swaps and the portrait colors of each part. Build copies
+that vanilla costume, moves the colors of its textures, palettes and materials,
+swaps the vanilla stock icon the same way, repaints the vanilla portrait part by
+part (tools/portrait.py) and writes costumes/<Character> - <Name>/ as a pack that
+tools/costumepack.py installs like any other. Only colors change, so the pack
+passes the recolor check byte for byte.
 
     character = "Fox"
     base = "Nr"
@@ -17,6 +18,10 @@ pack passes the recolor check byte for byte.
     from = "#4a5a8c"
     to = "#e070b0"
     range = 30
+
+    [parts]
+    shirt = "#e070b0"
+    pants = "#5a1838"
 """
 
 import argparse
@@ -26,13 +31,17 @@ import struct
 import sys
 import tomllib
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
+import cosmos
 import costumepack
+import metal
+import portrait
 from costumepack import (
     CHARACTERS,
     COSTUMES_DIR,
@@ -56,6 +65,7 @@ from costumepack import (
 )
 
 SKINS_DIR = ROOT / "skins"
+PARTS_DIR = SKINS_DIR / "parts"
 PREVIEW_DIR = SKINS_DIR / "preview"
 # a generated pack keeps its recipe name here so build only touches its own
 MARKER = ".skin"
@@ -63,11 +73,17 @@ CSP_ARCHIVE = "MnSlChr.usd"
 STOCK_ARCHIVE = "IfAll.usd"
 CSP_SIZE = (136, 188)
 STOCK_SIZE = (24, 24)
+# finishes painted over a whole costume in place of swaps, by recipe table
+FINISHES = {"cosmos": cosmos, "metal": metal}
 # portrait and stock frames run base + costume * this, see gm_80168B34
 ART = (
     (CSP_NAME, CSP_ARCHIVE, CSP_SIZE, TextureFormat.C8, "portrait"),
     (STOCK_NAME, STOCK_ARCHIVE, STOCK_SIZE, TextureFormat.C4, "stock"),
 )
+ART_COLORS = {
+    "portrait": costumepack.CSP_ART.colors,
+    "stock": costumepack.STOCK_ART.colors,
+}
 FRAMES_PER_COSTUME = 30
 CKIND_ZELDA = 0x12
 CKIND_SEAK = 0x13
@@ -108,10 +124,6 @@ class Anim:
     MATANIM_JOINT_MATANIM = 0x08
     MATANIM_NEXT = 0x00
     MATANIM_TEXANIM = 0x08
-    TLUT_FORMAT = 0x04
-    TLUT_COUNT = 0x0C
-    TOBJ_TLUT = 0x50
-    MOBJ_MATERIAL = 0x0C
 
 
 # a swap only moves colors this saturated, grays need a gray source color
@@ -123,25 +135,25 @@ LIGHT_FEATHER = 0.04
 # a pixel joins a swap fully at this share of its source's saturation
 SHARE_KEEP = 0.45
 SHARE_DROP = 0.25
-# portrait and stock cleanup: a swap is solid where it reaches this strength,
-# gaps up to 1/HOLE_SHARE of the picture close and patches under 1/SPECK_SHARE
-# of it are dropped, so no stray pixel of the old or new color is left behind
+# a stock icon pixel is swapped where the swap reaches this strength, one it
+# misses inside the part is taken along
 SOLID = 0.5
-HOLE_SHARE = 400
-SPECK_SHARE = 2000
 DARK = 0.25
 RAGGED_SHARE = 0.05
-TINT_SHARE = 0.1
 DEFAULT_HUE_RANGE = 25.0
 DEFAULT_VALUE_RANGE = 0.25
 PALETTE_SAMPLE = 200000
 REPORT_COLORS = 12
 CATCH_REPORT = 0.2
+# a fitted part this close to the vanilla one is printed as a comment
+SAME_COLOR = 0.04
 
 
 class Zoom:
     PORTRAIT = 3
     STOCK = 8
+    PARTS = 5
+    LEGEND = 90
     MARGIN = 22
     TICK_PIXELS = 60
 
@@ -157,13 +169,12 @@ class Swap:
     textures: frozenset = None
     # degrees around the source hue a gray swap keeps to, None for any hue
     tint: float = None
-    # false keeps a model only swap off the portrait and stock icon
+    # false keeps a model only swap off the stock icon
     art: bool = True
     # repaint every pixel in reach with the target color, keeping only brightness
     paint: bool = False
-    # boxes (left, top, right, bottom) on the portrait and on the stock icon a
-    # swap keeps to, None for the whole picture, empty for none of it
-    portrait: tuple = None
+    # boxes (left, top, right, bottom) on the stock icon a swap keeps to, None
+    # for the whole picture, empty for none of it
     stock: tuple = None
 
 
@@ -177,6 +188,13 @@ class Recipe:
     # an imported pack folder whose portrait and stock this recipe draws,
     # leaving its model alone
     pack: str = None
+    # the imported pack's own stock icon stays, only its portrait is redrawn
+    own_stock: bool = False
+    # the table and module of the FINISHES row that paints this costume
+    finish: object = None
+    painter: object = None
+    # dark to light portrait colors by part name, a part not named stays vanilla
+    parts: dict = None
 
     @property
     def folder(self) -> str:
@@ -230,12 +248,23 @@ def load_recipe(path: Path) -> Recipe:
                 tint,
                 art,
                 paint,
-                boxes(path, swap, "portrait", CSP_SIZE),
-                boxes(path, swap, "stock", STOCK_SIZE),
+                boxes(path, swap),
             )
         )
-    if not swaps:
-        raise PackError(f"{path.name}: no [[swap]] entries")
+    tables = [name for name in FINISHES if name in data]
+    painter = FINISHES[tables[0]] if tables else None
+    finish = painter.load(data[tables[0]], hex_color) if painter else None
+    parts = load_parts(path, character, data.get("parts", {}))
+    if bool(swaps or parts) + len(tables) != 1:
+        raise PackError(
+            f"{path.name}: needs [[swap]] and [parts] entries or one table of"
+            f" {', '.join(FINISHES)}"
+        )
+    if finish and "pack" in data:
+        raise PackError(f"{path.name}: [{tables[0]}] paints a model, it takes no pack")
+    own_stock = bool(data.get("own_stock", False))
+    if own_stock and "pack" not in data:
+        raise PackError(f"{path.name}: own_stock needs a pack")
     return Recipe(
         path,
         character,
@@ -243,20 +272,52 @@ def load_recipe(path: Path) -> Recipe:
         str(data.get("name", path.stem)),
         swaps,
         data.get("pack"),
+        own_stock,
+        finish,
+        painter,
+        parts,
     )
 
 
-def boxes(path: Path, swap: dict, key: str, size: tuple) -> tuple:
-    if key not in swap:
+def parts_file(character: costumepack.Character) -> Path:
+    """The strokes of a portrait, which Popo and Nana share."""
+    codes = [other.code for other in CHARACTERS if other.ckind == character.ckind]
+    paths = [PARTS_DIR / f"{code}.toml" for code in codes]
+    return next((path for path in paths if path.exists()), paths[0])
+
+
+def load_parts(path: Path, character: costumepack.Character, table: dict) -> dict:
+    if not table:
+        return {}
+    strokes = parts_file(character)
+    if not strokes.exists():
+        raise PackError(f"{path.name}: {strokes.relative_to(ROOT)} is missing")
+    known = [name for name in portrait.load_strokes(strokes) if name != portrait.KEEP]
+    found = {}
+    for name, value in table.items():
+        if name not in known:
+            raise PackError(
+                f"{path.name}: {character.name} has no part {name}, only"
+                f" {', '.join(known)}"
+            )
+        texts = [value] if isinstance(value, str) else value
+        if not texts:
+            raise PackError(f"{path.name}: {name} has no color")
+        found[name] = np.array([hex_color(text) for text in texts])
+    return found
+
+
+def boxes(path: Path, swap: dict) -> tuple:
+    if "stock" not in swap:
         return None
-    width, height = size
+    width, height = STOCK_SIZE
     found = []
-    for box in swap[key]:
+    for box in swap["stock"]:
         if len(box) != 4:
-            raise PackError(f"{path.name}: a {key} box is [left, top, right, bottom]")
+            raise PackError(f"{path.name}: a stock box is [left, top, right, bottom]")
         left, top, right, bottom = (int(edge) for edge in box)
         if not (0 <= left < right <= width and 0 <= top < bottom <= height):
-            raise PackError(f"{path.name}: {key} box {box} is off the {width}x{height}")
+            raise PackError(f"{path.name}: stock box {box} is off the {width}x{height}")
         found.append((left, top, right, bottom))
     return tuple(found)
 
@@ -494,8 +555,8 @@ def vanilla_art(
     colors = palette_colors(
         archive.body,
         archive.pointer(table),
-        archive.word(table + Anim.TLUT_FORMAT),
-        archive.half(table + Anim.TLUT_COUNT),
+        archive.word(table + Offset.TLUT_FORMAT),
+        archive.half(table + Offset.TLUT_COUNT),
     )
     width, height = size
     data = archive.pointer(descriptor)
@@ -524,103 +585,102 @@ def inside(shape: tuple, found: tuple) -> np.ndarray:
     return mask
 
 
-def tidy(amount: np.ndarray, allowed: np.ndarray) -> np.ndarray:
-    """Close small gaps inside a swapped part and drop stray patches."""
+def fill(amount: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    """Take single pixels a swap misses inside its part."""
     gaps, _ = ndimage.label(amount < SOLID)
-    small = np.bincount(gaps.ravel()) <= amount.size // HOLE_SHARE
+    small = np.bincount(gaps.ravel()) == 1
     small[0] = False
-    amount = np.where(small[gaps] & allowed, 1.0, amount)
-    patches, _ = ndimage.label(amount > 0, np.ones((3, 3)))
-    stray = np.bincount(patches.ravel()) < amount.size // SPECK_SHARE
-    stray[0] = False
-    return np.where(stray[patches], 0.0, amount)
+    return np.where(small[gaps] & allowed, 1.0, amount)
 
 
-def art_weights(rgba: np.ndarray, swaps: list, kind: str) -> np.ndarray:
-    """Swap strengths on a portrait or stock icon. A portrait is dithered, so
-    each pixel is judged by the median of its neighbors and the result tidied."""
-    rgb = rgba[..., :3] / 255
-    dithered = rgb.shape[0] * rgb.shape[1] >= SPECK_SHARE
-    judged = ndimage.median_filter(rgb, (3, 3, 1)) if dithered else rgb
-    hsv, real = rgb_to_hsv(judged), rgb_to_hsv(rgb)
+def stock_weights(rgba: np.ndarray, swaps: list) -> np.ndarray:
+    hsv = rgb_to_hsv(rgba[..., :3] / 255)
     planes = []
     for swap in swaps:
-        mask = inside(rgb.shape[:2], getattr(swap, kind))
-        mask &= rgba[..., 3] > 0
-        amount = weight(hsv, swap) * mask
-        planes.append(tidy(amount, mask & loose(real, swap)))
+        mask = inside(hsv.shape[:2], swap.stock) & (rgba[..., 3] > 0)
+        planes.append(fill(weight(hsv, swap) * mask, mask & loose(hsv, swap)))
     return np.stack(planes, -1)
 
 
-def art_swaps(swaps: list, kind: str) -> list:
-    return [swap for swap in swaps if swap.art and getattr(swap, kind) != ()]
-
-
-def recolor_art(rgba: np.ndarray, swaps: list, kind: str) -> np.ndarray:
-    swaps = art_swaps(swaps, kind)
-    if not swaps:
-        return rgba
-    rgb = blend(rgba[..., :3] / 255, art_weights(rgba, swaps, kind), swaps)
-    out = rgba.copy()
-    out[..., :3] = np.rint(rgb * 255).clip(0, 255)
-    return out
-
-
-def ragged(rgba: np.ndarray, swaps: list, kind: str) -> list:
-    """Swaps that leave their own hue behind next to what they moved, as
-    (recipe number, share of the moved part)."""
-    kept = [
+def stock_swaps(swaps: list) -> list:
+    """The swaps that reach the stock icon with their recipe number."""
+    return [
         (number, swap)
         for number, swap in enumerate(swaps, 1)
-        if swap.art and getattr(swap, kind) != ()
+        if swap.art and swap.stock != ()
     ]
+
+
+def recolor_stock(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
+    swaps = [swap for _, swap in stock_swaps(recipe.swaps)]
+    if not swaps:
+        return rgba
+    rgb = blend(rgba[..., :3] / 255, stock_weights(rgba, swaps), swaps)
+    out = rgba.copy()
+    out[..., :3] = np.rint(rgb * 255).clip(0, 255)
+    return stored_art(out, "stock")
+
+
+def stored_art(rgba: np.ndarray, kind: str) -> np.ndarray:
+    """The game holds the art as a palette, so the sheet shows what it will."""
+    indices, table = costumepack.quantize(
+        rgba, ART_COLORS[kind], costumepack.TlutFormat.RGB5A3
+    )
+    return table[indices]
+
+
+@cache
+def portrait_parts(code: str, base: int) -> tuple:
+    """Portraits of a character in one pose, base first, and the part names and
+    part numbers their pixels have."""
+    character = find_character(code)
+    arts = [
+        vanilla_art(character, costume, CSP_ARCHIVE, CSP_SIZE, TextureFormat.C8)
+        for costume in range(len(character.colors))
+    ]
+    arts = portrait.aligned(arts, base)
+    strokes = portrait.load_strokes(parts_file(character))
+    return arts, list(strokes), portrait.segment(arts, strokes)
+
+
+def finish_art(rgba: np.ndarray, recipe: Recipe, kind: str) -> np.ndarray:
+    if recipe.painter is cosmos:
+        return cosmos.paint_art(rgba, recipe.finish, kind)
+    if kind == "stock":
+        return metal.paint_stock(rgba, recipe.finish)
+    arts, _, labels = portrait_parts(recipe.character.code, recipe.base)
+    return metal.paint_portrait(arts, labels, recipe.finish)
+
+
+def draw_portrait(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
+    """Sheik's door shows the Zelda portrait, which wears none of her colors
+    and stays vanilla like the Zelda costume in that slot."""
+    if not recipe.parts:
+        return rgba
+    arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
+    ramps = {names.index(name): ramp for name, ramp in recipe.parts.items()}
+    return stored_art(portrait.paint(arts, labels, ramps), "portrait")
+
+
+def ragged(rgba: np.ndarray, swaps: list) -> list:
+    """Swaps that leave their own hue behind on the stock icon next to what they
+    moved, as (recipe number, share of the moved part)."""
+    kept = stock_swaps(swaps)
     if not kept:
         return []
-    weights = art_weights(rgba, [swap for _, swap in kept], kind)
+    weights = stock_weights(rgba, [swap for _, swap in kept])
     hsv = rgb_to_hsv(rgba[..., :3] / 255)
     moved = weights.max(-1) >= SOLID
     found = []
     for index, (number, swap) in enumerate(kept):
         solid = weights[..., index] >= SOLID
         hued = loose(hsv, swap) & (hsv[..., 1] >= GRAY) & (hsv[..., 2] >= DARK)
-        allowed = inside(solid.shape, getattr(swap, kind))
+        allowed = inside(solid.shape, swap.stock)
         left, _ = ndimage.label(hued & allowed & ~moved & (rgba[..., 3] > 0))
         touching = np.unique(left[ndimage.binary_dilation(solid)])
         share = np.isin(left, touching[touching > 0]).sum() / max(solid.sum(), 1)
         if share > RAGGED_SHARE:
             found.append((number, share))
-    return found
-
-
-def tinted(rgba: np.ndarray, swaps: list, kind: str) -> list:
-    """Swaps whose hue still shades parts nothing moves (a white jacket shaded
-    green beside recolored green pants), as (recipe number, pixels, box)."""
-    kept = [
-        (number, swap)
-        for number, swap in enumerate(swaps, 1)
-        if swap.art and getattr(swap, kind) != ()
-    ]
-    if not kept:
-        return []
-    weights = art_weights(rgba, [swap for _, swap in kept], kind)
-    hsv = rgb_to_hsv(ndimage.median_filter(rgba[..., :3] / 255, (3, 3, 1)))
-    free = (weights.max(-1) == 0) & (rgba[..., 3] > 0)
-    free &= (hsv[..., 1] >= GRAY) & (hsv[..., 2] >= DARK)
-    found = []
-    for index, (number, swap) in enumerate(kept):
-        source = rgb_to_hsv(swap.source[None])[0]
-        if swap.reach is None or source[1] < GRAY:
-            continue
-        distance = np.abs((hsv[..., 0] - source[0] + 0.5) % 1 - 0.5) * 360
-        left = ndimage.binary_opening(free & (distance <= swap.reach), np.ones((3, 3)))
-        solid = (weights[..., index] >= SOLID).sum()
-        if left.sum() <= TINT_SHARE * max(solid, 1):
-            continue
-        patches, count = ndimage.label(left)
-        largest = 1 + np.argmax(ndimage.sum(left, patches, range(1, count + 1)))
-        rows, columns = ndimage.find_objects(patches)[largest - 1]
-        box = [columns.start, rows.start, columns.stop, rows.stop]
-        found.append((number, int(left.sum()), box))
     return found
 
 
@@ -656,13 +716,13 @@ class Textures:
     def mobj(self, mobj: int) -> None:
         if not mobj:
             return
-        material = self.archive.pointer(mobj + Anim.MOBJ_MATERIAL)
+        material = self.archive.pointer(mobj + Offset.MOBJ_MATERIAL)
         if material:
             self.materials.add(material)
         tobj = self.archive.pointer(mobj + Offset.MOBJ_TOBJ)
         while tobj:
             self.image(self.archive.pointer(tobj + Offset.TOBJ_IMAGE))
-            self.palette(self.archive.pointer(tobj + Anim.TOBJ_TLUT))
+            self.palette(self.archive.pointer(tobj + Offset.TOBJ_TLUT))
             tobj = self.archive.pointer(tobj + Offset.TOBJ_NEXT)
 
     def image(self, descriptor: int) -> None:
@@ -683,8 +743,8 @@ class Textures:
             return
         lut = self.archive.pointer(descriptor)
         self.palettes[lut] = (
-            self.archive.word(descriptor + Anim.TLUT_FORMAT),
-            self.archive.half(descriptor + Anim.TLUT_COUNT),
+            self.archive.word(descriptor + Offset.TLUT_FORMAT),
+            self.archive.half(descriptor + Offset.TLUT_COUNT),
         )
 
     def matanim_joint(self, offset: int) -> None:
@@ -768,10 +828,14 @@ def recolor_cmpr(
     data[start : start + count * 8] = raw.astype(np.uint8).tobytes()
 
 
-def recolor_costume(path: Path, swaps: list) -> bytes:
+def recolor_costume(path: Path, recipe: Recipe) -> bytes:
     archive = Archive(path)
     textures = Textures(archive)
     data = bytearray(path.read_bytes())
+    if recipe.finish:
+        recipe.painter.paint_costume(archive, textures, recipe.finish, data)
+        return bytes(data)
+    swaps = recipe.swaps
     header = costumepack.stagepack.ARCHIVE_HEADER
     shared = [swap for swap in swaps if swap.textures is None]
     for number, (image, (width, height, texture_format)) in enumerate(
@@ -812,13 +876,6 @@ def tint(recipe: Recipe) -> np.ndarray:
     return recolor_rgba(vanilla[None], recipe.swaps)[0, :3]
 
 
-def art_recipe(recipe: Recipe, kind: str) -> list:
-    """Sheik's door shows the Zelda portrait, which wears none of her colors
-    and stays vanilla like the Zelda costume in that slot."""
-    borrowed = kind == "portrait" and recipe.character.kind == FT_KIND_SEAK
-    return [] if borrowed else recipe.swaps
-
-
 def recipes(names: list) -> list:
     paths = sorted(SKINS_DIR.glob("*.toml"))
     if names:
@@ -838,9 +895,16 @@ def generated() -> dict:
 
 def write_art(recipe: Recipe, target: Path) -> None:
     for name, file, size, texture_format, kind in ART:
+        if kind == "stock" and recipe.own_stock:
+            continue
         art = vanilla_art(recipe.character, recipe.base, file, size, texture_format)
-        swaps = art_recipe(recipe, kind)
-        Image.fromarray(recolor_art(art, swaps, kind), "RGBA").save(target / name)
+        if recipe.finish:
+            drawn = stored_art(finish_art(art, recipe, kind), kind)
+        elif kind == "portrait":
+            drawn = draw_portrait(art, recipe)
+        else:
+            drawn = recolor_stock(art, recipe)
+        Image.fromarray(drawn, "RGBA").save(target / name)
 
 
 def write_pack_art(recipe: Recipe) -> Path:
@@ -874,10 +938,15 @@ def write_pack(recipe: Recipe) -> Path:
     for stale in target.glob("Pl*.dat"):
         stale.unlink()
     name = costumepack.costume_name(recipe.character, recipe.base)
-    (target / name).write_bytes(recolor_costume(base, recipe.swaps))
+    (target / name).write_bytes(recolor_costume(base, recipe))
     (target / TINT_NAME).unlink(missing_ok=True)
     if recipe.character.tinted:
         (target / TINT_NAME).write_text(f"#{bytes(tint(recipe)).hex()}\n")
+    for overlay in costumepack.OVERLAYS:
+        (target / overlay.name).unlink(missing_ok=True)
+    if recipe.finish:
+        tile = recipe.painter.tile(recipe.finish)
+        Image.fromarray(tile, "RGBA").save(target / recipe.painter.LAYER)
     write_art(recipe, target)
     (target / MARKER).write_text(recipe.path.name + "\n")
     return target
@@ -942,7 +1011,7 @@ def catches(recipe: Recipe) -> None:
         else:
             where = f" on textures {sorted(swap.textures)}" if swap.textures else ""
         where += "" if swap.art else ", model only"
-        where += "" if swap.textures != frozenset() else " portrait and stock only"
+        where += "" if swap.textures != frozenset() else " stock only"
         if swap.reach is None:
             print(f"   swap {number} paints{where}")
             continue
@@ -954,19 +1023,57 @@ def catches(recipe: Recipe) -> None:
         ]
         moved = ", ".join(caught) or "no main color"
         print(f"   swap {number}{where} moves {moved}")
-    for _, file, size, texture_format, kind in ART:
-        art = vanilla_art(recipe.character, recipe.base, file, size, texture_format)
-        for number, share in ragged(art, art_recipe(recipe, kind), kind):
-            print(
-                f"   WARNING swap {number} leaves {share:.0%} of its part on the"
-                f" {kind} unmoved: box it with {kind} or change its range"
-            )
-        for number, pixels, box in tinted(art, art_recipe(recipe, kind), kind):
-            print(
-                f"   NOTE swap {number}: {pixels} px of its hue stay on the {kind},"
-                f" most at {box}: repaint that part if it is shading, not a part"
-                " of its own"
-            )
+    if recipe.own_stock:
+        return
+    art = vanilla_art(
+        recipe.character, recipe.base, STOCK_ARCHIVE, STOCK_SIZE, TextureFormat.C4
+    )
+    for number, share in ragged(art, recipe.swaps):
+        print(
+            f"   WARNING swap {number} leaves {share:.0%} of its part on the stock"
+            " unmoved: box it with stock or change its range"
+        )
+
+
+def parts(character_name: str, costume_name: str) -> None:
+    """The part map of a portrait beside it, to place strokes against."""
+    character = find_character(character_name)
+    base = character.colors.index(costume_name or character.colors[0])
+    arts, names, labels = portrait_parts(character.code, base)
+    PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+    path = PREVIEW_DIR / f"parts-{character.code}.png"
+    size = CSP_SIZE[0] * Zoom.PARTS, CSP_SIZE[1] * Zoom.PARTS
+    canvas = Image.new(
+        "RGB", (size[0] * 2 + 40 + Zoom.LEGEND, size[1] + 30), (40, 40, 40)
+    )
+    draw = ImageDraw.Draw(canvas)
+    painted = portrait.overlay(arts[0], labels, names)
+    pair = Image.fromarray(arts[0][..., :3]), Image.fromarray(painted)
+    enlarged(canvas, draw, (Zoom.MARGIN, Zoom.MARGIN), *pair, Zoom.PARTS)
+    for index, name in enumerate(names):
+        color = tuple(int(value) for value in portrait.part_color(index, name))
+        spot = size[0] * 2 + 40, Zoom.MARGIN + index * 16
+        draw.text(spot, name, fill=color)
+    canvas.save(path)
+    print(f"wrote {path.relative_to(ROOT)}")
+
+
+def fit(name: str, picture: str) -> None:
+    """Prints the [parts] a drawing of the same pose wears."""
+    recipe = recipes([name])[0]
+    with Image.open(picture) as image:
+        art = np.asarray(image.convert("RGBA"))
+    if art.shape[1::-1] != CSP_SIZE:
+        raise PackError(f"{picture}: a portrait is {CSP_SIZE[0]}x{CSP_SIZE[1]}")
+    arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
+    print("[parts]")
+    for number, part in enumerate(names):
+        if part == portrait.KEEP or not (labels == number).any():
+            continue
+        color = portrait.measure(labels, number, art)
+        own = portrait.measure(labels, number, arts[0])
+        same = np.abs(color - own).mean() < SAME_COLOR
+        print(f"{'# ' if same else ''}{part} = \"#{describe(color * 255)[:6]}\"")
 
 
 def describe(color: np.ndarray) -> str:
@@ -990,7 +1097,10 @@ def preview(names: list) -> None:
         path = PREVIEW_DIR / f"{recipe.path.stem}.png"
         sheet(recipe, before, after, target).save(path)
         print(f"wrote {path.relative_to(ROOT)}")
-        catches(recipe)
+        if recipe.swaps:
+            catches(recipe)
+        if not (recipe.parts or recipe.finish or recipe.character.kind == FT_KIND_SEAK):
+            print("   WARNING no [parts], the portrait stays vanilla")
         if recipe.character.tinted:
             print(f"body tint #{describe(tint(recipe))}")
 
@@ -999,7 +1109,7 @@ def sheet(
     recipe: Recipe, before: Archive, after: Archive | None, target: Path
 ) -> Image.Image:
     cell = CSP_SIZE[0]
-    portrait = vanilla_art(
+    csp = vanilla_art(
         recipe.character, recipe.base, CSP_ARCHIVE, CSP_SIZE, TextureFormat.C8
     )
     stock = vanilla_art(
@@ -1007,7 +1117,7 @@ def sheet(
     )
     art = [
         (
-            Image.fromarray(portrait, "RGBA"),
+            Image.fromarray(csp, "RGBA"),
             Image.open(target / CSP_NAME),
             Zoom.PORTRAIT,
         ),
@@ -1090,6 +1200,12 @@ def main() -> None:
     reporter = commands.add_parser("colors", help="main colors of a vanilla costume")
     reporter.add_argument("character")
     reporter.add_argument("costume", nargs="?", default="")
+    mapper = commands.add_parser("parts", help="write a portrait's part map")
+    mapper.add_argument("character")
+    mapper.add_argument("costume", nargs="?", default="")
+    fitter = commands.add_parser("fit", help="read [parts] from a drawn portrait")
+    fitter.add_argument("name")
+    fitter.add_argument("picture")
     args = parser.parse_args()
     try:
         match args.command:
@@ -1099,6 +1215,10 @@ def main() -> None:
                 preview(args.names)
             case "colors":
                 colors(args.character, args.costume)
+            case "parts":
+                parts(args.character, args.costume)
+            case "fit":
+                fit(args.name, args.picture)
     except PackError as error:
         sys.exit(f"skingen: {error}")
 

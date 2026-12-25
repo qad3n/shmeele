@@ -32,6 +32,7 @@
 #include <sysdolphin/baselib/synth.h>
 
 #ifndef MUST_MATCH
+#include <mod/costumes/costumevoice.h>
 #include <mod/stages/stageload.h>
 #endif
 
@@ -2214,6 +2215,10 @@ void lbAudioAx_8002785C(void)
 
     lbl_804D38D8 = s32_arr_803BB6B0[Stage_8022519C(stkind)][1];
     result |= lbAudioAx_80026EBC(stkind);
+#ifndef MUST_MATCH
+    result |=
+        modCostumeVoice_Banks(result, offsets_arr_803BC4E4, lbl_804D6444);
+#endif
 
     if (result) {
         lbAudioAx_80026F2C(0xC);

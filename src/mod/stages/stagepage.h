@@ -9,6 +9,8 @@
 
 void modStagePage_Create(void* slots);
 s32 modStagePage_Pages(void);
+u8 modStagePage_Current(void);
+const char* modStagePage_NextName(void);
 void modStagePage_Think(u32 trigger, bool busy, u8* hover);
 void modStagePage_Name(HSD_JObj* jobj, s32 slot);
 StKind modStagePage_Kind(s32 slot);

@@ -1,39 +1,21 @@
 #include "archive.h"
 
+#include "heap.h"
 #include <dolphin/dvd.h>
 #include <dolphin/os.h>
-#include <dolphin/os/OSAlloc.h>
 #include <melee/lb/lbarchive.h>
 #include <melee/lb/lbfile.h>
 #include <sysdolphin/baselib/archive.h>
-#include <sysdolphin/baselib/initialize.h>
 
-/* the scene heap the game's own archives load into, taken without the assert
- * HSD_MemAlloc ends a failed allocation on */
-static void* modArchive_Alloc(size_t size)
+/* disc entry of a file, -1 when the disc lacks it */
+s32 modArchive_Entry(const char* file)
 {
-    bool enabled = OSDisableInterrupts();
-    void* block = OSAllocFromHeap(HSD_GetHeap(), size);
-
-    OSRestoreInterrupts(enabled);
-    return block;
-}
-
-static void modArchive_Release(void* block)
-{
-    bool enabled;
-
-    if (block == NULL) {
-        return;
-    }
-    enabled = OSDisableInterrupts();
-    OSFreeToHeap(HSD_GetHeap(), block);
-    OSRestoreInterrupts(enabled);
+    return DVDConvertPathToEntrynum(lbFileGetFullName(file));
 }
 
 bool modArchive_Exists(const char* file)
 {
-    return DVDConvertPathToEntrynum(lbFileGetFullName(file)) != -1;
+    return modArchive_Entry(file) != -1;
 }
 
 /* every file the mod owns loads through here: a missing file, a heap too
@@ -50,17 +32,17 @@ HSD_Archive* modArchive_Load(const char* file)
         return NULL;
     }
     size = OSRoundUp32B(lbFileGetSize(file));
-    data = modArchive_Alloc(size);
-    archive = data != NULL ? modArchive_Alloc(sizeof(HSD_Archive)) : NULL;
+    data = modHeap_Alloc(size);
+    archive = data != NULL ? modHeap_Alloc(sizeof(HSD_Archive)) : NULL;
     if (archive == NULL) {
-        modArchive_Release(data);
+        modHeap_Free(data);
         OSReport("mod: no memory for %s, %d bytes\n", file, size);
         return NULL;
     }
     lbFile_8001668C(file, data, &length);
     if (HSD_ArchiveParse(archive, data, length) == -1) {
-        modArchive_Release(archive);
-        modArchive_Release(data);
+        modHeap_Free(archive);
+        modHeap_Free(data);
         OSReport("mod: %s is not an archive\n", file);
         return NULL;
     }

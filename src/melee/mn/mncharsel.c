@@ -5435,6 +5435,9 @@ s32 mnCharSel_802640A0(void)
     }
 
     mnCharSel_8025EE8C(mnCharSel_804D6CB0->match_type);
+#ifndef MUST_MATCH
+    modCostumeArt_ReadyCss();
+#endif
     PAD_STACK(0x1C);
     return lbAudioAx_80023F28(gmMainLib_8015ECB0());
 }

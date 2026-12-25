@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 
 import argparse
+import os
 import shutil
+import signal
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -12,6 +15,7 @@ import costumepack
 import modcheck
 import skingen
 import stagepack
+import titlelogo
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME_DIR = ROOT / "game"
@@ -19,6 +23,8 @@ GAME_DOL = GAME_DIR / "sys" / "main.dol"
 VANILLA_DOL = GAME_DIR / "sys" / "main.vanilla.dol"
 BUILT_DOL = ROOT / "build" / "GALE01" / "main.dol"
 DIST_DIR = ROOT / "dist"
+# dolphin can drop broken config files where it starts, so not in the repo
+CACHE_DIR = ROOT / ".cache"
 DOLPHIN_LOG = Path.home() / ".local" / "share" / "dolphin-emu" / "Logs" / "dolphin.log"
 
 LOG_OVERRIDES = [
@@ -26,8 +32,13 @@ LOG_OVERRIDES = [
     "Logger.Logs.OSREPORT_HLE=True",
     "Logger.Options.WriteToFile=True",
 ]
+# any other configure such as matching smoke or debug builds a different dol
+MOD_CONFIGURE = "configure_args = --non-matching"
 # without the mmu a bad read is only a dolphin dialog the crash catcher never sees
 MMU_OVERRIDE = "Dolphin.Core.MMU=True"
+# seconds an old dolphin gets to quit on its own before it is killed
+CLOSE_TIMEOUT = 5.0
+CLOSE_POLL = 0.1
 
 
 def config_args(values: list[str]) -> list[str]:
@@ -37,6 +48,13 @@ def config_args(values: list[str]) -> list[str]:
 def require(path: Path, hint: str) -> None:
     if not path.exists():
         sys.exit(f"missing {path.relative_to(ROOT)}: {hint}")
+
+
+def require_mod() -> None:
+    require(BUILT_DOL, "run build first")
+    require(VANILLA_DOL, "vanilla backup missing, re-extract the disc")
+    if BUILT_DOL.read_bytes() == VANILLA_DOL.read_bytes():
+        sys.exit("built main.dol is vanilla, configure with --non-matching and build")
 
 
 def check() -> None:
@@ -49,7 +67,10 @@ def check() -> None:
 def build() -> None:
     check()
     ninja_file = ROOT / "build.ninja"
-    if not ninja_file.exists() or "--non-matching" not in ninja_file.read_text():
+    configured: bool = (
+        ninja_file.exists() and MOD_CONFIGURE in ninja_file.read_text().splitlines()
+    )
+    if not configured:
         subprocess.run(
             [sys.executable, "configure.py", "--non-matching"], cwd=ROOT, check=True
         )
@@ -57,13 +78,13 @@ def build() -> None:
 
 
 def install() -> None:
-    require(BUILT_DOL, "run build first")
-    require(VANILLA_DOL, "vanilla backup missing, re-extract the disc")
+    require_mod()
     shutil.copy2(BUILT_DOL, GAME_DOL)
     print(f"installed {GAME_DOL.relative_to(ROOT)}")
     stages()
     costumes()
     banners()
+    title()
 
 
 def stages() -> None:
@@ -81,12 +102,19 @@ def costumes() -> None:
         sys.exit(f"costumepack: {error}")
 
 
-# a missing font or scipy only costs the custom banners, the game keeps Game!
+# a failed banner or logo only costs that art, the game keeps its own
 def banners() -> None:
     try:
         banner.build()
     except banner.BannerError as error:
         print(f"banner: skipped, {error}")
+
+
+def title() -> None:
+    try:
+        titlelogo.build()
+    except stagepack.PackError as error:
+        print(f"titlelogo: skipped, {error}")
 
 
 def restore() -> None:
@@ -95,8 +123,54 @@ def restore() -> None:
     print(f"restored {GAME_DOL.relative_to(ROOT)}")
 
 
+# the uitest harness boots the same dol with its own -u user dir and is left alone
+def instances() -> list[int]:
+    pids: list[int] = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+
+        try:
+            raw: bytes = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+
+        args: list[str] = [
+            arg.decode(errors="replace") for arg in raw.split(b"\0") if arg
+        ]
+        ours: bool = bool(args) and Path(args[0]).name == "dolphin-emu"
+        if ours and str(GAME_DOL) in args and "-u" not in args:
+            pids.append(int(entry.name))
+    return pids
+
+
+def signal_all(pids: list[int], sig: signal.Signals) -> None:
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            pass
+
+
+def close() -> None:
+    pids: list[int] = instances()
+    if not pids:
+        return
+
+    signal_all(pids, signal.SIGTERM)
+    deadline: float = time.monotonic() + CLOSE_TIMEOUT
+    while time.monotonic() < deadline and any(
+        Path(f"/proc/{pid}").exists() for pid in pids
+    ):
+        time.sleep(CLOSE_POLL)
+    signal_all([pid for pid in pids if Path(f"/proc/{pid}").exists()], signal.SIGKILL)
+    print(f"closed old dolphin {' '.join(map(str, pids))}")
+
+
 def run() -> None:
     require(GAME_DOL, "extract the disc into game/")
+    close()
+    CACHE_DIR.mkdir(exist_ok=True)
     subprocess.run(
         [
             "dolphin-emu",
@@ -104,6 +178,7 @@ def run() -> None:
             "-e",
             str(GAME_DOL),
         ],
+        cwd=CACHE_DIR,
         check=True,
     )
 
@@ -131,10 +206,7 @@ FILE_MODE = 0o644
 
 
 def package() -> None:
-    require(BUILT_DOL, "run build first")
-    require(VANILLA_DOL, "vanilla backup missing, re-extract the disc")
-    if BUILT_DOL.read_bytes() == VANILLA_DOL.read_bytes():
-        sys.exit("built main.dol is vanilla, configure with --non-matching and build")
+    require_mod()
     DIST_DIR.mkdir(exist_ok=True)
     subprocess.run(
         [
@@ -161,6 +233,7 @@ def package() -> None:
             *stagepack.installed(),
             *costumepack.installed(),
             *banner.installed(),
+            *titlelogo.installed(),
         ]:
             name = source.relative_to(stagepack.FILES_DIR).as_posix()
             entry = zipfile.ZipInfo(f"{PACKAGE_FOLDER}/{PACKAGE_FILES_DIR}/{name}")
@@ -177,6 +250,7 @@ COMMANDS = {
     "stages": stages,
     "costumes": costumes,
     "banners": banners,
+    "title": title,
     "restore": restore,
     "run": run,
     "log": log,

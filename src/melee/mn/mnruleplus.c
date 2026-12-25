@@ -543,10 +543,14 @@ void mn_802327A4(HSD_GObj* gobj, u32 arg1, u32 arg2)
         {
             HSD_JObj* part = jobj_parts[7];
 #ifndef MUST_MATCH
-            if (!modRulePlus_IsModRow(selected))
+            HSD_JObjReqAnim(
+                part,
+                rule_data->text_start_frames[modRulePlus_TemplateRow(selected) *
+                                                 2]);
+#else
+            HSD_JObjReqAnim(part,
+                            rule_data->text_start_frames[selected * 2]);
 #endif
-                HSD_JObjReqAnim(part,
-                                rule_data->text_start_frames[selected * 2]);
             HSD_JObjAnim(part);
         }
         HSD_JObjSetFlagsAll(jobj_parts[8], JOBJ_HIDDEN);
@@ -574,10 +578,14 @@ void mn_802327A4(HSD_GObj* gobj, u32 arg1, u32 arg2)
         {
             HSD_JObj* part = jobj_parts[7];
 #ifndef MUST_MATCH
-            if (!modRulePlus_IsModRow(new_sel))
+            HSD_JObjReqAnim(
+                part,
+                rule_data->text_start_frames[modRulePlus_TemplateRow(new_sel) *
+                                                 2 + 1]);
+#else
+            HSD_JObjReqAnim(part,
+                            rule_data->text_start_frames[new_sel * 2 + 1]);
 #endif
-                HSD_JObjReqAnim(part,
-                                rule_data->text_start_frames[new_sel * 2 + 1]);
             HSD_JObjAnim(part);
         }
         if (new_sel == 5) {
@@ -984,20 +992,27 @@ HSD_GObj* mn_80233218(MenuState state)
 
             lb_8001204C(cursor_jobj, jobj_parts, jobj_map, 17);
 
-#ifndef MUST_MATCH
-            if (modRulePlus_IsModRow(i)) {
-                modRulePlus_SetLabelJoint(user_data, i, jobj_parts[7]);
-            } else
-#endif
             {
                 HSD_JObj* text_jobj = jobj_parts[7];
                 /* Retail indexes text_start_frames as a [6][2] table; the
                  * cast keeps the row pointer as a loop induction variable
                  * (a [6][2] struct member compiles differently). */
+#ifndef MUST_MATCH
+                HSD_JObjReqAnim(text_jobj,
+                                ((f32(*)[2]) mn_803ED1D0.text_start_frames)
+                                    [modRulePlus_TemplateRow(i)]
+                                    [selected == i]);
+#else
                 HSD_JObjReqAnim(text_jobj,
                                 ((f32(*)[2]) mn_803ED1D0
                                      .text_start_frames)[i][selected == i]);
+#endif
                 HSD_JObjAnim(text_jobj);
+#ifndef MUST_MATCH
+                if (modRulePlus_IsModRow(i)) {
+                    modRulePlus_SetLabelJoint(user_data, i, text_jobj);
+                }
+#endif
             }
 
             if ((s32) selected != i) {

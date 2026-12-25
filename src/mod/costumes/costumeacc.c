@@ -1,5 +1,6 @@
 #include "costumeacc.h"
 
+#include "costumedrift.h"
 #include "costumelist.h"
 #include <dolphin/os.h>
 #include <melee/ft/dobjlist.h>
@@ -126,10 +127,9 @@ static modCostumeAcc_Fighter* modCostumeAcc_Slot(Fighter* fp)
     return NULL;
 }
 
-/* reads the bone's matrix as it stands, never sets it up */
-static void modCostumeAcc_Follow(Fighter* fp, modCostumeAcc_Model* model)
+static void modCostumeAcc_Follow(modCostumeAcc_Model* model, Mtx bone)
 {
-    HSD_JObjCopyMtx(model->jobj, fp->parts[model->bone].joint->mtx);
+    HSD_JObjCopyMtx(model->jobj, bone);
     model->jobj->flags |= MOD_ACCESSORY_ATTACHED;
     HSD_JObjSetMtxDirty(model->jobj);
 }
@@ -157,7 +157,7 @@ static void modCostumeAcc_Add(Fighter_GObj* gobj, modCostumeAcc_Model* model,
         model->vis.model_num = 0;
     }
 
-    modCostumeAcc_Follow(fp, model);
+    modCostumeAcc_Follow(model, fp->parts[model->bone].joint->mtx);
 
     model->dynamics_num = 0;
     for (i = 0; i < desc->dynamics_num && i < MOD_ACCESSORY_DYNAMICS; i++) {
@@ -171,19 +171,23 @@ static void modCostumeAcc_Add(Fighter_GObj* gobj, modCostumeAcc_Model* model,
     }
 }
 
-/* every fighter passes here, so a slot a wiped scene left behind is dropped
- * before its fighter address comes back */
+/* a match ends by wiping its heap, so its fighters are never destroyed */
+void modCostumeAcc_Forget(void)
+{
+    s32 i;
+
+    for (i = 0; i < MOD_ACCESSORY_FIGHTERS; i++) {
+        modCostumeAcc_Fighters[i].fp = NULL;
+    }
+}
+
 void modCostumeAcc_Create(Fighter_GObj* gobj)
 {
     Fighter* fp = GET_FIGHTER(gobj);
-    modCostumeAcc_Fighter* slot = modCostumeAcc_Slot(fp);
-    modCostumeAcc_Dress* dress;
+    modCostumeAcc_Fighter* slot;
+    modCostumeAcc_Dress* dress = modCostumeAcc_Find(fp);
     s32 i;
 
-    if (slot != NULL) {
-        slot->fp = NULL;
-    }
-    dress = modCostumeAcc_Find(fp);
     if (dress == NULL || dress->count == 0) {
         return;
     }
@@ -231,6 +235,7 @@ void modCostumeAcc_Update(Fighter_GObj* gobj)
     s32 i;
     s32 j;
 
+    modCostumeDrift_Update(fp);
     if (slot == NULL) {
         return;
     }
@@ -240,7 +245,8 @@ void modCostumeAcc_Update(Fighter_GObj* gobj)
         if (model->dynamics_num == 0) {
             continue;
         }
-        modCostumeAcc_Follow(fp, model);
+        /* reads the bone's matrix as it stands, never sets it up */
+        modCostumeAcc_Follow(model, fp->parts[model->bone].joint->mtx);
         for (j = 0; j < model->dynamics_num; j++) {
             lb_8001044C(&model->dynamics[j], fp->x1670, fp->x166C,
                         fp->cur_pos.y, fp->x2228_b1, 0, 0, false);
@@ -290,10 +296,8 @@ void modCostumeAcc_Draw(Fighter_GObj* gobj, s32 pass, Mtx vmtx)
     for (i = 0; i < slot->count; i++) {
         modCostumeAcc_Model* model = &slot->models[i];
 
-        HSD_JObjCopyMtx(model->jobj,
-                        HSD_JObjGetMtxPtr(fp->parts[model->bone].joint));
-        model->jobj->flags |= MOD_ACCESSORY_ATTACHED;
-        HSD_JObjSetMtxDirty(model->jobj);
+        modCostumeAcc_Follow(model,
+                             HSD_JObjGetMtxPtr(fp->parts[model->bone].joint));
         HSD_JObjDispAll(model->jobj, vmtx, HSD_GObj_80390EB8(pass), 0);
     }
 }

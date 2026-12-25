@@ -43,11 +43,20 @@ CSP_NAME = "csp.png"
 STOCK_NAME = "stc.png"
 TINT_NAME = "tint.txt"
 OUTLINE_NAME = "outline.txt"
+VOICE_NAME = "voice.txt"
+# sound bank a voice.txt names for a fighter, rows in modCostumeVoice_Pairs
+VOICES = {("Dr", "Luigi"): 17}
+# stars that hang in the world and slide over the costume, see add_layer
+DRIFT_NAME = "drift.png"
+# a metal reflection that turns with the costume, see add_layer
+SHINE_NAME = "shine.png"
 # mirrors MOD_COSTUME_MAX in src/mod/costumes/costumelist.h
 COSTUME_MAX = 96
 # the result screen keeps a costume id in 6 bits
 SLOT_LIMIT = 64
 FILE_SIZE = 16
+# root symbol count in an archive header
+ROOT_COUNT = 0x0C
 
 
 @dataclass(frozen=True)
@@ -91,6 +100,8 @@ CHARACTERS = [
     Character("Fe", "Roy", 0x17, 0x1A, ("Nr", "Re", "Bu", "Gr", "Ye")),
 ]
 CHARACTER_BY_CODE = {character.code: character for character in CHARACTERS}
+# fighter an icon shows on the select screen when two share it: zelda, popo
+ICON_FACES = {0x12: 0x13, 0x0E: 0x0A}
 
 
 @dataclass(frozen=True)
@@ -137,11 +148,31 @@ TEXTURE_TILES = {
 }
 GX_C14X2_MASK = 0x3FFF
 RGB5A3_OPAQUE = 0x8000
+QUANTIZE_PASSES = 8
 CSP_ART = Art(CSP_NAME, (136, 188), 256, TextureFormat.C8)
 STOCK_ART = Art(STOCK_NAME, (24, 24), 16, TextureFormat.C4)
+# asterisk stamped on every installed portrait, # is its face and o its outline
+MARK = (
+    "...oooo...",
+    "...o##o...",
+    "oooo##oooo",
+    "o##o##o##o",
+    "o########o",
+    "oo######oo",
+    ".oo####oo.",
+    "oo######oo",
+    "o########o",
+    "o##o##o##o",
+    "oooo##oooo",
+    "...o##o...",
+    "...oooo...",
+)
+MARK_COLORS = {"#": (255, 255, 255, 255), "o": (24, 24, 24, 255)}
+# top right corner of the door, the team button covers it in team battle
+MARK_PLACE = (123, 3)
 TLUT_DESC_SIZE = 0x10
 TINT_SIZE = 4
-ROW_SIZE = 4 + FILE_SIZE + TINT_SIZE * 2
+ROW_SIZE = 4 + FILE_SIZE + TINT_SIZE * 2 + 4
 TABLE_SIZE = 8
 ART_ROW_SIZE = 8
 PALETTE_ENTRY_SIZE = 2
@@ -177,12 +208,14 @@ class Offset:
     VTX_TYPE = 0x04
     VTX_ARRAY = 0x14
     DOBJ_MOBJ = 0x08
+    MOBJ_MODE = 0x04
     MOBJ_TOBJ = 0x08
     TOBJ_NEXT = 0x04
     TOBJ_SRC = 0x0C
     TOBJ_SRT = 0x10
     TOBJ_WRAP = 0x34
     TOBJ_REPEAT = 0x3C
+    TOBJ_FLAGS = 0x40
     TOBJ_IMAGE = 0x4C
     TOBJ_TLUT = 0x50
     IMAGE_SIZE = 0x04
@@ -192,6 +225,7 @@ class Offset:
     MOBJ_MATERIAL = 0x0C
 
 
+JOINT_SIZE = 0x40
 SRT_SIZE = 0x24
 MTX_SIZE = 0x30
 VTX_SIZE = 0x18
@@ -204,6 +238,10 @@ JOINT_SPLINE = 1 << 14
 # passes only change how a bone's meshes draw, every other bit drives the engine
 JOINT_LOOK = 1 << 7 | 1 << 8 | 1 << 16 | 7 << 18 | 7 << 28
 JOINT_PTCL = 1 << 5
+TEX_COORD_MASK = 0xF
+TEX_REFLECTION = 1
+# a layer the light adds as a highlight
+TEX_GLARE = 1 << 5
 POBJ_SHAPEANIM = 1 << 12
 POBJ_ENVELOPE = 1 << 13
 GX_VA_NULL = 0xFF
@@ -222,12 +260,14 @@ GX_TG_TEX0 = 4
 GX_TEX_COORDS = 8
 GX_VA_TEXMTX_LAST = 8
 GX_VA_POS = 9
+GX_VA_NRM = 10
 GX_VA_TEX0 = 13
 GX_VA_TEX = tuple(range(GX_VA_TEX0, GX_VA_TEX0 + GX_TEX_COORDS))
 GX_DIRECT = 1
 GX_MIRROR = 2
 GX_INDEX8 = 2
 GX_INDEX16 = 3
+GX_INDEX_SIZES = {GX_INDEX8: 1, GX_INDEX16: 2}
 GX_F32 = 4
 GX_PRIMITIVE_MASK = 0xF8
 GX_COMPONENT_CODES = "BbHhf"
@@ -235,7 +275,7 @@ GX_COMPONENT_SIZES = (1, 1, 2, 2, 4)
 GX_COLOR_SIZES = (2, 3, 4, 2, 3, 4)
 GX_COMPONENTS = {
     GX_VA_POS: (2, 3),
-    10: (3, 9, 9),
+    GX_VA_NRM: (3, 9, 9),
     **{attr: (1, 2) for attr in GX_VA_TEX},
 }
 # texture bake tuning, distances are a fraction of the model's size
@@ -283,8 +323,130 @@ class Dress:
     LOOKUP_SIZE = 8
 
 
-class PackError(Exception):
-    pass
+# one more texture at the end of each mesh's own, only in the installed copy
+class Extra:
+    # matches no texture animation and no texture of a costume
+    ID = 7
+    # mirrors MOD_LAYER_FLAG in costumedrift.c, the game numbers a costume's
+    # textures to find the animated ones and must not count this one
+    MARK = 1 << 30
+    DESC = ">4I9f2I2B2xIfI4I"
+    IMAGE = ">I2H2I2f"
+    ALIGN = 0x20
+    FTDATA_PARTS = 0x08
+    GX_VA_TEX0MTXIDX = 1
+    GX_REPEAT = 1
+    GX_LINEAR = 1
+
+
+@dataclass(frozen=True)
+class Overlay:
+    name: str
+    # texture coordinate source, light stage and color operation
+    flags: int
+    # rotation, scale and translation
+    transform: tuple
+    wrap: int
+    # matrix memory row its first bone matrix sits in
+    matrix: int
+    # rows of the fighter's parts table that wear it, high poly 0 and low poly 1
+    models: tuple
+    # render mode bits its meshes gain
+    mode: int
+    says: str
+
+
+# side of the star tile in world units
+DRIFT_TILE = 14.0
+# the projection divides by depth, from this far away that does nothing
+DRIFT_DEPTH = 1e5
+OVERLAYS = (
+    # projected from the world position of each vertex, added over the lit color
+    # and moved a little every frame by costumedrift.c
+    Overlay(
+        DRIFT_NAME,
+        3 | 1 << 7 | 7 << 16,
+        (0.0, 0.0, 0.0, DRIFT_TILE, DRIFT_TILE, 1 / DRIFT_DEPTH, 0.0, 0.0, DRIFT_DEPTH),
+        Extra.GX_REPEAT,
+        0,
+        (0,),
+        0,
+        "wears drifting stars",
+    ),
+    # looked up by the normal of each vertex as the camera sees it and multiplied
+    # with the lit color, like the game's own metal material, which has a
+    # specular light too
+    Overlay(
+        SHINE_NAME,
+        TEX_REFLECTION | 1 << 7 | 4 << 16,
+        (0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0),
+        0,
+        30,
+        (0, 1),
+        1 << 3,
+        "wears a reflection",
+    ),
+)
+
+
+# the tables of a fighter's Pl<Ch>.dat that name its costumes' meshes
+class FighterData:
+    MODEL = 0x08
+    PARTS = 0x04
+    TOBJ_COUNT = 0x08
+    TOBJS = 0x0C
+    METAL_LOOKUP = 2
+
+
+MATANIM_JOINT = ">3I"
+MATANIM_JOINT_LIST = 0x08
+MATANIM_SIZE = 0x10
+MATANIM_LINKS = (0x04, 0x08, 0x0C)
+# farthest a rigged vertex may land from where the pack drew it, bind matrices
+# in shipped costumes are off their own bones by up to 0.04
+RIG_DRIFT = 0.05
+
+
+@dataclass(frozen=True)
+class Rig:
+    """How a model built on another fighter's skeleton moves onto the base's.
+    Mesh numbers are the pack's own."""
+
+    bones: tuple  # base bone each pack bone's vertices ride
+    order: tuple  # mesh order that puts the eyes on the base's texture numbers
+    high: tuple
+    low: tuple
+    kept: tuple  # stays visible over the metal model
+
+
+# dr. mario's moves never turn bones 21, 24 and 45, luigi's cuffs and head top,
+# so those ride the hands and the head like dr. mario's own
+RIGS = {
+    ("Dr", "PlyLuigi5K_Share_joint"): Rig(
+        bones=(
+            *range(21),
+            10,
+            22,
+            23,
+            23,
+            *range(25, 45),
+            33,
+            51,
+            *range(52, 58),
+            *range(68, 74),
+            84,
+            85,
+        ),
+        order=(*range(10), 12, 11, 13, 14, 15, 10, *range(16, 53)),
+        high=(*range(31), *range(47, 53)),
+        low=tuple(range(31, 47)),
+        kept=tuple(range(49, 53)),
+    )
+}
+
+
+# one error for every pack tool, the shared stagepack helpers raise it too
+PackError = stagepack.PackError
 
 
 @dataclass
@@ -295,6 +457,7 @@ class Costume:
     base: int
     tint: bytes = bytes(TINT_SIZE)
     outline: bytes = bytes(TINT_SIZE)
+    voice: int = 0
     slot: int = 0
 
 
@@ -538,6 +701,7 @@ class Layer:
     shift: tuple
     scale: tuple
     tlut: int = 0
+    flags: int = 0
 
 
 @dataclass
@@ -608,6 +772,7 @@ def layers(archive: Archive, material: int) -> list:
                     transform, archive.raw(tobj + Offset.TOBJ_REPEAT, 2), wraps
                 ),
                 archive.pointer(tobj + Offset.TOBJ_TLUT),
+                archive.word(tobj + Offset.TOBJ_FLAGS),
             )
         )
         tobj = archive.pointer(tobj + Offset.TOBJ_NEXT)
@@ -644,6 +809,11 @@ def direct_size(descriptor: tuple) -> int:
     if attribute in GX_VA_COLORS:
         return GX_COLOR_SIZES[kind]
     return GX_COMPONENTS[attribute][count] * GX_COMPONENT_SIZES[kind]
+
+
+def vertex_size(descriptor: tuple) -> int:
+    """Bytes one attribute takes per vertex in a display list."""
+    return GX_INDEX_SIZES.get(descriptor[1]) or direct_size(descriptor)
 
 
 def read_array(archive: Archive, descriptor: tuple, indices: np.ndarray) -> np.ndarray:
@@ -812,7 +982,6 @@ def points(archive: Archive, mesh: Mesh) -> np.ndarray:
     while pobj:
         values = triangles(archive, pobj)
         if GX_VA_POS in values:
-            flags = archive.half(pobj + Offset.POBJ_FLAGS)
             corners = model_corners(archive, pobj, values, mesh)
             found.append(corners.reshape(-1, 3))
         pobj = archive.pointer(pobj + Offset.POBJ_NEXT)
@@ -821,7 +990,7 @@ def points(archive: Archive, mesh: Mesh) -> np.ndarray:
 
 def pair(
     vanilla: Archive, costume: Archive, targets: list, sources: list, reach: float
-) -> dict:
+) -> tuple:
     """Base mesh place to the place of the pack mesh that draws the same part,
     a re-export may reorder, split or drop meshes, or skin a rigid part to
     another bone, so the same bone is tried first and then any bone with a
@@ -1036,10 +1205,24 @@ def from_rgb5a3(values: np.ndarray) -> np.ndarray:
     return np.concatenate([rgb, np.where(opaque, 255, clear[..., None])], -1)
 
 
+def levels(channel: np.ndarray, top: int) -> np.ndarray:
+    return (channel * top + 127) // 255
+
+
 def rgb5a3(colors: np.ndarray) -> np.ndarray:
     red, green, blue, alpha = np.moveaxis(colors.astype(np.int64), -1, 0)
-    opaque = RGB5A3_OPAQUE | (red >> 3) << 10 | (green >> 3) << 5 | blue >> 3
-    clear = (alpha >> 5) << 12 | (red >> 4) << 8 | (green >> 4) << 4 | blue >> 4
+    opaque = (
+        RGB5A3_OPAQUE
+        | levels(red, 31) << 10
+        | levels(green, 31) << 5
+        | levels(blue, 31)
+    )
+    clear = (
+        (alpha >> 5) << 12
+        | levels(red, 15) << 8
+        | levels(green, 15) << 4
+        | levels(blue, 15)
+    )
     return np.where(alpha >= OPAQUE, opaque, clear)
 
 
@@ -1130,20 +1313,48 @@ def picture(archive: Archive, layer: Layer) -> np.ndarray:
     )
 
 
-def quantize(rgba: np.ndarray, count: int) -> tuple:
-    colors, inverse = np.unique(rgba.reshape(-1, 4), axis=0, return_inverse=True)
+def nearest(colors: np.ndarray, table: np.ndarray) -> tuple:
+    """Closest table row of each color and its squared distance."""
+    apart = (colors**2).sum(1)[:, None] + (table**2).sum(1)[None] - 2 * colors @ table.T
+    return apart.argmin(1), apart.min(1)
+
+
+def cluster(colors: np.ndarray, uses: np.ndarray, count: int) -> np.ndarray:
+    """Palette of count colors. Each seed is the color the palette so far fits
+    worst, counting a rare color for less but never for nothing, so an edge or
+    an eye keeps a color of its own. K-means then settles them by use."""
+    table = np.zeros((count, 4))
+    table[0] = colors[uses.argmax()]
+    apart = ((colors - table[0]) ** 2).sum(1)
+    for entry in range(1, count):
+        seed = (apart * np.sqrt(uses)).argmax()
+        table[entry] = colors[seed]
+        apart = np.minimum(apart, ((colors - colors[seed]) ** 2).sum(1))
+    for _ in range(QUANTIZE_PASSES):
+        index, _ = nearest(colors, table)
+        totals = np.bincount(index, uses, count)
+        sums = np.zeros((count, 4))
+        np.add.at(sums, index, colors * uses[:, None])
+        used = totals > 0
+        table[used] = sums[used] / totals[used, None]
+    return table
+
+
+def quantize(rgba: np.ndarray, count: int, tlut_format: int) -> tuple:
+    """Palette indices and table, colors first rounded to what the palette holds."""
+    reader, writer = PALETTE_FORMATS[tlut_format]
+    stored = reader(writer(rgba.reshape(-1, 4)))
+    colors, inverse, uses = np.unique(
+        stored, axis=0, return_inverse=True, return_counts=True
+    )
+    table = np.zeros((count, 4), np.uint8)
     if len(colors) <= count:
-        # the octree drifts even when every color fits the palette
-        table = np.zeros((count, 4), np.uint8)
         table[: len(colors)] = colors
         return inverse.reshape(rgba.shape[:2]).astype(np.uint8), table
-    image = Image.fromarray(rgba, "RGBA")
-    quantized = image.quantize(colors=count, method=Image.Quantize.FASTOCTREE)
-    indices = np.asarray(quantized, np.uint8)
-    colors = np.asarray(quantized.getpalette("RGBA"), np.uint8).reshape(-1, 4)
-    table = np.zeros((count, 4), np.uint8)
-    table[: min(len(colors), count)] = colors[:count]
-    return indices, table
+    centers = cluster(colors.astype(np.float64), uses.astype(np.float64), count)
+    table[:] = reader(writer(np.rint(centers)))
+    index, _ = nearest(colors.astype(np.float64), table.astype(np.float64))
+    return index[inverse.reshape(-1)].reshape(rgba.shape[:2]).astype(np.uint8), table
 
 
 def encode_texture(rgba: np.ndarray, archive: Archive, layer: Layer) -> tuple:
@@ -1155,7 +1366,7 @@ def encode_texture(rgba: np.ndarray, archive: Archive, layer: Layer) -> tuple:
         return encode_direct(rgba, texture_format), None
     count = archive.half(layer.tlut + Offset.TLUT_COUNT)
     tlut_format = archive.word(layer.tlut + Offset.TLUT_FORMAT)
-    indices, table = quantize(rgba, count)
+    indices, table = quantize(rgba, count, tlut_format)
     return tile_values(indices, texture_format), encode_palette(table, tlut_format)
 
 
@@ -1623,6 +1834,313 @@ class Baker:
         return rgba.astype(np.uint8)
 
 
+class Rigger:
+    """Puts a pack's own model on the base costume's exact skeleton."""
+
+    def __init__(self, rig: Rig, base: Path, pack: Path):
+        self.rig = rig
+        self.vanilla = Archive(base)
+        self.costume = Archive(pack)
+        self.out = stagepack.Archive(pack)
+        self.bones = self.vanilla.joints(self.vanilla.roots[self.vanilla.joint()], [])
+        self.sources = self.costume.joints(self.costume.roots[self.costume.joint()], [])
+        self.meshes = meshes(self.costume)
+        if len(self.sources) != len(rig.bones) or len(self.meshes) != len(rig.order):
+            raise PackError(f"{pack.name}: model does not fit its rig")
+        self.index = {offset: i for i, offset in enumerate(self.sources)}
+        self.lists = set()
+
+    def build(self, data: Archive) -> bytes:
+        joints = [
+            self.out.append(self.vanilla.raw(bone, JOINT_SIZE)) for bone in self.bones
+        ]
+        self.link(joints)
+        for mesh in self.meshes:
+            pobj = self.costume.pointer(mesh.dobj + Offset.DOBJ_POBJ)
+            while pobj:
+                self.skin(mesh, pobj, joints)
+                pobj = self.costume.pointer(pobj + Offset.POBJ_NEXT)
+        self.attach(joints)
+        roots = {
+            self.vanilla.joint(): joints[0],
+            matanim_root(self.vanilla): self.matanims(),
+            Dress.ROOT: self.dress(data),
+        }
+        with tempfile.TemporaryDirectory() as scratch:
+            target = Path(scratch) / "rigged.dat"
+            self.save(target, roots)
+            self.check(Archive(target), data)
+            return target.read_bytes()
+
+    def link(self, joints: list) -> None:
+        index = {offset: i for i, offset in enumerate(self.bones)}
+        looks = {}
+        for source, bone in enumerate(self.rig.bones):
+            flags = self.costume.word(self.sources[source] + Offset.JOINT_FLAGS)
+            looks.setdefault(bone, flags & JOINT_LOOK)
+        for i, (bone, joint) in enumerate(zip(self.bones, joints)):
+            if self.vanilla.pointer(bone + Offset.JOINT_ROBJ):
+                raise PackError(f"bone {i} has a constraint, not supported by a rig")
+            for field in (Offset.JOINT_CHILD, Offset.JOINT_NEXT):
+                target = self.vanilla.pointer(bone + field)
+                if target:
+                    self.out.point(joint + field, joints[index[target]])
+            matrix = self.vanilla.pointer(bone + Offset.JOINT_MTX)
+            if matrix:
+                data = self.out.append(self.vanilla.raw(matrix, MTX_SIZE))
+                self.out.point(joint + Offset.JOINT_MTX, data)
+            flags = self.vanilla.word(bone + Offset.JOINT_FLAGS) & ~JOINT_LOOK
+            self.put(joint + Offset.JOINT_FLAGS, flags | looks.get(i, 0))
+            self.put(joint + Offset.JOINT_DOBJ, 0)
+
+    def put(self, offset: int, word: int) -> None:
+        struct.pack_into(">I", self.out.body, offset, word)
+
+    def clear(self, offset: int) -> None:
+        self.put(offset, 0)
+        if offset in self.out.relocs:
+            self.out.relocs.remove(offset)
+            self.out.order.remove(offset)
+
+    def skin(self, mesh: Mesh, pobj: int, joints: list) -> None:
+        table = self.costume.pointer(pobj + Offset.POBJ_UNION)
+        if not self.costume.half(pobj + Offset.POBJ_FLAGS) & POBJ_ENVELOPE:
+            if table:
+                raise PackError("a mesh skinned to one bone is not supported by a rig")
+            return
+        spaces = []
+        while self.costume.pointer(table):
+            weight = self.costume.pointer(table)
+            share = struct.unpack_from(">f", self.costume.body, weight + 4)[0]
+            space = None
+            if share >= WHOLE_WEIGHT:
+                # these vertices sit in the bone's own space, the bind matrices
+                # keep them in line with the blended ones
+                joint = self.costume.pointer(weight)
+                bone = self.bones[self.rig.bones[self.index[joint]]]
+                space = inverse_bind(self.vanilla, bone) @ np.linalg.inv(
+                    inverse_bind(self.costume, joint)
+                )
+                if abs(space - np.eye(4)).max() < SRT_DRIFT:
+                    space = None
+            spaces.append(space)
+            while self.costume.pointer(weight):
+                source = self.index[self.costume.pointer(weight)]
+                self.out.point(weight, joints[self.rig.bones[source]])
+                weight += WEIGHT_SIZE
+            table += 4
+        if any(space is not None for space in spaces):
+            self.move(pobj, spaces)
+
+    def move(self, pobj: int, spaces: list) -> None:
+        """Rewrites the vertices of the envelopes that change bone space into
+        arrays of the polygon's own, since other envelopes may share the old
+        entries."""
+        table = self.costume.pointer(pobj + Offset.POBJ_VTX)
+        formats = descriptors(self.costume, table)
+        display = self.costume.pointer(pobj + Offset.POBJ_DISPLAY)
+        if display in self.lists:
+            raise PackError("two meshes share a display list, not supported by a rig")
+        self.lists.add(display)
+        columns = {}
+        size = 0
+        for descriptor in formats:
+            columns[descriptor[0]] = size
+            size += vertex_size(descriptor)
+        corners = vertex_offsets(self.costume, pobj, size)
+        slots = [
+            self.costume.body[corner + columns[GX_VA_PNMTXIDX]] // GX_MTX_ROWS
+            for corner in corners
+        ]
+        copy = self.out.append(self.costume.raw(table, (len(formats) + 1) * VTX_SIZE))
+        self.out.point(pobj + Offset.POBJ_VTX, copy)
+        for row, descriptor in enumerate(formats):
+            array = copy + row * VTX_SIZE + Offset.VTX_ARRAY
+            if descriptor[0] not in (GX_VA_POS, GX_VA_NRM):
+                if array - copy + table in self.costume.relocs:
+                    self.out.point(array, descriptor[-1])
+                continue
+            fields = [corner + columns[descriptor[0]] for corner in corners]
+            data = self.moved(descriptor, fields, slots, spaces)
+            self.out.point(array, self.out.append(data))
+
+    def moved(
+        self, descriptor: tuple, fields: list, slots: list, spaces: list
+    ) -> bytes:
+        attribute, access, count, kind, frac, stride, data = descriptor
+        normal = attribute == GX_VA_NRM
+        if access != GX_INDEX16 or GX_COMPONENTS[attribute][count] != 3:
+            raise PackError("vertex format not supported by a rig")
+        real = kind == GX_F32
+        code = f">3{GX_COMPONENT_CODES[kind]}"
+        scale = 1 if real else 1 << frac
+        indices = [self.costume.half(field) for field in fields]
+        array = bytearray()
+        found = {}
+        for field, slot, index in zip(fields, slots, indices):
+            space = spaces[slot]
+            key = index if space is None else (slot, index)
+            if key not in found:
+                found[key] = len(array) // stride
+                entry = self.costume.raw(data + index * stride, stride)
+                if space is not None:
+                    value = np.array(struct.unpack_from(code, entry))
+                    value = space[:3, :3] @ (value / scale)
+                    if normal:
+                        value /= np.linalg.norm(value) or 1
+                    else:
+                        value += space[:3, 3]
+                    if not real:
+                        value = np.rint(value * scale).astype(int)
+                    try:
+                        entry = struct.pack(code, *value).ljust(stride, b"\0")
+                    except struct.error as error:
+                        raise PackError("a rigged vertex leaves its range") from error
+                array += entry
+            struct.pack_into(">H", self.out.body, field, found[key])
+        return bytes(array)
+
+    def attach(self, joints: list) -> None:
+        """Chains the meshes of each bone in the rig's order."""
+        last = {}
+        for number in self.rig.order:
+            mesh = self.meshes[number]
+            bone = self.rig.bones[mesh.place[0]]
+            self.clear(mesh.dobj + Offset.DOBJ_NEXT)
+            slot = last.get(bone, joints[bone] + Offset.JOINT_DOBJ)
+            self.out.point(slot, mesh.dobj)
+            last[bone] = mesh.dobj + Offset.DOBJ_NEXT
+        if list(last) != sorted(last):
+            raise PackError("the rig's mesh order leaves the bone order")
+
+    def matanims(self) -> int:
+        """Material anims of the root's meshes, the only ones that carry any."""
+        joint = self.costume.roots[matanim_root(self.costume)]
+        found = []
+        entry = self.costume.pointer(joint + MATANIM_JOINT_LIST)
+        while entry:
+            found.append(entry)
+            entry = self.costume.pointer(entry)
+        root = self.out.append(struct.pack(MATANIM_JOINT, 0, 0, 0))
+        slot = root + MATANIM_JOINT_LIST
+        for number in self.rig.order:
+            if self.meshes[number].place[0]:
+                continue
+            entry = self.out.append(bytes(MATANIM_SIZE))
+            for field in MATANIM_LINKS if number < len(found) else ():
+                target = self.costume.pointer(found[number] + field)
+                if target:
+                    self.out.point(entry + field, target)
+            self.out.point(slot, entry)
+            slot = entry
+        return root
+
+    def dress(self, data: Archive) -> int:
+        """A mexCostume root with only a parts table, high poly, low poly,
+        the base's metal model and what stays over it."""
+        place = {number: i for i, number in enumerate(self.rig.order)}
+        lookups = [
+            bytes(place[number] for number in self.rig.high),
+            bytes(place[number] for number in self.rig.low),
+            metal_meshes(data),
+            bytes(place[number] for number in self.rig.kept),
+        ]
+        row = self.out.append(bytes(4 * Dress.LOOKUPS))
+        for i, shown in enumerate(lookups):
+            indices = self.out.append(shown)
+            group = self.out.append(struct.pack(">II", len(shown), 0))
+            self.out.point(group + 4, indices)
+            lookup = self.out.append(struct.pack(">II", 1, 0))
+            self.out.point(lookup + 4, group)
+            self.out.point(row + i * 4, lookup)
+        parts = self.out.append(struct.pack(">II", 1, 0))
+        self.out.point(parts + 4, row)
+        root = self.out.append(bytes(Dress.ACCESSORIES + 4))
+        self.out.point(root + Dress.PARTS, parts)
+        return root
+
+    def save(self, target: Path, roots: dict) -> None:
+        nodes = names = b""
+        for name, offset in roots.items():
+            nodes += struct.pack(">II", offset, len(names))
+            names += name.encode() + b"\0"
+        self.out.rest = nodes + names
+        header = bytearray(self.out.header)
+        struct.pack_into(">2I", header, ROOT_COUNT, len(roots), 0)
+        self.out.header = bytes(header)
+        self.out.save(target)
+
+    def check(self, rigged: Archive, data: Archive) -> None:
+        """In bind pose every vertex must stay where the pack drew it, and the
+        texture numbers the fighter animates must be the pack's animated ones."""
+        found = meshes(rigged)
+        drift = 0.0
+        for mesh, number in zip(found, self.rig.order, strict=True):
+            pairs = zip(
+                corners(rigged, mesh), corners(self.costume, self.meshes[number])
+            )
+            drift = max([drift, *(abs(a - b).max() for a, b in pairs)])
+        if drift > RIG_DRIFT:
+            raise PackError(f"rigged model is {drift:.4f} off the pack's")
+        entry = rigged.pointer(rigged.roots[matanim_root(rigged)] + MATANIM_JOINT_LIST)
+        animated = []
+        for mesh in found:
+            textures = [False] * len(mesh.layers)
+            if entry and textures:
+                textures[0] = bool(rigged.pointer(entry + MATANIM_LINKS[1]))
+            animated += textures
+            entry = rigged.pointer(entry) if entry else 0
+        if not all(animated[number] for number in animated_textures(data)):
+            raise PackError("the fighter animates a texture the pack holds still")
+        print(f"   rigged {len(found)} meshes, vertices at most {drift:.4f} off")
+
+
+def corners(archive: Archive, mesh: Mesh) -> list:
+    """Model space triangle corners of each polygon of a mesh."""
+    found = []
+    pobj = archive.pointer(mesh.dobj + Offset.DOBJ_POBJ)
+    while pobj:
+        found.append(model_corners(archive, pobj, triangles(archive, pobj), mesh))
+        pobj = archive.pointer(pobj + Offset.POBJ_NEXT)
+    return found
+
+
+def vertex_offsets(archive: Archive, pobj: int, size: int) -> list:
+    """Where each vertex of a polygon starts in its display list."""
+    cursor = archive.pointer(pobj + Offset.POBJ_DISPLAY)
+    end = cursor + archive.half(pobj + Offset.POBJ_DISPLAY_COUNT) * DISPLAY_BLOCK
+    found = []
+    while cursor < end and archive.body[cursor] != 0:
+        count = archive.half(cursor + 1)
+        cursor += 3
+        found += range(cursor, cursor + count * size, size)
+        cursor += count * size
+    return found
+
+
+def matanim_root(archive: Archive) -> str:
+    return next(name for name in archive.roots if name.endswith("_matanim_joint"))
+
+
+def fighter_model(data: Archive) -> int:
+    root = next(offset for name, offset in data.roots.items() if "ftData" in name)
+    return data.pointer(root + FighterData.MODEL)
+
+
+def metal_meshes(data: Archive) -> bytes:
+    row = data.pointer(fighter_model(data) + FighterData.PARTS)
+    lookup = data.pointer(row + FighterData.METAL_LOOKUP * 4)
+    group = data.pointer(lookup + 4)
+    return data.raw(data.pointer(group + 4), data.word(group))
+
+
+def animated_textures(data: Archive) -> tuple:
+    model = fighter_model(data)
+    row = data.pointer(data.pointer(model + FighterData.TOBJS))
+    count = data.word(model + FighterData.TOBJ_COUNT)
+    return struct.unpack_from(f">{count}H", data.body, row)
+
+
 def structure(image: np.ndarray) -> np.ndarray:
     """Brightness with mean and scale removed, recolors of one picture correlate."""
     gray = image[..., :3].astype(np.float64).mean(-1)
@@ -1776,18 +2294,130 @@ def check_accessory(archive: Archive, accessory: int, bones: int) -> None:
         check_parts(archive, accessory + Dress.ACCESSORY_PARTS, meshes, "accessory")
 
 
+def model_meshes(costume: Costume, row: int) -> set:
+    """Meshes of one row of the fighter's parts table, the high poly body in 0
+    and the low poly one in 1. The game's own metal one stays as it is."""
+    path = FILES_DIR / f"Pl{costume.character.code}.dat"
+    archive = Archive(path)
+    root = next(at for name, at in archive.roots.items() if name.startswith("ftData"))
+    desc = archive.pointer(root + Extra.FTDATA_PARTS)
+    rows = archive.pointer(desc + 4)
+    own = rows + costume.base * Dress.LOOKUPS * 4
+    table = archive.pointer(own + row * 4) or archive.pointer(rows + row * 4)
+    found = set()
+    for model in range(archive.word(desc)):
+        entry = table + model * Dress.LOOKUP_SIZE
+        groups = archive.pointer(entry + 4)
+        for group in range(archive.word(entry)):
+            at = groups + group * Dress.LOOKUP_SIZE
+            found |= set(archive.raw(archive.pointer(at + 4), archive.word(at)))
+    return found
+
+
+def with_matrix(archive: Archive, pobj: int, formats: list, first: int) -> bytes:
+    """The display list with each vertex's matrix named once more for the extra
+    texture, counted from row first, or it would ignore the bones."""
+    cursor = archive.pointer(pobj + Offset.POBJ_DISPLAY)
+    end = cursor + archive.half(pobj + Offset.POBJ_DISPLAY_COUNT) * DISPLAY_BLOCK
+    sizes = [vertex_size(descriptor) for descriptor in formats]
+    stride = sum(sizes)
+    out = bytearray()
+    while cursor < end and archive.body[cursor] != 0:
+        count = archive.half(cursor + 1)
+        out += archive.raw(cursor, 3)
+        cursor += 3
+        for _ in range(count):
+            vertex = archive.raw(cursor, stride)
+            out += vertex[:1] + bytes([vertex[0] + first]) + vertex[1:]
+            cursor += stride
+    return bytes(out) + bytes(-len(out) % DISPLAY_BLOCK)
+
+
+def add_layer(costume: Costume, target: Path, overlay: Overlay) -> None:
+    """Draws one more texture of the pack over the body. Only how the installed
+    copy is drawn changes, bones and vertices stay."""
+    archive = Archive(target)
+    edit = stagepack.Archive(target)
+
+    def append(data: bytes) -> int:
+        edit.body += bytes(-len(edit.body) % Extra.ALIGN)
+        return edit.append(data)
+
+    picture = np.asarray(Image.open(costume.folder / overlay.name).convert("RGBA"))
+    height, width = picture.shape[:2]
+    pixels = append(encode_cmpr(picture))
+    size = (width, height, TextureFormat.CMPR, 0, 0.0, 0.0)
+    image = append(struct.pack(Extra.IMAGE, 0, *size))
+    edit.point(image, pixels)
+    wraps = (overlay.wrap, overlay.wrap, 1, 1)
+    head = (0, 0, Extra.ID, GX_TG_TEX0)
+    tail = (overlay.flags | Extra.MARK, 1.0, Extra.GX_LINEAR, 0, 0, 0, 0)
+    desc = struct.pack(Extra.DESC, *head, *overlay.transform, *wraps, *tail)
+    texture = append(desc)
+    edit.point(texture + Offset.TOBJ_IMAGE, image)
+    formats = {}
+    wearers = set().union(*(model_meshes(costume, row) for row in overlay.models))
+    for index, mesh in enumerate(meshes(archive)):
+        if index not in wearers or not mesh.layers:
+            continue
+        pobjs = []
+        pobj = archive.pointer(mesh.dobj + Offset.DOBJ_POBJ)
+        while pobj:
+            vertex = archive.pointer(pobj + Offset.POBJ_VTX)
+            pobjs.append((pobj, vertex, descriptors(archive, vertex)))
+            pobj = archive.pointer(pobj + Offset.POBJ_NEXT)
+        names = {row[0] for _, _, found in pobjs for row in found}
+        # a reflection already names a matrix of its own there
+        if Extra.GX_VA_TEX0MTXIDX in names:
+            continue
+        for pobj, vertex, found in pobjs:
+            if found[0][0] != GX_VA_PNMTXIDX:
+                continue
+            if vertex not in formats:
+                rows = archive.raw(vertex, (len(found) + 1) * VTX_SIZE)
+                extra = struct.pack(">I", Extra.GX_VA_TEX0MTXIDX) + rows[4:VTX_SIZE]
+                formats[vertex] = append(rows[:VTX_SIZE] + extra + rows[VTX_SIZE:])
+                for row in range(1, len(found)):
+                    source = vertex + row * VTX_SIZE + Offset.VTX_ARRAY
+                    place = formats[vertex] + (row + 1) * VTX_SIZE + Offset.VTX_ARRAY
+                    # mario's position array sits at offset 0, still a pointer
+                    if source in archive.relocs:
+                        edit.point(place, archive.word(source))
+            display = with_matrix(archive, pobj, found, overlay.matrix)
+            edit.point(pobj + Offset.POBJ_VTX, formats[vertex])
+            edit.point(pobj + Offset.POBJ_DISPLAY, append(display))
+            struct.pack_into(
+                ">H",
+                edit.body,
+                pobj + Offset.POBJ_DISPLAY_COUNT,
+                len(display) // DISPLAY_BLOCK,
+            )
+        mobj = archive.pointer(mesh.dobj + Offset.DOBJ_MOBJ)
+        mode = archive.word(mobj + Offset.MOBJ_MODE) | overlay.mode
+        struct.pack_into(">I", edit.body, mobj + Offset.MOBJ_MODE, mode)
+        tobj = archive.pointer(mobj + Offset.MOBJ_TOBJ)
+        while archive.pointer(tobj + Offset.TOBJ_NEXT):
+            tobj = archive.pointer(tobj + Offset.TOBJ_NEXT)
+        if tobj + Offset.TOBJ_NEXT not in edit.relocs:
+            edit.point(tobj + Offset.TOBJ_NEXT, texture)
+    edit.save(target)
+
+
 def write_costume(costume: Costume, target: Path) -> None:
     repairs = check_shape(costume)
     if repairs:
         data = bytearray(costume.archive.read_bytes())
         for offset, chunk in repairs:
-            start = stagepack.ARCHIVE_HEADER + offset
-            data[start : start + len(chunk)] = chunk
+            patch(data, offset, chunk)
         if not target.exists() or target.read_bytes() != data:
             target.write_bytes(data)
         print(f"   {len(repairs)} bone flags or transforms restored from the base")
     else:
         stagepack.sync(costume.archive, target)
+    for overlay in OVERLAYS:
+        if (costume.folder / overlay.name).exists():
+            add_layer(costume, target, overlay)
+            print(f"   {costume.folder.name} {overlay.says}")
     check_gameplay(target, vanilla_file(costume.character, costume.base))
 
 
@@ -1830,9 +2460,22 @@ def check_gameplay(target: Path, base: Path) -> None:
             raise PackError(f"{target.name}: bone {bone} differs from {base.name}")
 
 
+def read_voice(costume: Costume) -> int:
+    """Sound bank of the fighter a pack's voice.txt names, 0 keeps its own."""
+    path = costume.folder / VOICE_NAME
+    if not path.exists():
+        return 0
+    name = path.read_text().strip()
+    voice = VOICES.get((costume.character.code, name))
+    if voice is None:
+        raise PackError(f"{path}: no {name} voice for {costume.character.name}")
+    return voice
+
+
 def load_costume(folder: Path, archive: Path) -> Costume:
     character, base = parse_archive(archive)
     costume = Costume(folder, archive, character, base)
+    costume.voice = read_voice(costume)
     if character.tinted:
         costume.tint = read_tint(costume)
         outline = gamewatch_color(Tint.OUTLINE)
@@ -1867,6 +2510,48 @@ def group(character: Character) -> int:
     return character.ckind
 
 
+def color_name(folder: Path) -> str:
+    return folder.name.split(" - ", 1)[-1]
+
+
+def assign_slots(packs: list) -> None:
+    """Zelda and Sheik share one select icon and so one slot list: packs of
+    one color name for different fighters of an icon fill one slot, so a pick
+    dresses both and the portrait shows what the icon's fighter wears."""
+    used = {}
+    named = {}
+    for pack in packs:
+        key = group(pack[0].character)
+        kinds = {costume.character.kind for costume in pack}
+        shared = named.get((key, color_name(pack[0].folder)))
+        if shared is not None and not kinds & shared[1]:
+            slot = shared[0]
+            shared[1].update(kinds)
+        else:
+            slot = len(pack[0].character.colors) + used.get(key, 0)
+            used[key] = used.get(key, 0) + 1
+            named[(key, color_name(pack[0].folder))] = (slot, kinds)
+        if slot >= SLOT_LIMIT:
+            raise PackError(f"{pack[0].folder.name}: too many costumes for one icon")
+        for costume in pack:
+            costume.slot = slot
+
+
+def order_rows(costumes: list) -> list:
+    """Folder order, except a slot's rows sit together with the icon's own
+    fighter first, since the select screen portrait is a slot's first row."""
+    first = {}
+    for index, costume in enumerate(costumes):
+        first.setdefault((group(costume.character), costume.slot), index)
+
+    def key(costume: Costume) -> tuple:
+        icon = group(costume.character)
+        face = ICON_FACES.get(icon, costume.character.kind)
+        return (first[(icon, costume.slot)], costume.character.kind != face)
+
+    return sorted(costumes, key=key)
+
+
 def load_costumes() -> list:
     if not COSTUMES_DIR.is_dir():
         return []
@@ -1875,20 +2560,23 @@ def load_costumes() -> list:
     costumes = [costume for pack in packs for costume in pack]
     if len(costumes) > COSTUME_MAX:
         raise PackError(f"{len(costumes)} costumes, the mod holds {COSTUME_MAX}")
-    used = {}
-    for pack in packs:
-        # zelda and sheik share one select icon so they share one slot list
-        key = group(pack[0].character)
-        slot = len(pack[0].character.colors) + used.get(key, 0)
-        used[key] = used.get(key, 0) + 1
-        if slot >= SLOT_LIMIT:
-            raise PackError(f"{pack[0].folder.name}: too many costumes for one icon")
-        for costume in pack:
-            costume.slot = slot
-    return costumes
+    assign_slots(packs)
+    return order_rows(costumes)
 
 
-def encode(path: Path, art: Art) -> tuple:
+def stamp(indices: np.ndarray, table: np.ndarray) -> None:
+    """Draw MARK with the last palette entries, which the art left free."""
+    left, top = MARK_PLACE
+    first = len(table) - len(MARK_COLORS)
+    table[first:] = list(MARK_COLORS.values())
+    cells = np.array([list(row) for row in MARK])
+    height, width = cells.shape
+    area = indices[top : top + height, left : left + width]
+    for entry, symbol in enumerate(MARK_COLORS, first):
+        area[cells == symbol] = entry
+
+
+def encode(path: Path, art: Art, mark: bool = False) -> tuple:
     try:
         image = Image.open(path)
         image.load()
@@ -1897,7 +2585,11 @@ def encode(path: Path, art: Art) -> tuple:
     rgba = image.convert("RGBA")
     if rgba.size != art.size:
         raise PackError(f"{art.name} is {rgba.size}, expected {art.size}")
-    indices, table = quantize(np.asarray(rgba), art.colors)
+    free = len(MARK_COLORS) if mark else 0
+    indices, table = quantize(np.asarray(rgba), art.colors - free, TlutFormat.RGB5A3)
+    if mark:
+        table = np.pad(table, ((0, free), (0, 0)))
+        stamp(indices, table)
     return (
         tile_values(indices, art.texture_format),
         encode_palette(table, TlutFormat.RGB5A3),
@@ -1911,7 +2603,7 @@ def write_list(path: Path, costumes: list) -> None:
     for index, costume in enumerate(costumes):
         name = COSTUME_FILE.format(code=costume.character.code, index=index)
         struct.pack_into(
-            f">BBBB{FILE_SIZE}s{TINT_SIZE}s{TINT_SIZE}s",
+            f">BBBB{FILE_SIZE}s{TINT_SIZE}s{TINT_SIZE}sB",
             body,
             TABLE_SIZE + ROW_SIZE * index,
             group(costume.character),
@@ -1921,6 +2613,7 @@ def write_list(path: Path, costumes: list) -> None:
             name.encode(),
             costume.tint,
             costume.outline,
+            costume.voice,
         )
     stagepack.write_archive(path, body, [4], LIST_SYMBOL)
 
@@ -1960,7 +2653,7 @@ def write_portraits(path: Path, costumes: list) -> None:
     CSP_RECORD in src/mod/costumes/costumeart.c."""
     body = bytearray()
     for costume in costumes:
-        pixels, table = encode(costume.folder / CSP_ART.name, CSP_ART)
+        pixels, table = encode(costume.folder / CSP_ART.name, CSP_ART, mark=True)
         record = pixels + table
         if len(record) != CSP_RECORD:
             raise PackError(
@@ -2021,8 +2714,9 @@ def find_packs(root: Path) -> list:
 
 def pick(archives: list) -> tuple:
     """Some packs ship one archive per slot, the first that keeps its base's
-    shape wins, in vanilla costume order. A pack that reshapes the model is
-    baked onto its first base, so the result is a pure recolor."""
+    shape wins, in vanilla costume order. A model on a skeleton with a rig
+    moves onto the base's, any other pack that reshapes the model is baked
+    onto its first base, so the result is a pure recolor."""
     candidates = []
     for archive in archives:
         character, base = parse_archive(archive)
@@ -2036,7 +2730,14 @@ def pick(archives: list) -> tuple:
         except PackError as error:
             errors.append(f"{costume.archive.name}: {error}")
     costume = candidates[0]
-    if Dress.ROOT in Archive(costume.archive).roots:
+    model = Archive(costume.archive)
+    rig = RIGS.get((costume.character.code, model.joint()))
+    if rig is not None:
+        base = vanilla_file(costume.character, costume.base)
+        print(f"   rigging {model.joint()} onto {base.name}")
+        data = Archive(FILES_DIR / f"Pl{costume.character.code}.dat")
+        return costume, Rigger(rig, base, costume.archive).build(data)
+    if Dress.ROOT in model.roots:
         raise PackError(f"{errors[0]}, a dressed costume cannot be baked")
     base = vanilla_file(costume.character, costume.base)
     print(f"   {errors[0]}, baking its look onto {base.name}")
@@ -2061,9 +2762,9 @@ def save_pack(archives: list, name: str) -> None:
     folder = chosen[0][0].folder
     for art in (CSP_NAME, STOCK_NAME):
         shutil.copy2(folder / art, target / art)
-    for color in (TINT_NAME, OUTLINE_NAME):
-        if (folder / color).is_file():
-            shutil.copy2(folder / color, target / color)
+    for extra in (TINT_NAME, OUTLINE_NAME, VOICE_NAME):
+        if (folder / extra).is_file():
+            shutil.copy2(folder / extra, target / extra)
 
 
 def import_packs(sources: list) -> None:

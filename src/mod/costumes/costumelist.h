@@ -1,5 +1,5 @@
-#ifndef MOD_COSTUMES_COSTUMELIST_H
-#define MOD_COSTUMES_COSTUMELIST_H
+#ifndef MOD_COSTUMELIST_H
+#define MOD_COSTUMELIST_H
 
 #include <Runtime/platform.h>
 
@@ -21,6 +21,8 @@ typedef struct modCostumeList_Row {
     /* +4 */ char file[MOD_COSTUME_FILE_SIZE];
     /* +14 */ GXColor tint;    /* game and watch costumes differ only by it */
     /* +18 */ GXColor outline; /* and his outline, vanilla shares one */
+    /* +1C */ u8 voice; /* sound bank of another fighter's voice, or zero */
+    /* +1D */ u8 pad[3];
 } modCostumeList_Row;
 
 void modCostumeList_Load(void);
@@ -28,11 +30,13 @@ void modCostumeList_Sync(u8 mode);
 s32 modCostumeList_Entry(const char* file);
 s32 modCostumeList_Find(u8 ckind, s32 kind, u8 slot);
 const modCostumeList_Row* modCostumeList_Get(s32 index);
+s32 modCostumeList_Slots(void);
 u8 modCostumeList_Colors(u8 ckind);
 u32 modCostumeList_Base(FighterKind kind, u32 costume);
 GXColor* modCostumeList_Tint(FighterKind kind, u32 costume, GXColor* vanilla);
 GXColor* modCostumeList_Outline(FighterKind kind, u32 costume,
                                 GXColor* vanilla);
+u8 modCostumeList_Voice(FighterKind kind, u32 costume);
 HSD_Joint* modCostumeList_Hat(FighterKind kind, u32 costume, char** symbols,
                               HSD_Joint** cache);
 s32 modCostumeList_Icon(CharacterKind ckind, s32 kind, s32 costume);

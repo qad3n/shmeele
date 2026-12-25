@@ -1,5 +1,5 @@
-#ifndef MOD_COSTUMES_COSTUMEACC_H
-#define MOD_COSTUMES_COSTUMEACC_H
+#ifndef MOD_COSTUMEACC_H
+#define MOD_COSTUMEACC_H
 
 #include <Runtime/platform.h>
 
@@ -13,6 +13,7 @@
 
 void modCostumeAcc_InitParts(Fighter* fp);
 u32 modCostumeAcc_PartsIndex(Fighter* fp);
+void modCostumeAcc_Forget(void);
 void modCostumeAcc_Create(Fighter_GObj* gobj);
 void modCostumeAcc_Destroy(Fighter* fp);
 void modCostumeAcc_Update(Fighter_GObj* gobj);

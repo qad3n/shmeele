@@ -45,7 +45,7 @@ sway -c "{config}" &
 sleep 2
 WAYLAND_DISPLAY=wayland-1 Xwayland :78 -geometry 800x600 -noreset &
 sleep 2
-cd "{root}"
+cd "{home}"
 echo $$ > "{pid}"
 exec env QT_QPA_PLATFORM=xcb DISPLAY=:78 {command}
 """
@@ -187,7 +187,9 @@ def launch(dol: Path, mmu: bool) -> subprocess.Popen:
     )
     inner = HEADLESS / "inner.sh"
     inner.write_text(
-        COMPOSITOR.format(config=sway, root=ROOT, pid=uitest.PID_FILE, command=command)
+        COMPOSITOR.format(
+            config=sway, home=HEADLESS, pid=uitest.PID_FILE, command=command
+        )
     )
     inner.chmod(0o755)
     env = {

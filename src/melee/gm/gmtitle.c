@@ -18,6 +18,9 @@
 #include <melee/mn/inlines.h>
 #include <melee/mn/mnmain.h>
 #include <melee/sc/types.h>
+#ifndef MUST_MATCH
+#include <mod/title/titlelogo.h>
+#endif
 #include <sysdolphin/baselib/cobj.h>
 #include <sysdolphin/baselib/displayfunc.h>
 #include <sysdolphin/baselib/fog.h>
@@ -51,6 +54,9 @@ HSD_GObj* gmTitle_801A12C4(void)
     HSD_JObjAddAnimAll(jobj, model_desc_0.animjoint,
                        model_desc_0.matanim_joint,
                        model_desc_0.shapeanim_joint);
+#ifndef MUST_MATCH
+    modTitleLogo_Apply(jobj);
+#endif
     HSD_JObjReqAnimAll(jobj, loop_settings_0.loop_frame);
     HSD_JObjAnimAll(jobj);
 
@@ -144,6 +150,9 @@ HSD_GObj* gmTitle_801A165C(void)
     HSD_JObjAddAnimAll(jobj, model_desc_0.animjoint,
                        model_desc_0.matanim_joint,
                        model_desc_0.shapeanim_joint);
+#ifndef MUST_MATCH
+    modTitleLogo_Apply(jobj);
+#endif
     if (isActiveTitle()) {
         bg_initialized = GX_FALSE;
         HSD_JObjReqAnimAll(jobj, loop_settings_0.start_frame);
@@ -238,6 +247,9 @@ HSD_Archive* gmTitle_801A1AC0(void)
     const char dat[] = "GmTtAll.dat";
     const char usd[] = "GmTtAll.usd";
 
+#ifndef MUST_MATCH
+    modTitleLogo_Load();
+#endif
     return lbArchive_LoadSymbols(
         lbLang_IsSettingUS() ? usd : dat, &model_desc_0.joint,
         "TtlMoji_Top_joint", &model_desc_0.animjoint, "TtlMoji_Top_animjoint",

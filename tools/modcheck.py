@@ -29,13 +29,16 @@ OBJECT = re.compile(r'Object\(\s*\w+,\s*"(mod/[^"]+)"')
 BANNED = {
     "lbArchive_LoadArchive": "use modArchive_Open, it gives NULL where this asserts",
     "lbArchive_LoadSymbols": "use modArchive_Open, it gives NULL where this asserts",
-    "HSD_MemAlloc": "asserts on a full heap, use static storage or modArchive",
+    "HSD_MemAlloc": "asserts on a full heap, use static storage or modHeap_Alloc",
+    "OSAllocFromHeap": "can take the last memory the game needs, use modHeap_Alloc",
     "HSD_Randi": "gameplay rng",
     "HSD_Randf": "gameplay rng",
     "HSD_Rand": "gameplay rng",
 }
 # reviewed uses of a banned call: file -> calls
 ALLOWED = {
+    # the one allocator, it leaves the game its reserve
+    "core/heap.c": {"OSAllocFromHeap"},
     # one menu draw over vanilla and mod stages, only with a mod stage in random
     "stages/stagepage.c": {"HSD_Randi"},
 }
@@ -100,7 +103,9 @@ def check_guards() -> list[str]:
             (ROOT / name).read_text()
         ):
             errors.append(f"{name}: an edit sits outside #ifndef {GUARD}")
-    added = git("ls-files", "--others", "--exclude-standard", "--", *GAME_DIRS).split()
+    added = git(
+        "ls-files", "--others", "--exclude-standard", "--", *GAME_DIRS
+    ).splitlines()
     errors += [
         f"{name}: new file in a game folder, mod code lives in src/mod"
         for name in added
@@ -145,7 +150,7 @@ def check_registered() -> list[str]:
 def check_banned() -> list[str]:
     """Mod code stays off the calls that hang the game or move the gameplay rng."""
     errors = []
-    for path in sorted(MOD_DIR.rglob("*.c")):
+    for path in sorted(MOD_DIR.rglob("*.[ch]")):
         name = path.relative_to(MOD_DIR).as_posix()
         code = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S)
         for call, reason in BANNED.items():

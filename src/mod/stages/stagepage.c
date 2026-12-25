@@ -48,9 +48,10 @@ enum {
     ICON_DOBJ = 1
 };
 
-#define NO_STAGE (-1)
 #define PAGE_VANILLA 0
 #define PAGE_BUTTON HSD_PAD_Z
+
+static const char modStagePage_Vanilla[] = "Melee";
 
 /* paired icon slots in reading order, each front row then the row under it */
 static const u8 modStagePage_Order[SLOTS_PER_PAGE] = {
@@ -64,8 +65,10 @@ static HSD_ImageDesc* modStagePage_icons[SLOTS_PER_PAGE];
 static u8 modStagePage_states[SLOT_RANDOM];
 static u32 modStagePage_hidden;
 static u8 modStagePage_page;
+static s32 modStagePage_first;
+static s32 modStagePage_shown;
 /* a stage drawn before the screen opens because force_stage_id is only s8 */
-static s32 modStagePage_forced = NO_STAGE;
+static s32 modStagePage_forced = MOD_STAGE_NONE;
 
 s32 modStagePage_Pages(void)
 {
@@ -74,20 +77,24 @@ s32 modStagePage_Pages(void)
     if (!modVsRules_AppliesMatch(mode)) {
         return 0;
     }
-    return (modStageList_Count() + SLOTS_PER_PAGE - 1) / SLOTS_PER_PAGE;
+    return modStageList_Pages(SLOTS_PER_PAGE);
 }
 
-static s32 modStagePage_First(void)
+u8 modStagePage_Current(void)
 {
-    return (modStagePage_page - 1) * SLOTS_PER_PAGE;
+    return modStagePage_page;
 }
 
-/* stages on the open page */
-static s32 modStagePage_Shown(void)
+/* the group the page button turns to */
+const char* modStagePage_NextName(void)
 {
-    s32 shown = modStageList_Count() - modStagePage_First();
+    s32 first;
 
-    return shown < SLOTS_PER_PAGE ? shown : SLOTS_PER_PAGE;
+    if (modStagePage_page == modStagePage_Pages()) {
+        return modStagePage_Vanilla;
+    }
+    modStageList_Page(SLOTS_PER_PAGE, modStagePage_page, &first);
+    return modStageList_PageName(first);
 }
 
 /* list index of the stage a slot shows on the open page */
@@ -96,14 +103,14 @@ static s32 modStagePage_StageAt(s32 slot)
     s32 i;
 
     if (modStagePage_page == PAGE_VANILLA) {
-        return NO_STAGE;
+        return MOD_STAGE_NONE;
     }
-    for (i = 0; i < modStagePage_Shown(); i++) {
+    for (i = 0; i < modStagePage_shown; i++) {
         if (modStagePage_Order[i] == slot) {
-            return modStagePage_First() + i;
+            return modStagePage_first + i;
         }
     }
-    return NO_STAGE;
+    return MOD_STAGE_NONE;
 }
 
 static HSD_TObj* modStagePage_TObj(HSD_JObj* jobj, s32 index)
@@ -159,11 +166,10 @@ static void modStagePage_Apply(void)
         slot = &modStagePage_slots[modStagePage_Order[i]];
         tobj = modStagePage_TObj(slot->icon, ICON_DOBJ);
         modStagePage_icons[i] = tobj != NULL ? tobj->imagedesc : NULL;
-        if (i >= modStagePage_Shown()) {
+        if (i >= modStagePage_shown) {
             continue;
         }
-        modStagePage_SetImage(tobj,
-                              modStageList_Icon(modStagePage_First() + i));
+        modStagePage_SetImage(tobj, modStageList_Icon(modStagePage_first + i));
         slot->state = SLOT_STATE_OPEN;
         modStagePage_SetHidden(slot->icon, false);
     }
@@ -197,6 +203,8 @@ static void modStagePage_Show(u8 page)
     }
     modStagePage_page = page;
     if (modStagePage_page != PAGE_VANILLA) {
+        modStagePage_shown = modStageList_Page(
+            SLOTS_PER_PAGE, modStagePage_page - 1, &modStagePage_first);
         modStagePage_Apply();
     }
 }
@@ -240,7 +248,7 @@ static s32 modStagePage_Draw(modStagePage_Slot* slots)
     s32 i;
 
     if (mods == 0) {
-        return NO_STAGE;
+        return MOD_STAGE_NONE;
     }
     vanilla = modStagePage_VanillaStages(slots);
     pick = HSD_Randi(vanilla + mods) - vanilla;
@@ -249,7 +257,7 @@ static s32 modStagePage_Draw(modStagePage_Slot* slots)
             return i;
         }
     }
-    return NO_STAGE;
+    return MOD_STAGE_NONE;
 }
 
 void modStagePage_Create(void* slots)
@@ -279,14 +287,15 @@ void modStagePage_Name(HSD_JObj* jobj, s32 slot)
 {
     s32 stage = modStagePage_StageAt(slot);
 
-    if (stage == NO_STAGE || jobj->child == NULL) {
+    if (stage == MOD_STAGE_NONE || jobj->child == NULL) {
         return;
     }
     modStagePage_SetImage(modStagePage_TObj(jobj->child->child, NAME_DOBJ),
                           modStageList_Banner(stage));
 }
 
-/* the stage a slot shows on the open page, NO_STAGE when it cannot be picked
+/* the stage a slot shows on the open page, MOD_STAGE_NONE when it cannot be
+ * picked
  */
 StKind modStagePage_Kind(s32 slot)
 {
@@ -295,10 +304,10 @@ StKind modStagePage_Kind(s32 slot)
     if (slot >= SLOT_STAGES ||
         modStagePage_slots[slot].state < SLOT_STATE_OPEN)
     {
-        return NO_STAGE;
+        return MOD_STAGE_NONE;
     }
     stage = modStagePage_StageAt(slot);
-    if (stage != NO_STAGE) {
+    if (stage != MOD_STAGE_NONE) {
         return modStageList_Kind(stage);
     }
     return modStagePage_slots[slot].stkind;
@@ -315,12 +324,12 @@ bool modStagePage_Random(u8* hover)
 {
     s32 stage = modStagePage_Draw(modStagePage_slots);
 
-    if (stage == NO_STAGE) {
+    if (stage == MOD_STAGE_NONE) {
         modStagePage_Show(PAGE_VANILLA);
         return false;
     }
-    modStagePage_Show(stage / SLOTS_PER_PAGE + 1);
-    *hover = modStagePage_Order[stage - modStagePage_First()];
+    modStagePage_Show(modStageList_PageOf(SLOTS_PER_PAGE, stage) + 1);
+    *hover = modStagePage_Order[stage - modStagePage_first];
     return true;
 }
 
@@ -329,12 +338,12 @@ s32 modStagePage_ForceRandom(void* slots)
     modStagePage_Slot* table = slots;
 
     if (!modVsRules_AppliesMatch(gm_GetCurrentGameMode())) {
-        return NO_STAGE;
+        return MOD_STAGE_NONE;
     }
     modStageList_Load();
     modStagePage_forced = modStagePage_Draw(table);
-    if (modStagePage_forced == NO_STAGE) {
-        return NO_STAGE;
+    if (modStagePage_forced == MOD_STAGE_NONE) {
+        return MOD_STAGE_NONE;
     }
     return table[0].stkind;
 }
@@ -343,15 +352,15 @@ void modStagePage_Close(SSSData* sss, s32 hover)
 {
     s32 stage = modStagePage_StageAt(hover);
 
-    if (sss->start_game && stage != NO_STAGE) {
+    if (sss->start_game && stage != MOD_STAGE_NONE) {
         sss->vs.start.rules.stkind = modStageList_Kind(stage);
         OSReport("mod: stage select picks stage %d\n", stage);
     }
-    if (sss->start_game && modStagePage_forced != NO_STAGE) {
+    if (sss->start_game && modStagePage_forced != MOD_STAGE_NONE) {
         sss->vs.start.rules.stkind = modStageList_Kind(modStagePage_forced);
         OSReport("mod: random stage picks stage %d\n", modStagePage_forced);
     }
-    modStagePage_forced = NO_STAGE;
+    modStagePage_forced = MOD_STAGE_NONE;
     if (modStagePage_page != PAGE_VANILLA) {
         modStagePage_Restore(false);
         modStagePage_page = PAGE_VANILLA;

@@ -108,6 +108,7 @@ python3 "$HERE/install.py" install --dol --patch "$HERE/meelemod.patch" \
 # costumes leave
 rm -f "$GAME"/files/GrMd[0-9][0-9].dat "$GAME/files/MdList.dat" \
     "$GAME/files/MnSlMod.dat" "$GAME/files/IfMod.dat" \
+    "$GAME/files/GmTtMod.dat" \
     "$GAME"/files/Pl[A-Z][a-z]Md[0-9][0-9].dat "$GAME/files/MdCoList.dat" \
     "$GAME/files/MnSlCoMd.dat" "$GAME/files/IfCoMd.dat" \
     "$GAME"/files/audio/md[0-9][0-9]_[0-9].hps
@@ -118,6 +119,7 @@ fi
 
 cat >"$DEST/play.sh" <<EOF
 #!/bin/sh
+cd "$DEST" || exit 1
 exec $DOLPHIN -C Dolphin.Core.MMU=True -e "$GAME/sys/main.dol"
 EOF
 chmod +x "$DEST/play.sh"

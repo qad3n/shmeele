@@ -14,8 +14,6 @@
 #include <mod/stages/stageload.h>
 #include <sysdolphin/baselib/perf.h>
 
-#define NO_STAGE (-1)
-
 /* the watchdog ticks four times a second, a load gets 15 seconds before the
  * first match frame and a match 5 seconds per frame */
 static const struct {
@@ -268,7 +266,7 @@ void modRecover_Arm(void)
     s32 i;
 
     if (modRecover_armed || modRecover_phase != Phase_Enter ||
-        modStageLoad_Index() == NO_STAGE)
+        modStageLoad_Index() == MOD_STAGE_NONE)
     {
         return;
     }

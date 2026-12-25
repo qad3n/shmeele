@@ -32,6 +32,10 @@
 #include <sysdolphin/baselib/random.h>
 #include <sysdolphin/baselib/rumble.h>
 
+#ifndef MUST_MATCH
+#include <mod/costumes/costumevoice.h>
+#endif
+
 s32 ftLib_CountFighters(void)
 {
     s32 ret = 0;
@@ -951,7 +955,11 @@ s32 ftLib_8008746C(HSD_GObj* gobj)
         return 0x1FBD1;
     }
 
+#ifndef MUST_MATCH
+    return modCostumeVoice_Map(fp, fp->ft_data->x4C_sfx->x34);
+#else
     return fp->ft_data->x4C_sfx->x34;
+#endif
 }
 
 s32 ftLib_IsSubFighter(HSD_GObj* gobj)

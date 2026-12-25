@@ -7,6 +7,7 @@
 
 #include <dolphin/mtx.h>
 
+bool modLabel_OpenHeap(u8 scene);
 HSD_Text* modLabel_CreateBlank(s32 font, s32 canvas, f32 font_width,
                                f32 font_height);
 HSD_Text* modLabel_Create(const char* str, f32 font_width, f32 font_height);

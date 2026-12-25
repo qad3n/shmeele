@@ -35,16 +35,30 @@ enum {
 #define MENU_FONT 0
 #define PAGE_VANILLA 0
 #define NO_ROW (-1)
+/* the vanilla names carry this scale inside their own text data */
+#define NAME_SCALE (138.0f / 256.0f)
 #define INPUT_LEFT (1 << 2)
 #define INPUT_RIGHT (1 << 3)
 
 static u8 modStageSwitch_page;
+static s32 modStageSwitch_first;
+static s32 modStageSwitch_shown;
 static const u8* modStageSwitch_order;
 static HSD_Text* modStageSwitch_texts[ROWS];
 
 static s32 modStageSwitch_Pages(void)
 {
-    return (modStageList_Count() + ROWS - 1) / ROWS;
+    return modStageList_Pages(ROWS);
+}
+
+static void modStageSwitch_Turn(u8 page)
+{
+    modStageSwitch_page = page;
+    modStageSwitch_shown = 0;
+    if (page != PAGE_VANILLA) {
+        modStageSwitch_shown =
+            modStageList_Page(ROWS, page - 1, &modStageSwitch_first);
+    }
 }
 
 static s32 modStageSwitch_Row(u8 idx)
@@ -62,7 +76,10 @@ static s32 modStageSwitch_Row(u8 idx)
 /* list index a row shows on the open mod page, past the list when empty */
 static s32 modStageSwitch_Stage(s32 row)
 {
-    return (modStageSwitch_page - 1) * ROWS + row;
+    if (row >= modStageSwitch_shown) {
+        return modStageList_Count();
+    }
+    return modStageSwitch_first + row;
 }
 
 static bool modStageSwitch_RowSelectable(s32 row)
@@ -124,10 +141,13 @@ static HSD_Text* modStageSwitch_CopyText(HSD_Text* vanilla, const char* name)
     text->box_size_y = vanilla->box_size_y;
     text->default_alignment = vanilla->default_alignment;
     text->default_fitting = vanilla->default_fitting;
-    text->default_kerning = vanilla->default_kerning;
     text->text_color = vanilla->text_color;
+    text->x34.x = NAME_SCALE;
+    text->x34.y = NAME_SCALE;
+    /* the line height is measured before the line sets its own scale */
+    text->x80 = text->x34;
     /* a right aligned line ends at its own x origin and not the box end */
-    HSD_SisLib_803A6B98(text, vanilla->box_size_x, 0.0f, name);
+    HSD_SisLib_803A6B98(text, vanilla->box_size_x, 0.0f, "%s", name);
     return text;
 }
 
@@ -216,12 +236,12 @@ static s32 modStageSwitch_Next(s32 step)
     s32 i;
 
     for (i = 1; i < pages; i++) {
-        modStageSwitch_page = (page + step * i + pages) % pages;
+        modStageSwitch_Turn((page + step * i + pages) % pages);
         if (modStageSwitch_CountSelectable() != 0) {
             return modStageSwitch_page;
         }
     }
-    modStageSwitch_page = page;
+    modStageSwitch_Turn(page);
     return page;
 }
 
@@ -230,7 +250,7 @@ void modStageSwitch_Open(void)
     s32 row;
 
     modStageList_Load();
-    modStageSwitch_page = PAGE_VANILLA;
+    modStageSwitch_Turn(PAGE_VANILLA);
     for (row = 0; row < ROWS; row++) {
         modStageSwitch_texts[row] = NULL;
     }
@@ -276,7 +296,7 @@ bool modStageSwitch_Flip(void* data, u32 buttons, const u8* order)
 void modStageSwitch_Close(void)
 {
     modStageSwitch_FreeTexts();
-    modStageSwitch_page = PAGE_VANILLA;
+    modStageSwitch_Turn(PAGE_VANILLA);
 }
 
 u16 modStageSwitch_Kind(u8 idx)

@@ -19,6 +19,9 @@
 #define ICON_MARTH 23
 #define ICON_ROY 24
 #define LOCKED_ART_FRAME 30.0f
+#define MENU_GOBJ_CLASS 4
+#define MENU_GOBJ_LINK 5
+#define MENU_GOBJ_PRIO 0x80
 #define MENU_GX_LINK 1
 #define MENU_GX_PRIO 0x80
 #define LABEL_FONT 0
@@ -55,11 +58,11 @@ typedef struct IconNodes {
 } IconNodes;
 
 /* the clone descs outlive the scene because the jobj keeps their address */
-static HSD_Joint card_joint;
-static HSD_AnimJoint card_anim;
-static HSD_MatAnimJoint card_mat;
-static HSD_ShapeAnimJoint card_shape;
-static HSD_Text* card_label;
+static HSD_Joint modRandomChar_joint;
+static HSD_AnimJoint modRandomChar_anim;
+static HSD_MatAnimJoint modRandomChar_mat;
+static HSD_ShapeAnimJoint modRandomChar_shape;
+static HSD_Text* modRandomChar_label;
 
 /* doors whose pick is a hidden roll, kept in ram per css mode like ckind */
 static struct {
@@ -67,9 +70,10 @@ static struct {
     u8 match_type;
 } Picks;
 
-static bool findNodes(HSD_Joint* joint, HSD_AnimJoint* anim,
-                      HSD_MatAnimJoint* mat, HSD_ShapeAnimJoint* shape,
-                      const HSD_Joint* target, IconNodes* out)
+static bool modRandomChar_FindNodes(HSD_Joint* joint, HSD_AnimJoint* anim,
+                                    HSD_MatAnimJoint* mat,
+                                    HSD_ShapeAnimJoint* shape,
+                                    const HSD_Joint* target, IconNodes* out)
 {
     while (joint != NULL) {
         if (joint == target) {
@@ -80,9 +84,10 @@ static bool findNodes(HSD_Joint* joint, HSD_AnimJoint* anim,
             return true;
         }
         if (!(joint->flags & JOBJ_INSTANCE) &&
-            findNodes(joint->child, anim != NULL ? anim->child : NULL,
-                      mat != NULL ? mat->child : NULL,
-                      shape != NULL ? shape->child : NULL, target, out))
+            modRandomChar_FindNodes(
+                joint->child, anim != NULL ? anim->child : NULL,
+                mat != NULL ? mat->child : NULL,
+                shape != NULL ? shape->child : NULL, target, out))
         {
             return true;
         }
@@ -94,83 +99,89 @@ static bool findNodes(HSD_Joint* joint, HSD_AnimJoint* anim,
     return false;
 }
 
-static u8 iconJoint(const CSSIcon* icons, s32 icon, bool one_player)
+static u8 modRandomChar_IconJoint(const CSSIcon* icons, s32 icon,
+                                  bool one_player)
 {
     return one_player ? icons[icon].joint_id_1p : icons[icon].joint_id_vs;
 }
 
-static HSD_JObj* findIcon(HSD_JObj* menu, const CSSIcon* icons, s32 icon,
-                          bool one_player)
+static HSD_JObj* modRandomChar_FindIcon(HSD_JObj* menu, const CSSIcon* icons,
+                                        s32 icon, bool one_player)
 {
     HSD_JObj* jobj;
 
-    lb_80011E24(menu, &jobj, iconJoint(icons, icon, one_player), -1);
+    lb_80011E24(menu, &jobj, modRandomChar_IconJoint(icons, icon, one_player),
+                -1);
     return jobj;
 }
 
-static HSD_JObj* cloneIcon(const StaticModelDesc* model, HSD_JObj* source)
+static HSD_JObj* modRandomChar_CloneIcon(const StaticModelDesc* model,
+                                         HSD_JObj* source)
 {
     IconNodes nodes;
     HSD_JObj* jobj;
 
-    if (!findNodes(model->joint, model->animjoint, model->matanim_joint,
-                   model->shapeanim_joint, (HSD_Joint*) source->id, &nodes))
+    if (!modRandomChar_FindNodes(model->joint, model->animjoint,
+                                 model->matanim_joint, model->shapeanim_joint,
+                                 (HSD_Joint*) source->id, &nodes))
     {
         OSReport("mod: random card source joint not found\n");
         return NULL;
     }
-    card_joint = *nodes.joint;
-    card_joint.next = NULL;
-    jobj = HSD_JObjLoadJoint(&card_joint);
+    modRandomChar_joint = *nodes.joint;
+    modRandomChar_joint.next = NULL;
+    jobj = HSD_JObjLoadJoint(&modRandomChar_joint);
     if (nodes.anim != NULL) {
-        card_anim = *nodes.anim;
-        card_anim.next = NULL;
+        modRandomChar_anim = *nodes.anim;
+        modRandomChar_anim.next = NULL;
     }
     if (nodes.mat != NULL) {
-        card_mat = *nodes.mat;
-        card_mat.next = NULL;
+        modRandomChar_mat = *nodes.mat;
+        modRandomChar_mat.next = NULL;
     }
     if (nodes.shape != NULL) {
-        card_shape = *nodes.shape;
-        card_shape.next = NULL;
+        modRandomChar_shape = *nodes.shape;
+        modRandomChar_shape.next = NULL;
     }
-    HSD_JObjAddAnimAll(jobj, nodes.anim != NULL ? &card_anim : NULL,
-                       nodes.mat != NULL ? &card_mat : NULL,
-                       nodes.shape != NULL ? &card_shape : NULL);
+    HSD_JObjAddAnimAll(jobj, nodes.anim != NULL ? &modRandomChar_anim : NULL,
+                       nodes.mat != NULL ? &modRandomChar_mat : NULL,
+                       nodes.shape != NULL ? &modRandomChar_shape : NULL);
     return jobj;
 }
 
-static void showLockedArt(HSD_JObj* jobj)
+static void modRandomChar_ShowLockedArt(HSD_JObj* jobj)
 {
     HSD_ForeachAnim(jobj, JOBJ_TYPE, ALL_TYPE_MASK, HSD_AObjReqAnim,
                     AOBJ_ARG_AF, LOCKED_ART_FRAME);
     HSD_JObjAnimAll(jobj);
 }
 
-static void createLabel(HSD_JObj* card, s32 canvas)
+static void modRandomChar_CreateLabel(HSD_JObj* card, s32 canvas)
 {
     Vec3 pos;
 
-    card_label = modLabel_CreateBlank(LABEL_FONT, canvas, Layout.font_width,
-                                      Layout.font_height);
-    card_label->default_alignment = LABEL_CENTERED;
-    card_label->box_size_x = Layout.label_width;
-    card_label->box_size_y = Layout.label_height;
-    HSD_SisLib_803A6B98(card_label, 0.0f, 0.0f, "RANDOM");
+    modRandomChar_label = modLabel_CreateBlank(
+        LABEL_FONT, canvas, Layout.font_width, Layout.font_height);
+    modRandomChar_label->default_alignment = LABEL_CENTERED;
+    modRandomChar_label->box_size_x = Layout.label_width;
+    modRandomChar_label->box_size_y = Layout.label_height;
+    HSD_SisLib_803A6B98(modRandomChar_label, 0.0f, 0.0f, "RANDOM");
     lb_8000B1CC(card, NULL, &pos);
     pos.x += Layout.label_x;
     pos.y += Layout.label_y;
-    modLabel_Place(card_label, &pos);
-    card_label->pos_x -= Layout.label_width * Layout.font_width / 2;
+    modLabel_Place(modRandomChar_label, &pos);
+    modRandomChar_label->pos_x -= Layout.label_width * Layout.font_width / 2;
 }
 
 void modRandomChar_Create(HSD_JObj* menu, const StaticModelDesc* model,
                           const CSSIcon* icons, bool one_player, s32 canvas,
                           u8 match_type)
 {
-    HSD_JObj* source = findIcon(menu, icons, ICON_LUIGI, one_player);
-    HSD_JObj* marth = findIcon(menu, icons, ICON_MARTH, one_player);
-    HSD_JObj* roy = findIcon(menu, icons, ICON_ROY, one_player);
+    HSD_JObj* source =
+        modRandomChar_FindIcon(menu, icons, ICON_LUIGI, one_player);
+    HSD_JObj* marth =
+        modRandomChar_FindIcon(menu, icons, ICON_MARTH, one_player);
+    HSD_JObj* roy = modRandomChar_FindIcon(menu, icons, ICON_ROY, one_player);
     HSD_GObj* gobj;
     HSD_JObj* card;
     Vec3 marth_pos;
@@ -180,7 +191,7 @@ void modRandomChar_Create(HSD_JObj* menu, const StaticModelDesc* model,
         Picks.doors = 0;
         Picks.match_type = match_type;
     }
-    card = cloneIcon(model, source);
+    card = modRandomChar_CloneIcon(model, source);
     if (card == NULL) {
         return;
     }
@@ -189,12 +200,12 @@ void modRandomChar_Create(HSD_JObj* menu, const StaticModelDesc* model,
     HSD_JObjSetTranslateX(card, roy_pos.x * 2.0f - marth_pos.x);
     HSD_JObjSetTranslateY(card, roy_pos.y);
     HSD_JObjSetTranslateZ(card, roy_pos.z);
-    showLockedArt(card);
+    modRandomChar_ShowLockedArt(card);
 
-    gobj = GObj_Create(4, 5, 0x80);
+    gobj = GObj_Create(MENU_GOBJ_CLASS, MENU_GOBJ_LINK, MENU_GOBJ_PRIO);
     HSD_GObjObject_80390A70(gobj, HSD_GObj_JObjKind, card);
     GObj_SetupGXLink(gobj, HSD_GObj_JObjCallback, MENU_GX_LINK, MENU_GX_PRIO);
-    createLabel(card, canvas);
+    modRandomChar_CreateLabel(card, canvas);
 }
 
 /* full width sjis because door names come from the game's sjis tables */
@@ -226,7 +237,7 @@ void modRandomChar_PlaceToken(f32* x, f32* y)
     *y = Slot.top + Token.rest_y;
 }
 
-static void clampAxis(f32* value, f32 low, f32 high)
+static void modRandomChar_ClampAxis(f32* value, f32 low, f32 high)
 {
     if (*value < low + Token.edge) {
         *value += Token.pull;
@@ -244,6 +255,6 @@ static void clampAxis(f32* value, f32 low, f32 high)
 
 void modRandomChar_ClampToken(f32* x, f32* y)
 {
-    clampAxis(x, Slot.left, Slot.right);
-    clampAxis(y, Slot.bottom, Slot.top);
+    modRandomChar_ClampAxis(x, Slot.left, Slot.right);
+    modRandomChar_ClampAxis(y, Slot.bottom, Slot.top);
 }

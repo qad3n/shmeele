@@ -6,6 +6,7 @@
 #include <melee/gm/gm_1A3F.h>
 #include <melee/pl/player.h>
 #include <mod/core/archive.h>
+#include <mod/core/model.h>
 #include <mod/core/vsrules.h>
 #include <sysdolphin/baselib/archive.h>
 #include <sysdolphin/baselib/dobj.h>
@@ -95,29 +96,11 @@ static s32 modBanner_Pick(void)
     return -1;
 }
 
-static HSD_TObj* modBanner_FindTObj(HSD_JObj* jobj)
-{
-    HSD_DObj* dobj;
-    HSD_TObj* tobj;
-
-    for (; jobj != NULL; jobj = jobj->next) {
-        for (dobj = HSD_JObjGetDObj(jobj); dobj != NULL; dobj = dobj->next) {
-            if (dobj->mobj != NULL && dobj->mobj->tobj != NULL) {
-                return dobj->mobj->tobj;
-            }
-        }
-        tobj = modBanner_FindTObj(jobj->child);
-        if (tobj != NULL) {
-            return tobj;
-        }
-    }
-    return NULL;
-}
-
 /* the banner keeps the Game! model, animation, timing and voice and only
  * swaps the texture of this one instance */
 void modBanner_Apply(HSD_GObj* gobj)
 {
+    HSD_JObj* jobj;
     HSD_TObj* tobj;
     s32 kind;
 
@@ -128,7 +111,8 @@ void modBanner_Apply(HSD_GObj* gobj)
     if (kind < 0) {
         return;
     }
-    tobj = modBanner_FindTObj(HSD_GObjGetHSDObj(gobj));
+    jobj = HSD_GObjGetHSDObj(gobj);
+    tobj = jobj != NULL ? modModel_FindTObj(jobj) : NULL;
     if (tobj == NULL || tobj->tlut == NULL) {
         OSReport("mod: banner found no game texture\n");
         return;
