@@ -1,0 +1,14 @@
+# portrait for the imported Luigi - Lavender pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Luigi"
+base = "Nr"
+name = "Lavender"
+pack = "Luigi - Lavender"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#41009c"
+letter = "#eebd00"
+shirt = "#390083"
+overalls = "#201829"

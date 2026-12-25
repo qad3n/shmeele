@@ -1,0 +1,15 @@
+# portrait for the imported Bowser - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Bowser"
+base = "Nr"
+name = "Yellow"
+pack = "Bowser - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+hair = "#ebebeb"
+head = "#b46210"
+horns = "#ebebeb"
+shell = "#ffa400"
+body = "#d55a00"

@@ -1,32 +1,9 @@
 # portrait and stock for the imported Blood Falcon pack, drawn from the red
-# costume art: dark indigo helmet and gloves, bright red suit, yellow scarf
+# costume art: dark indigo helmet and gloves, dark red suit, yellow scarf
 character = "Captain Falcon"
 base = "Re"
 name = "Blood Falcon"
 pack = "Blood Falcon"
-
-# helmet, gloves and sleeves
-[[swap]]
-from = "#5a4a73"
-to = "#2e1d66"
-range = 30
-stock = []
-
-# suit
-[[swap]]
-from = "#8c2018"
-to = "#b0202a"
-range = 20
-stock = []
-
-# scarf
-[[swap]]
-from = "#ce8c42"
-to = "#e8c030"
-range = 15
-# boxed under the chin, the face shares its hue
-portrait = [[70, 50, 136, 82]]
-stock = []
 
 # the stock icon wears a red helmet with a pink emblem
 [[swap]]
@@ -34,7 +11,6 @@ from = "#ce2118"
 to = "#2e1d66"
 range = 30
 textures = []
-portrait = []
 # boxed to the helmet, the face shares its hue
 stock = [[0, 0, 24, 10], [0, 10, 5, 21], [18, 10, 24, 19], [5, 10, 11, 12]]
 
@@ -42,4 +18,13 @@ stock = [[0, 0, 24, 10], [0, 10, 5, 21], [18, 10, 24, 19], [5, 10, 11, 12]]
 from = "#e784ce"
 to = "#9a9aa4"
 textures = []
-portrait = []
+
+[parts]
+helmet = "#2e1d66"
+glove = "#33227a"
+sleeve = "#2a1c66"
+collar = "#33227a"
+lapel = "#33227a"
+suit = "#8e1620"
+scarf = "#e0bc30"
+emblem = "#b4b4c0"

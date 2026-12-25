@@ -1,0 +1,17 @@
+# portrait for the imported Roy - Pink pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Roy"
+base = "Nr"
+name = "Pink"
+pack = "Roy - Pink"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+armor = "#cdb4cd"
+scarf = "#a4395a"
+tunic = "#bd627b"
+glove = "#dec5c5"
+cuff = "#b45273"
+cape = "#7b0829"
+pants = "#f6def6"

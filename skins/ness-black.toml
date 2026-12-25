@@ -1,0 +1,16 @@
+# portrait for the imported Ness - Black pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Ness"
+base = "Nr"
+name = "Black"
+pack = "Ness - Black"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#5a2900"
+brim = "#ecece4"
+dark = "#a49c9c"
+light = "#ebebeb"
+shorts = "#411800"
+shoe = "#301608"

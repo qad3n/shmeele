@@ -13,3 +13,9 @@ range = 25
 from = "#b6cfe7"
 to = "#b6e2c6"
 range = 20
+
+[parts]
+armor = "#0f4424"
+tunic = "#1e6a36"
+glove = "#2c5c46"
+cuff = "#b6e2c6"

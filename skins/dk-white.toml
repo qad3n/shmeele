@@ -1,0 +1,14 @@
+# portrait for the imported Donkey Kong - White pack, drawn from the
+# Gr costume art, its own stock icon stays
+character = "Donkey Kong"
+base = "Gr"
+name = "White"
+pack = "Donkey Kong - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+tie = "#f662cd"
+fur = "#b4b4b4"
+apron = "#523108"
+letters = ["#e060c0", "#f0a8dc", "#ffffff", "#ffffff"]

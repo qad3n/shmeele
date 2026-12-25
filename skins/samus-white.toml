@@ -1,0 +1,13 @@
+# portrait for the imported Samus - White pack, drawn from the
+# default costume art, its own stock icon stays
+character = "Samus"
+base = "Nr"
+name = "White"
+pack = "Samus - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+helmet = "#7b0020"
+visor = "#313918"
+armor = "#c6cebc"

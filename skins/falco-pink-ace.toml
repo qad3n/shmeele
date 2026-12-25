@@ -1,0 +1,15 @@
+# portrait for the imported Falco - Pink ACE pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Falco"
+base = "Nr"
+name = "Pink ACE"
+pack = "Falco - Pink ACE"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+jacket = "#bd5252"
+scarf = "#6a5a62"
+mark = "#de0000"
+shirt = "#1c1212"
+pants = "#1a0e10"

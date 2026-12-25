@@ -1,0 +1,14 @@
+# portrait for the imported Dr. Mario - Lavender pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Dr. Mario"
+base = "Nr"
+name = "Lavender"
+pack = "Dr. Mario - Lavender"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+headband = "#392039"
+glove = "#5a3152"
+coat = "#c56aff"
+pants = "#b452ff"

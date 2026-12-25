@@ -1,0 +1,11 @@
+# portrait for the imported Young Link - Lavender pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Young Link"
+base = "Nr"
+name = "Lavender"
+pack = "Young Link - Lavender"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+tunic = "#7300ac"

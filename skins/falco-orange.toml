@@ -1,0 +1,15 @@
+# portrait for the imported Falco - Orange pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Falco"
+base = "Nr"
+name = "Orange"
+pack = "Falco - Orange"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+pants = "#391800"
+scarf = "#5a0020"
+mark = "#de0000"
+shirt = "#6a4000"
+jacket = "#c07a20"

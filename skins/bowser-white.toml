@@ -1,0 +1,19 @@
+# portrait for the imported Bowser - White pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Bowser"
+base = "Nr"
+name = "White"
+pack = "Bowser - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+rim = "#f2e0a4"
+bands = ["#c8c8d0", "#e6e6ec"]
+studs = "#e8d000"
+snout = "#f0ead8"
+hair = "#a05a1c"
+horns = "#ece0cc"
+shell = "#e8dcde"
+head = "#1a1d1e"
+body = "#1e2122"

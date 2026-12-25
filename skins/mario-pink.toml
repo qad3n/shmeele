@@ -10,7 +10,6 @@ to = "#b0407a"
 range = 10
 value = [0.97, 1.0]
 textures = []
-portrait = []
 stock = [[9, 2, 16, 8]]
 
 # cap and shirt
@@ -35,15 +34,6 @@ range = 25
 textures = [29, 30]
 art = false
 
-# the overalls on the portrait, boxed below his blue eyes
-[[swap]]
-from = "#1e3864"
-to = "#75425b"
-range = 25
-textures = []
-portrait = [[40, 84, 136, 188]]
-stock = []
-
 # shoes
 [[swap]]
 from = "#3b2e1c"
@@ -51,3 +41,10 @@ to = "#503f48"
 textures = [23, 25]
 art = false
 paint = true
+
+[parts]
+cap = "#d8689c"
+letter = "#b0407a"
+shirt = "#d8689c"
+overalls = "#7c4862"
+shoe = "#503f48"

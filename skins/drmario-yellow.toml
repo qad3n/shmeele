@@ -1,0 +1,14 @@
+# portrait for the imported Dr. Mario - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Dr. Mario"
+base = "Nr"
+name = "Yellow"
+pack = "Dr. Mario - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+headband = "#836a00"
+glove = "#ded562"
+pants = "#ffee4a"
+coat = "#ffe858"

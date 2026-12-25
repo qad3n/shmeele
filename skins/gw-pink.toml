@@ -7,3 +7,7 @@ name = "Pink"
 from = "#6e0000"
 to = "#a3376c"
 range = 30
+
+[parts]
+body = "#e84a9c"
+outline = "#ffa8d4"

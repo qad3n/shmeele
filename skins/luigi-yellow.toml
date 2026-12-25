@@ -1,0 +1,14 @@
+# portrait for the imported Luigi - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Luigi"
+base = "Nr"
+name = "Yellow"
+pack = "Luigi - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#ffbd00"
+letter = "#732900"
+shirt = "#f6ac00"
+overalls = "#391800"

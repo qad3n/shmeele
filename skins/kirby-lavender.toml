@@ -1,0 +1,13 @@
+# portrait for the imported Kirby - Lavender pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Kirby"
+base = "Nr"
+name = "Lavender"
+pack = "Kirby - Lavender"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+body = "#ff5aff"
+cheeks = "#ff00ff"
+feet = "#7300a4"

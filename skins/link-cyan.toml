@@ -1,0 +1,13 @@
+# portrait for the imported Link - Cyan pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Link"
+base = "Nr"
+name = "Cyan"
+pack = "Link - Cyan"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+hat = "#00738b"
+tunic = "#00738b"
+skirt = "#00eeff"

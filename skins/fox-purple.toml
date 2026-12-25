@@ -1,0 +1,15 @@
+# portrait and stock for the imported Fox - Purple pack, drawn from the
+# default costume art: purple jacket, maroon pants, gray scarf, black boots
+character = "Fox"
+base = "Nr"
+name = "Purple"
+pack = "Fox - Purple"
+
+# measured from the portrait the pack came with
+[parts]
+shirt = "#7b205a"
+scarf = "#52525a"
+collar = "#261212"
+pants = "#420808"
+boots = "#18181a"
+vest = "#300808"

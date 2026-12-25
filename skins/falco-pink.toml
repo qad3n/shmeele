@@ -3,35 +3,11 @@ character = "Falco"
 base = "Re"
 name = "Pink"
 
-# pants on the portrait, dark and in shadow there, ahead of the jacket swap
-# so its red brown is not taken for jacket
-[[swap]]
-from = "#2a0c02"
-to = "#a72346"
-range = 15
-value = [0.0, 0.38]
-textures = []
-paint = true
-portrait = [[96, 150, 136, 188]]
-stock = []
-
-# shirt on the portrait
-[[swap]]
-from = "#7a3c08"
-to = "#ebadbb"
-range = 14
-textures = []
-paint = true
-portrait = [[88, 101, 128, 150]]
-stock = []
-
 # jacket and head markings
 [[swap]]
 from = "#c11d2c"
 to = "#e04a86"
 range = 12
-# boxed around the beak, whose red mouth is not the jacket
-portrait = [[0, 0, 136, 58], [0, 58, 80, 188], [80, 97, 136, 188], [80, 82, 97, 97]]
 
 # pants, whole textures so every block turns together
 [[swap]]
@@ -56,3 +32,9 @@ to = "#ebadbb"
 textures = [0, 7]
 art = false
 paint = true
+
+[parts]
+jacket = "#e04a86"
+pants = "#a72346"
+shirt = "#ebadbb"
+mark = "#e04a86"

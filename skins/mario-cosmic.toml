@@ -1,0 +1,21 @@
+# cosmic mario from super mario galaxy, a window into a deep blue starfield
+# that slides over him as he moves
+character = "Mario"
+base = "Nr"
+name = "Cosmic"
+
+[cosmos]
+# dark to light clouds
+ramp = ["#120e6e", "#2420a8", "#3b3fe0"]
+# faint outlines of his face, clothes and gloves
+line = "#7f8cff"
+# textures only the low poly model wears
+low = [29, 30, 31]
+# the nose has the color of the face around it
+outline = [14]
+# overall buttons, and the shine on the shoes
+reflection = [3]
+specular = [24]
+# x, y and size in pixels
+portrait_glints = [[104, 14, 26], [82, 128, 32], [38, 32, 18]]
+stock_glints = [[13, 4, 6]]

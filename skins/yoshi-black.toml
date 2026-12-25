@@ -1,0 +1,13 @@
+# portrait for the imported Yoshi - Black pack, drawn from the
+# Bu costume art, its own stock icon stays
+character = "Yoshi"
+base = "Bu"
+name = "Black"
+pack = "Yoshi - Black"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+body = "#1c1c20"
+shoes = "#d5d5d5"
+sole = "#835210"

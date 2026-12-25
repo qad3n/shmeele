@@ -1,0 +1,16 @@
+# zelda in a wine magenta gown to pair with sheik pink
+character = "Zelda"
+base = "Nr"
+name = "Pink"
+
+# one pale source catches the whole outfit from gown to glove highlights so every shade moves together
+[[swap]]
+from = "#f2cbde"
+to = "#9e788a"
+range = 30
+textures = [7, 10, 11, 12, 13, 14, 15, 37, 38, 39, 41, 43, 47, 48]
+stock = [[10, 19, 19, 24]]
+
+[parts]
+dress = "#7c1650"
+cloth = "#c49cb2"

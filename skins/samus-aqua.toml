@@ -1,0 +1,12 @@
+# portrait for the imported Samus - Aqua pack, drawn from the
+# default costume art, its own stock icon stays
+character = "Samus"
+base = "Nr"
+name = "Aqua"
+pack = "Samus - Aqua"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+armor = "#109473"
+visor = "#007b5a"

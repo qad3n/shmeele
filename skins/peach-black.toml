@@ -1,0 +1,20 @@
+# portrait for the imported Peach - Black pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Peach"
+base = "Nr"
+name = "Black"
+pack = "Peach - Black"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+dress = "#202020"
+bodice = "#221a1c"
+skirt = "#181818"
+motif = "#9c9494"
+trim = "#292929"
+crown = "#524a41"
+crown_gem = "#41cdff"
+earring = "#734a00"
+ring = "#e6b46a"
+gem = "#e8a838"

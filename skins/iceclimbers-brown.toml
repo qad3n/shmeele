@@ -1,0 +1,13 @@
+# portrait for the imported Ice Climbers - Brown pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Nana"
+base = "Nr"
+name = "Brown"
+pack = "Ice Climbers - Brown"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+popo = "#4a2018"
+nana = "#73ffc5"
+nana_fur = "#e2e6e2"

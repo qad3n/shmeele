@@ -1,0 +1,17 @@
+# portrait for the imported Ganondorf - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Ganondorf"
+base = "Nr"
+name = "Yellow"
+pack = "Ganondorf - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+necklace = "#cd8300"
+trim = "#6a5018"
+jewel = "#d8a830"
+bracer = "#c89a38"
+sash = "#f0d070"
+cuff = "#f4e8a8"
+armor = "#2a1c0c"

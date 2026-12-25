@@ -1,0 +1,18 @@
+# portrait for the imported Ganondorf - White pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Ganondorf"
+base = "Nr"
+name = "White"
+pack = "Ganondorf - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cloth = "#4a4a41"
+sash = "#dedede"
+bracer = "#7b837b"
+cuff = "#ebebeb"
+necklace = "#8b8b83"
+trim = "#6c6c72"
+jewel = "#c0c0c8"
+armor = "#181818"

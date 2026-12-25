@@ -1,0 +1,19 @@
+# portrait for the imported Zelda - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Zelda"
+base = "Nr"
+name = "Yellow"
+pack = "Zelda - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+dress = "#ffd54a"
+cloth = "#eee6bd"
+armor = "#bdb4bd"
+tabard = "#8b7320"
+choker = "#73735a"
+crown = "#d1cdcd"
+gem = "#6a7bac"
+sigil = "#e8dc18"
+sash = "#f4f0dc"

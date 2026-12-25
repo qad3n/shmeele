@@ -1,0 +1,17 @@
+# portrait for the imported Roy - Purple pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Roy"
+base = "Nr"
+name = "Purple"
+pack = "Roy - Purple"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+armor = "#390039"
+scarf = "#5a105a"
+tunic = "#731873"
+glove = "#622962"
+cuff = "#deb4de"
+cape = "#004a10"
+pants = "#feddfe"

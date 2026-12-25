@@ -8,8 +8,6 @@ name = "Pink"
 from = "#314d0f"
 to = "#6e1f46"
 range = 30
-# boxed clear of the cream fur, the stock icon is only his head
-portrait = [[60, 116, 136, 188], [118, 72, 136, 116]]
 stock = []
 
 # white jacket
@@ -20,28 +18,7 @@ textures = [20, 21, 22, 24]
 art = false
 paint = true
 
-# the jacket on the portrait, boxed clear of the cream fur and tail
-[[swap]]
-from = "#cbddb0"
-to = "#e690bb"
-range = 25
-textures = []
-paint = true
-portrait = [[66, 74, 130, 126]]
-stock = []
-
-# its near white highlights, the gloves in the box are a cooler gray
-[[swap]]
-from = "#eef4e2"
-to = "#f6c6dd"
-range = 0.3
-hue_range = 45
-textures = []
-portrait = [[66, 74, 130, 126]]
-stock = []
-
 # gray vest and collar, metal plates share the color so the model names textures
-# and the portrait keeps it gray like the headset
 [[swap]]
 from = "#7c7c75"
 to = "#a3376c"
@@ -56,3 +33,9 @@ to = "#c4568d"
 textures = [19]
 art = false
 paint = true
+
+[parts]
+shirt = "#e690bb"
+collar = "#e690bb"
+pants = "#5c1a3c"
+vest = "#5c1a3c"

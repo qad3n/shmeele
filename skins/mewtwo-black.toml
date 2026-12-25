@@ -1,0 +1,12 @@
+# portrait for the imported Mewtwo - Black pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Mewtwo"
+base = "Nr"
+name = "Black"
+pack = "Mewtwo - Black"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+body = "#9c9c9c"
+belly = ["#141414", "#2a2a2a", "#383838", "#404040"]

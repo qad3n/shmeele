@@ -1,0 +1,21 @@
+# portrait for the imported Marth - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Marth"
+base = "Nr"
+name = "Yellow"
+pack = "Marth - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cape = "#b42000"
+sleeve = "#5a4100"
+filigree = "#a48b29"
+cuff = "#dedecd"
+tunic = "#9c7b00"
+wrap = "#313129"
+collar = "#9c7b00"
+collar_gold = "#9c8329"
+belt = "#6a3920"
+trim = "#cdc573"
+lining = ["#380400", "#620800", "#8a1408"]

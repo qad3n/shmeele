@@ -1,0 +1,15 @@
+# portrait and stock for the imported Fox - Yellow pack, drawn from the
+# default costume art: yellow jacket, purple vest and boots, olive pants
+character = "Fox"
+base = "Nr"
+name = "Yellow"
+pack = "Fox - Yellow"
+
+# measured from the portrait the pack came with
+[parts]
+shirt = "#ffda00"
+scarf = "#41107b"
+collar = "#524100"
+pants = "#292900"
+boots = "#41295a"
+vest = "#2a2a08"

@@ -1,0 +1,13 @@
+# portrait for the imported Donkey Kong - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Donkey Kong"
+base = "Nr"
+name = "Yellow"
+pack = "Donkey Kong - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+tie = "#bd7b08"
+apron = "#523108"
+letters = ["#b87808", "#b83010", "#c01808"]

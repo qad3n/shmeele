@@ -1,0 +1,15 @@
+# portrait for the imported Mario - Aqua pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Mario"
+base = "Nr"
+name = "Aqua"
+pack = "Mario - Aqua"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#00b4de"
+letter = "#20ffff"
+shirt = "#e64aa4"
+overalls = "#008bb4"
+shoe = "#4a3118"

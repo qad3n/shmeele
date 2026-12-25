@@ -1,0 +1,20 @@
+# portrait for the imported Captain Falcon - Yellow pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Captain Falcon"
+base = "Nr"
+name = "Yellow"
+pack = "Captain Falcon - Yellow"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+glove = "#529cde"
+helmet = "#184194"
+emblem = "#9cffff"
+earpiece = "#419cf6"
+sleeve = "#182983"
+collar = "#29317b"
+scarf = "#ac2029"
+lapel = "#7383ff"
+holster = "#1e1c10"
+suit = "#f4b400"

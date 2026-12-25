@@ -1,0 +1,14 @@
+# portrait for the imported Mario - White pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Mario"
+base = "Nr"
+name = "White"
+pack = "Mario - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#eedeb4"
+shirt = "#f6e6bd"
+overalls = "#9c0010"
+shoe = "#523918"

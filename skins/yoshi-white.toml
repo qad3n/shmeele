@@ -1,0 +1,13 @@
+# portrait for the imported Yoshi - White pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Yoshi"
+base = "Nr"
+name = "White"
+pack = "Yoshi - White"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+body = "#94b4ac"
+shoes = "#00b4c5"
+sole = "#835208"

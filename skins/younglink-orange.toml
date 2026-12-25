@@ -1,0 +1,11 @@
+# portrait for the imported Young Link - Orange pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Young Link"
+base = "Nr"
+name = "Orange"
+pack = "Young Link - Orange"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+tunic = "#de4a00"

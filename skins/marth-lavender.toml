@@ -1,0 +1,20 @@
+# portrait for the imported Marth - Lavender pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Marth"
+base = "Nr"
+name = "Lavender"
+pack = "Marth - Lavender"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cape = "#4a2962"
+sleeve = "#201039"
+filigree = "#625a4a"
+tunic = "#392962"
+wrap = "#6a4a94"
+collar = "#312052"
+collar_gold = "#c5b439"
+belt = "#7f6218"
+trim = "#e6de83"
+lining = ["#380400", "#620800", "#8a1408"]

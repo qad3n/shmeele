@@ -1,0 +1,20 @@
+# portrait for the imported Captain Falcon - Aqua pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Captain Falcon"
+base = "Nr"
+name = "Aqua"
+pack = "Captain Falcon - Aqua"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+glove = "#ee524a"
+helmet = "#52205a"
+emblem = "#fff673"
+earpiece = "#a88320"
+sleeve = "#4e0800"
+collar = "#8b3129"
+scarf = "#6ac5cd"
+lapel = "#ff8b73"
+suit = "#18626a"
+holster = "#1a1a1c"

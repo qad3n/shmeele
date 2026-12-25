@@ -19,13 +19,12 @@ value = [0.2, 1.0]
 textures = [0, 21, 26]
 art = false
 
-# the blue on the portrait and stock, boxed clear of his eyes
+# the blue on the stock icon, boxed clear of his eyes
 [[swap]]
 from = "#413f8d"
 to = "#b03a78"
 range = 20
 textures = []
-portrait = [[96, 10, 136, 44], [30, 84, 136, 188]]
 
 # shorts
 [[swap]]
@@ -34,3 +33,10 @@ to = "#9e2c64"
 textures = [10, 24]
 art = false
 paint = true
+
+[parts]
+cap = "#e4509c"
+brim = "#c04080"
+dark = "#b03a78"
+shorts = "#9e2c64"
+shoe = "#e4509c"

@@ -1,0 +1,19 @@
+# portrait for the imported Zelda - Black pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Zelda"
+base = "Nr"
+name = "Black"
+pack = "Zelda - Black"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+dress = "#292929"
+cloth = "#949494"
+armor = "#eebd08"
+sash = "#bdbdbd"
+tabard = "#393939"
+choker = "#313131"
+crown = "#ffcd18"
+gem = "#ff5a18"
+sigil = "#98989c"

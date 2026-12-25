@@ -1,0 +1,16 @@
+# portrait for the imported Ness - Pink ACE pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Ness"
+base = "Nr"
+name = "Pink ACE"
+pack = "Ness - Pink ACE"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+cap = "#d52094"
+brim = "#94ffd5"
+dark = "#299c7b"
+light = "#e65ab4"
+shorts = "#8b206a"
+shoe = "#ee0894"

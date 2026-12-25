@@ -1,0 +1,13 @@
+# portrait for the imported Kirby - Brown pack, drawn from the
+# Nr costume art, its own stock icon stays
+character = "Kirby"
+base = "Nr"
+name = "Brown"
+pack = "Kirby - Brown"
+own_stock = true
+
+# measured from the portrait the pack came with
+[parts]
+body = "#5a3918"
+feet = "#cd7b39"
+cheeks = ["#b06020", "#8c5420", "#704818"]
