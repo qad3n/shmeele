@@ -35,17 +35,13 @@ These work in VS modes and Training. The 1P modes play like vanilla, and your sa
 - Cool Cool Mountain
 - Edo Town
 - Gerudo Valley
-- Great Plateau Tower
 - Hyrule Castle 64
 - Maple Treeway
-- Peach's Castle 64
 - Pumpkin Hill
 - Shifting Sand Land
 - Sky Ruins
 - Small Battlefield
 - Smashville
-- Treasure Hunt
-- WarioWare
 - Yoshi's Forest
 
 ## New models
