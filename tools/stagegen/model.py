@@ -60,7 +60,7 @@ def build(design: Design) -> Path:
     """Writes src/kit.json from the design."""
     design.src.mkdir(parents=True, exist_ok=True)
     path = design.src / "kit.json"
-    path.write_text(json.dumps(scene(design)))
+    path.write_text(json.dumps(scene(design)), encoding="utf-8")
     return path
 
 
@@ -112,7 +112,9 @@ def shots(design: Design, folder: Path) -> list:
 
 
 def render(scene_folder: Path, plans: list, job: Path) -> None:
-    job.write_text(json.dumps({"scene": str(scene_folder), "shots": plans}))
+    job.write_text(
+        json.dumps({"scene": str(scene_folder), "shots": plans}), encoding="utf-8"
+    )
     toolchain.blender(paths.BLENDER_SCRIPTS / "render.py", job)
 
 

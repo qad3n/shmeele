@@ -2,23 +2,26 @@
 
 The game draws its own metal fighters with one picture of a room, looked up by
 the way each vertex faces the camera and multiplied with the lit color. A metal
-costume does the same: shine.png in the pack is a chrome ball in a photo studio,
-and costumepack.py puts it over the model at install, so the lights slide over
-the body as it turns. The game's metal model has no textures at all. Here the
-vanilla ones stay under the reflection without their hue, so the face, letters,
-folds and seams all read, and a dark line parts two pieces of clothing as on the
-cosmic skin.
+costume wears that same picture: shine.png in the pack holds it, and
+costumepack.py puts it over the model at install, so it slides over the body as
+it turns. The vanilla textures go plain white under it, so skin, hair and clothes
+are one cast like the game's metal model, and only the shape shows. The eyes are
+only their sockets, like on the game's own metal mario trophy, and a drawing the
+shape does not have, like the letter on a cap, can stay as lines cut into the
+metal.
 
     [metal]
-    ramp = ["#05080d", "#182b3a", "#56718a", "#b6c5d8", "#ffffff"]
-    tints = ["#5aa8ff", "#e87fae", "#f2e08a"]
-    low = [29, 30, 31]
-    outline = [14]
+    ramp = ["#000000", "#ffffff"]
+    engrave = [10]
+    cut = ["letter"]
+    smooth = true
 
-The ramp runs from the darkest reflection to the brightest light, tints color
-the lights in between. Low and outline name textures like in a [cosmos] table.
-The portrait needs nothing: it is HAL's own light on every part, read through
-skins/parts, on the same ramp.
+The ramp runs from the darkest reflection to the brightest light. Engrave
+names textures by their number on the preview sheet. The portrait is HAL's own
+light on every part, read through skins/parts, on the same ramp, with the eyes
+closed over (skins/parts/eyes.toml). Cut names the parts of it that are engraved, for a letter that has no color step left
+in gray, and smooth takes out the grain of dark cloth, which turns into specks
+once the cloth is as bright as the rest.
 """
 
 from dataclasses import dataclass
@@ -39,91 +42,80 @@ LAYER = costumepack.SHINE_NAME
 
 
 class Room:
-    SIZE = 128
-    # the unlit room, and the thin bright edge every chrome ball shows
-    DARK = 0.2
-    RIM = (0.84, 0.97)
-    RIM_LEVEL = 0.8
-    # studio lights as x, y, half width, half height, turn, level and softness
-    # on a ball from -1 to 1, right and up
-    LIGHTS = (
-        (0.16, 0.56, 0.50, 0.21, -0.25, 1.0, 0.35),
-        (-0.56, 0.24, 0.17, 0.40, 0.2, 0.86, 0.5),
-        (0.60, -0.02, 0.15, 0.44, 0.1, 0.92, 0.5),
-        (0.10, -0.62, 0.60, 0.20, 0.1, 0.82, 0.5),
-        (-0.42, -0.48, 0.18, 0.15, 0.0, 1.0, 0.7),
-        (0.15, 0.02, 0.17, 0.34, 0.0, 0.9, 0.7),
-        (-0.18, -0.02, 0.13, 0.30, 0.0, 0.85, 0.8),
-    )
-    SQUARE = 2.6
-    # how far the lights bend, and the noise that bends and tints them
-    BEND = 0.2
-    PITCH = 2.2
-    SEED = 5
-    TINT = 0.6
-    HUES = 1.8
-    # the game's own metal reflection shows faintly between the lights
+    # the game's own metal material, a row of the common fighter data
     FILE = "PlCo.dat"
     SYMBOL = "ftLoadCommonData"
     ROW = 20
-    SWIRLS = 0.35
 
 
 class Relief:
-    # how much of the reflection a vanilla brightness throws back: hair and
-    # pupils stay dark, all clothes and skin become one metal, white shines
-    BRIGHT = (0.0, 0.1, 0.24, 0.6, 1.0)
-    LEVEL = (0.12, 0.3, 0.8, 0.94, 1.0)
-    # share of the strongest channel, it keeps a red shirt from going black
-    CHANNEL = 0.35
-    # share of a texture's width a cut is wide, and its depth
-    WIDTH = 0.03
-    DEPTH = 1.2
-    LEAST = 0.08
-    # how dark a line between two parts is
-    LINE = 0.55
+    # color step across two texels a cut starts at and is full from
+    STEP = (0.03, 0.14)
+    BLUR = 0.7
+    DEPTH = 0.65
+
+
+class Material:
+    AMBIENT = 0.5
+    DIFFUSE = 1.0
 
 
 class Art:
     # brightness steps and pixels the dither is smoothed over, folds stay
     STEP = 0.075
     REACH = 1.5
-    # pixels around one its light is measured against, and how much it gains
-    AROUND = 10.0
-    GAIN = 1.35
-    # metal by HAL's light, steel is dark and only its highlights are bright
-    CURVE = (0.0, 0.18, 0.42, 0.67, 0.95)
+    # window a smooth portrait takes its grain out with
+    GRAIN = 3
+    # one mid tone for every part, only HAL's light is left of it
+    TONE = 0.45
     # pixels the parts swell and the reflection blur by, and its share
     SWELL = 6.0
-    BLUR = 6.0
-    SHINE = 0.45
+    BLUR = 3.0
+    SHINE = 0.4
     # color step a border starts at, and how hard one creases the surface
     EDGE = 0.06
     CREASE = 2.0
     CALM = 1.2
-    # light along the outline, as distance, width and strength in pixels
-    RIM = (2.2, 1.1, 0.25)
-    # parts darker than this take no rim
-    RIM_LEAST = 0.12
-    SEAM = 0.35
+    # share of the pixels in percent below each brightness, polished metal goes
+    # from black to white with little in between
+    SHARES = (0, 2, 10, 25, 50, 75, 90, 98, 100)
+    LEVELS = (0.0, 0.02, 0.07, 0.17, 0.4, 0.68, 0.93, 1.0, 1.0)
     STOCK_GAMMA = 1.2
+
+
+class Socket:
+    # where the light on a portrait comes from, right, down and out of it
+    LIGHT = (-0.35, -0.6, 0.72)
+    BULGE = 0.8
+    ROUND = 0.45
+    GAIN = 1.3
+    # how dark the crease around an eyeball is, and its width in pixels
+    RIM = 0.28
+    WIDTH = 1.1
+
+
+@dataclass
+class Face:
+    """Pixels of the portrait whose drawing goes, and the eyeballs among them."""
+
+    hole: np.ndarray
+    balls: np.ndarray
 
 
 @dataclass
 class Metal:
     ramp: np.ndarray
-    tints: np.ndarray
-    low: frozenset
-    outline: frozenset
+    engrave: frozenset
+    cut: tuple
+    smooth: bool
 
 
 def load(data: dict, color) -> Metal:
-    tints = data.get("tints", ["#ffffff"])
     return Metal(
         np.stack([color(text) for text in data["ramp"]]),
-        np.stack([color(text) for text in tints]),
-        frozenset(data.get("low", [])),
-        frozenset(data.get("outline", [])),
+        frozenset(data.get("engrave", [])),
+        tuple(data.get("cut", [])),
+        data.get("smooth", False),
     )
 
 
@@ -132,8 +124,9 @@ def rise(value: np.ndarray, low: float, high: float) -> np.ndarray:
     return share * share * (3 - 2 * share)
 
 
-def swirls() -> np.ndarray:
-    """The game's own metal reflection as brightness."""
+@cache
+def room() -> np.ndarray:
+    """The game's own metal reflection as brightness from 0 to 1."""
     archive = Archive(costumepack.FILES_DIR / Room.FILE)
     joint = archive.pointer(archive.roots[Room.SYMBOL] + Room.ROW * 4)
     dobj = archive.pointer(joint + costumepack.Offset.JOINT_DOBJ)
@@ -142,43 +135,8 @@ def swirls() -> np.ndarray:
     return portrait.luma(picture[..., :3] / 255)
 
 
-@cache
-def room() -> tuple:
-    """Brightness of the ball from 0 to 1, and which tint colors each spot."""
-    ys, xs = np.mgrid[: Room.SIZE, : Room.SIZE]
-    across = (xs + 0.5) / Room.SIZE * 2 - 1
-    up = 1 - (ys + 0.5) / Room.SIZE * 2
-    spots = np.stack([across.ravel(), up.ravel()], -1) * Room.PITCH
-    noise = [
-        cosmos.nebula(spots, Room.SEED + index).reshape(across.shape)
-        for index in range(3)
-    ]
-    bent = across + (noise[0] - 0.5) * 2 * Room.BEND
-    risen = up + (noise[1] - 0.5) * 2 * Room.BEND
-    bright = np.full(across.shape, Room.DARK)
-    for x, y, width, height, turn, level, soft in Room.LIGHTS:
-        cos, sin = np.cos(turn), np.sin(turn)
-        along = np.abs((bent - x) * cos + (risen - y) * sin) / width
-        beside = np.abs((risen - y) * cos - (bent - x) * sin) / height
-        apart = (along**Room.SQUARE + beside**Room.SQUARE) ** (1 / Room.SQUARE)
-        light = level * (1 - rise(apart, 1 - soft, 1 + soft))
-        bright = np.maximum(bright, light)
-    faint = swirls()
-    bright = bright + (faint - faint.mean()) * Room.SWIRLS
-    rim = rise(np.hypot(across, up), *Room.RIM) * Room.RIM_LEVEL
-    return np.maximum(bright, rim).clip(0, 1), noise[2]
-
-
 def reflection(metal: Metal) -> np.ndarray:
-    bright, place = room()
-    color = portrait.ramp_colors(bright, metal.ramp)
-    level = portrait.luma(color)
-    place = (0.5 + (place - 0.5) * Room.HUES).clip(0, 1)
-    tint = portrait.ramp_colors(place, metal.tints)
-    tint = tint * (level / portrait.luma(tint))[..., None]
-    # black and white stay clean
-    share = Room.TINT * 4 * level * (1 - level)
-    return (color + (tint - color) * share[..., None]).clip(0, 1)
+    return portrait.ramp_colors(room(), metal.ramp)
 
 
 def tile(metal: Metal) -> np.ndarray:
@@ -186,14 +144,11 @@ def tile(metal: Metal) -> np.ndarray:
     return np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
 
 
-def relief(rgb: np.ndarray) -> np.ndarray:
-    """How much of the reflection each texel throws back, the vanilla drawing
-    without its hue."""
-    value = rgb.max(-1) * Relief.CHANNEL + portrait.luma(rgb) * (1 - Relief.CHANNEL)
-    width = min(value.shape) * Relief.WIDTH
-    around = ndimage.gaussian_filter(value, width, mode="nearest")
-    level = np.interp(value, Relief.BRIGHT, Relief.LEVEL)
-    return (level + (value - around) * Relief.DEPTH).clip(Relief.LEAST, 1)
+def engraved(rgb: np.ndarray) -> np.ndarray:
+    """White metal with a dark line where two colors of the drawing meet."""
+    calm = ndimage.gaussian_filter(rgb, (Relief.BLUR, Relief.BLUR, 0), mode="nearest")
+    steps = np.sqrt(sum((np.gradient(calm, axis=axis) ** 2).sum(-1) for axis in (0, 1)))
+    return 1 - Relief.DEPTH * rise(steps, *Relief.STEP)
 
 
 def paint_costume(archive: Archive, textures, metal: Metal, data: bytearray) -> None:
@@ -211,26 +166,37 @@ def paint_costume(archive: Archive, textures, metal: Metal, data: bytearray) -> 
     glares = {
         numbers[layer.image] for layer in layers if layer.flags & costumepack.TEX_GLARE
     }
-    flat = mirrors | glares
-    patches = cosmos.patches(archive, numbers)
-    placed = {number: patch for number, patch in patches.items() if number not in flat}
-    body = cosmos.Body(placed, looks, metal.low, metal.outline)
     shiny = Image.fromarray(tile(metal)[..., :3], "RGB")
     colors = {}
     for number, look in looks.items():
-        rgb = look[..., :3] / 255
+        height, width = look.shape[:2]
         if number in mirrors:
-            size = look.shape[1], look.shape[0]
-            colors[number] = np.asarray(shiny.resize(size, Image.BOX)) / 255
-            continue
-        level = portrait.luma(rgb) if number in glares else relief(rgb)
-        # a face is drawn with its own outlines, more would blacken the eyes
-        if number in body.patches and number not in tables:
-            line = body.spread(number, body.lines(number, look))
-            level = level * (1 - Relief.LINE * body.fill(number, line)[..., 0])
-        colors[number] = np.repeat(level[..., None], 3, -1)
+            colors[number] = np.asarray(shiny.resize((width, height), Image.BOX)) / 255
+        elif number in glares:
+            colors[number] = np.zeros((height, width, 3))
+        elif number in metal.engrave:
+            level = engraved(look[..., :3] / 255)
+            colors[number] = np.repeat(level[..., None], 3, -1)
+        else:
+            colors[number] = np.ones((height, width, 3))
     cosmos.write_pictures(textures, looks, tables, colors, data)
-    cosmos.write_materials(archive, textures, metal.ramp[0], cosmos.WHITE, data)
+    write_materials(archive, textures, metal, data)
+
+
+def write_materials(archive: Archive, textures, metal: Metal, data: bytearray) -> None:
+    """Every material the way the game lights metal. A mesh with no texture gets
+    no reflection either, so it takes the room's mean color."""
+    bare = {
+        costumepack.material(archive, mesh.dobj)
+        for mesh in costumepack.meshes(archive)
+        if not mesh.layers
+    }
+    mean = reflection(metal).mean((0, 1))
+    for material in textures.materials:
+        color = mean if material in bare else cosmos.WHITE
+        for offset, level in ((0, Material.AMBIENT), (4, Material.DIFFUSE)):
+            shade = bytes(np.rint(color * level * 255).astype(np.uint8))
+            costumepack.patch(data, material + offset, shade)
 
 
 def swell(rgb: np.ndarray, solid: np.ndarray) -> np.ndarray:
@@ -281,35 +247,50 @@ def drained(rgba: np.ndarray) -> np.ndarray:
     return out
 
 
-def paint_portrait(arts: list, labels: np.ndarray, metal: Metal) -> np.ndarray:
+def socketed(light: np.ndarray, balls: np.ndarray) -> np.ndarray:
+    """Blank eyeballs in the light of a face, each a ball in a shallow socket."""
+    out = light.copy()
+    numbers, count = ndimage.label(balls)
+    for number in range(1, count + 1):
+        ys, xs = np.nonzero(numbers == number)
+        spots = np.stack([xs, ys])
+        low, high = spots.min(1)[:, None], spots.max(1)[:, None]
+        across, down = (2 * spots - low - high) / (high - low + 1)
+        toward = np.sqrt((1 - Socket.BULGE * (across**2 + down**2)).clip(0))
+        lit = np.stack([across, down, toward]).T @ np.array(Socket.LIGHT)
+        out[ys, xs] *= 1 + Socket.ROUND * (Socket.GAIN * lit - 1)
+    apart = ndimage.distance_transform_edt(balls)
+    apart += ndimage.distance_transform_edt(~balls)
+    return out * (1 - Socket.RIM * np.exp(-(((apart - 0.5) / Socket.WIDTH) ** 2)))
+
+
+def paint_portrait(
+    arts: list, names: list, labels: np.ndarray, face: Face, metal: Metal
+) -> np.ndarray:
     """The vanilla portrait as if cast in the metal. Each part keeps HAL's own
-    light, every costume of the pose weighs in, so dark denim shows as much of
-    it as the cap. A soft reflection of the room lies over it."""
+    light on one shared gray, so dark denim shines as much as the cap, with a
+    soft reflection of the room over it. His eyes are blank, like nintendo's."""
     solid = portrait.figure(arts[0])
-    gray = np.stack([np.zeros(3), np.ones(3)])
+    gray = np.full((1, 3), Art.TONE)
     parts = {number: gray for number in np.unique(labels[labels >= 0])}
-    lit = portrait.paint(arts, labels, parts)[..., :3] / 255
-    light = polish(portrait.luma(lit), solid)
-    share = ndimage.gaussian_filter(solid.astype(np.float64), Art.AROUND)
-    around = ndimage.gaussian_filter(light * solid, Art.AROUND) / np.maximum(
-        share, 1e-6
-    )
-    light = (around + (light - around) * Art.GAIN).clip(0, 1)
-    level = np.interp(light, np.linspace(0, 1, len(Art.CURVE)), Art.CURVE)
-    rgb = ndimage.median_filter(arts[0][..., :3] / 255, (3, 3, 1))
-    mirror = ndimage.gaussian_filter(reflection(metal), (Art.BLUR, Art.BLUR, 0))
+    lit = portrait.closed(portrait.paint(arts, labels, parts), face.hole, arts[0])
+    light = socketed(portrait.luma(lit[..., :3] / 255), face.balls)
+    if metal.smooth:
+        light = np.where(solid, ndimage.median_filter(light, Art.GRAIN), light)
+    light = polish(light, solid)
+    shape = portrait.closed(arts[0], face.hole)
+    # a color of their own gives the eyeballs a border to bulge from
+    shape[face.balls, :3] = 255
+    rgb = ndimage.median_filter(shape[..., :3] / 255, (3, 3, 1))
+    mirror = ndimage.gaussian_filter(room(), Art.BLUR)[..., None]
     coords = swell(rgb, solid)[solid][:, :2] * (0.5, -0.5) + 0.5
-    shine = portrait.luma(costumepack.sample(mirror, coords, (0, 0)))
-    level[solid] *= 1 - Art.SHINE + Art.SHINE * shine / shine.mean()
-    depth = ndimage.distance_transform_edt(np.pad(solid, 1, mode="edge"))[1:-1, 1:-1]
-    place, width, glow = Art.RIM
-    rim = glow * np.exp(-(((depth - place) / width) ** 2)) * (light > Art.RIM_LEAST)
-    level += (1 - level) * rim
-    border = ndimage.maximum_filter(labels, 3) != ndimage.minimum_filter(labels, 3)
-    level *= 1 - Art.SEAM * border
+    shine = costumepack.sample(mirror, coords, (0, 0))[..., 0]
+    level = light[solid] * (1 - Art.SHINE + Art.SHINE * shine / shine.mean())
+    level = np.interp(level, np.percentile(level, Art.SHARES), Art.LEVELS)
+    engraved_parts = [names.index(name) for name in metal.cut]
+    level[np.isin(labels[solid], engraved_parts)] *= 1 - Relief.DEPTH
     out = drained(arts[0])
-    color = portrait.ramp_colors(level[solid].clip(0, 1), metal.ramp)
-    out[solid, :3] = np.rint(color * 255)
+    out[solid, :3] = np.rint(portrait.ramp_colors(level, metal.ramp) * 255)
     return out
 
 

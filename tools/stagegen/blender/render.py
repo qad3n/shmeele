@@ -220,7 +220,7 @@ def build_mesh(name: str, mesh: dict, folder: str):
 
 def load(folder: str) -> list:
     """Every mesh as (gobj, joint, hidden, order, object)."""
-    with open(os.path.join(folder, "scene.json")) as file:
+    with open(os.path.join(folder, "scene.json"), encoding="utf-8") as file:
         scene = json.load(file)
     result = []
     for gobj in scene["gobjs"]:
@@ -328,7 +328,7 @@ def shoot(camera, meshes: list, shot: dict) -> None:
 
 
 def main() -> None:
-    with open(arguments()[0]) as file:
+    with open(arguments()[0], encoding="utf-8") as file:
         job = json.load(file)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     meshes = load(job["scene"])

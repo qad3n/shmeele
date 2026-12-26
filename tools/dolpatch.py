@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make and apply main.dol patches. Standard library only, so it ships as install.py."""
+"""Make and apply main.dol patches. Standard library only, so the installer ships it."""
 
 import argparse
 import hashlib

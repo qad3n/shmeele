@@ -14,7 +14,10 @@ class ToolError(Exception):
 
 def run(command: list, what: str) -> subprocess.CompletedProcess:
     result = subprocess.run(
-        [str(part) for part in command], capture_output=True, text=True
+        [str(part) for part in command],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     if result.returncode != 0:
         tail = (result.stdout + result.stderr).strip().splitlines()[-30:]

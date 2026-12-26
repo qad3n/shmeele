@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import modlog
 import uitest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -238,8 +239,9 @@ class Tail:
         self.offset += end
         found = []
         for line in text[:end].decode("utf-8", "replace").splitlines():
-            if "mod: " in line:
-                found.append(line.split("mod: ", 1)[1])
+            parsed = modlog.parse(line)
+            if parsed is not None:
+                found.append(parsed[1])
             elif "Invalid read" in line or "Invalid write" in line:
                 found.append(line.split(": ", 1)[-1])
         return found

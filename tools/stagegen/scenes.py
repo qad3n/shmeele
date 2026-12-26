@@ -92,7 +92,9 @@ def locate(name: str) -> None:
     folder = find(name)
     stage = code(folder)
     dumped = dump(stage)
-    joints = users(stage, json.loads((dumped / "dump.json").read_text()))
+    joints = users(
+        stage, json.loads((dumped / "dump.json").read_text(encoding="utf-8"))
+    )
     files = {pixels(image): image.name for image in (dumped / "textures").glob("*.png")}
     objects = {}
     for image in sorted(folder.rglob("*.png")):

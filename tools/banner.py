@@ -34,6 +34,7 @@ class Model:
     """Rows of ScInfCnt_scene_models."""
 
     TIME = 0
+    DEATH = 1
     SUCCESS = 2
     GAME = 5
 
@@ -44,7 +45,7 @@ class Banner:
     source: int  # vanilla banner whose fill and palette it borrows
 
 
-# order mirrors modBanner_Kind in src/mod/match/banner.h
+# order mirrors Kind in src/mod/match/banner.c
 BANNERS = [Banner("Nice!", Model.TIME)]
 
 
@@ -519,7 +520,7 @@ def render(banner: Banner, vanilla: Archive) -> tuple:
 
 
 def write_art(path: Path, banners: list) -> None:
-    """Archive layout mirrors modBanner_Art in src/mod/match/banner.c."""
+    """Archive layout mirrors Art in src/mod/match/banner.c."""
     descs = ROW_SIZE * len(banners)
     data = stagepack.align(descs + IMAGE_DESC_SIZE * len(banners), IMAGE_ALIGN)
     body = bytearray(data)

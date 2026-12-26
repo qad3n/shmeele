@@ -13,7 +13,6 @@ import json
 import re
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 import tomllib
@@ -23,13 +22,13 @@ import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import disc
+
 ROOT = Path(__file__).resolve().parent.parent
 STAGES_DIR = ROOT / "stages"
 FILES_DIR = ROOT / "game" / "files"
 AUDIO_DIR = FILES_DIR / "audio"
 SPLITS = ROOT / "config" / "GALE01" / "splits.txt"
-NODTOOL = ROOT / "tools" / "bin" / "nodtool"
-DISC_SUFFIXES = (".iso", ".gcm", ".ciso", ".rvz", ".wbfs", ".gcz", ".nfs")
 
 # names shared with src/mod/stages
 LIST_FILE = "MdList.dat"
@@ -402,7 +401,7 @@ def name_bytes(text: str) -> bytes:
 
 
 def write_list(path: Path, stages: list) -> None:
-    """Archive layout mirrors modStageList_Table in src/mod/stages/stagelist.c."""
+    """Archive layout mirrors Table in src/mod/stages/stagelist.c."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(stages))
     struct.pack_into(">iIi", body, 0, len(stages), TABLE_SIZE, 1)
     struct.pack_into(f"{NAME_SIZE}s", body, TABLE_HEAD, name_bytes(PAGE_NAME))
@@ -424,7 +423,7 @@ def write_list(path: Path, stages: list) -> None:
 
 
 def write_art(path: Path, stages: list) -> None:
-    """Archive layout mirrors modStageList_Art in src/mod/stages/stagelist.c."""
+    """Archive layout mirrors Art in src/mod/stages/stagelist.c."""
     descs = ART_SIZE * len(stages)
     images = align(descs + IMAGE_DESC_SIZE * 2 * len(stages), IMAGE_ALIGN)
     body = bytearray(images)
@@ -603,7 +602,7 @@ def load_art(folder: Path, file: str, size: tuple, placeholder) -> Image:
 
 
 def load_stage(folder: Path) -> Stage:
-    config = tomllib.loads((folder / "stage.toml").read_text())
+    config = tomllib.loads((folder / "stage.toml").read_text(encoding="utf-8"))
     name = config["name"]
     base = BASE_BY_CODE.get(config["base"])
     if base is None:
@@ -704,7 +703,9 @@ def check_init(stage: Stage, archive: Archive) -> None:
 
 
 def load_stages() -> list:
-    folders = sorted(path.parent for path in STAGES_DIR.glob("*/stage.toml"))
+    folders = [path.parent for path in STAGES_DIR.glob("*/stage.toml")]
+    # windows paths sort without letter case, which would move save bits
+    folders.sort(key=lambda folder: folder.name)
     if len(folders) > STAGE_MAX:
         raise PackError(f"{len(folders)} stages, the mod holds {STAGE_MAX}")
     stages = [load_stage(folder) for folder in folders]
@@ -761,7 +762,7 @@ def text_ranges() -> list:
     """Code ranges of the stage sources, to find the base a pack points at."""
     ranges = []
     source = None
-    for line in SPLITS.read_text().splitlines():
+    for line in SPLITS.read_text(encoding="utf-8").splitlines():
         header = re.match(r"melee/gr/(\w+)\.c:", line)
         if header:
             source = header.group(1)
@@ -825,8 +826,11 @@ def extract(archive: Path, target: Path) -> None:
 def unpack(source: Path, target: Path) -> None:
     if not source.exists():
         raise PackError(f"{source} does not exist")
-    if source.suffix.lower() in DISC_SUFFIXES:
-        subprocess.run([NODTOOL, "extract", source, target / "disc"], check=True)
+    if source.suffix.lower() in disc.SUFFIXES:
+        try:
+            disc.extract(source, target / "disc")
+        except disc.DiscError as error:
+            raise PackError(f"{source.name}: {error}") from error
     elif source.is_dir():
         shutil.copytree(source, target, dirs_exist_ok=True)
     elif zipfile.is_zipfile(source):
@@ -865,7 +869,7 @@ def json_base(config: dict) -> tuple:
 
 
 def json_pack(folder: Path, root: Path) -> Pack:
-    config = json.loads((folder / "stage.json").read_text())
+    config = json.loads((folder / "stage.json").read_text(encoding="utf-8"))
     return Pack(
         name=config["name"],
         base=json_base(config),
@@ -877,7 +881,7 @@ def json_pack(folder: Path, root: Path) -> Pack:
 
 
 def yml_pack(folder: Path, root: Path) -> Pack:
-    text = (folder / "stage.yml").read_text()
+    text = (folder / "stage.yml").read_text(encoding="utf-8")
     name = re.search(r"^stageName: (.+)$", text, re.M).group(1).strip()
     file = re.search(r"^fileName: /?(.+)$", text, re.M).group(1).strip()
     init = int(re.search(r"^onStageInit: (-?\d+)$", text, re.M).group(1))
@@ -1429,7 +1433,8 @@ def save_pack(pack: Pack) -> None:
         f"hazards = {str(pack.hazards).lower()}\n"
         f"# sort group on the stage select page, one of {', '.join(GROUPS)}\n"
         f"group = {toml_string(DEFAULT_GROUP)}\n"
-        f"{init_toml(pack.init)}"
+        f"{init_toml(pack.init)}",
+        encoding="utf-8",
     )
     print(
         f"imported {pack.name} into {folder.relative_to(ROOT)}:"

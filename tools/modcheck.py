@@ -23,22 +23,26 @@ GUARD = "MUST_MATCH"
 UPSTREAM = "upstream/master"
 DIRECTIVE = re.compile(r"#\s*(ifndef|ifdef|if|elif|else|endif)\b\s*(.*)")
 OPENERS = ("if", "ifdef", "ifndef")
-MOD_CALL = re.compile(r"\bmod[A-Z]\w*_\w+")
+MOD_CALL = re.compile(r"\bmod[A-Z]\w*")
 OBJECT = re.compile(r'Object\(\s*\w+,\s*"(mod/[^"]+)"')
-# calls that stop the game on a missing file or a full heap, or that draw from the gameplay rng
+# calls that stop the game on a missing file or a full heap, draw from the gameplay rng
+# or log without a level
 BANNED = {
-    "lbArchive_LoadArchive": "use modArchive_Open, it gives NULL where this asserts",
-    "lbArchive_LoadSymbols": "use modArchive_Open, it gives NULL where this asserts",
-    "HSD_MemAlloc": "asserts on a full heap, use static storage or modHeap_Alloc",
-    "OSAllocFromHeap": "can take the last memory the game needs, use modHeap_Alloc",
+    "lbArchive_LoadArchive": "use modArchiveOpen, it gives NULL where this asserts",
+    "lbArchive_LoadSymbols": "use modArchiveOpen, it gives NULL where this asserts",
+    "HSD_MemAlloc": "asserts on a full heap, use static storage or modHeapAlloc",
+    "OSAllocFromHeap": "can take the last memory the game needs, use modHeapAlloc",
     "HSD_Randi": "gameplay rng",
     "HSD_Randf": "gameplay rng",
     "HSD_Rand": "gameplay rng",
+    "OSReport": "a log line needs a level, use modLogDebug, Info, Warn or Error",
 }
 # reviewed uses of a banned call: file -> calls
 ALLOWED = {
     # the one allocator, it leaves the game its reserve
     "core/heap.c": {"OSAllocFromHeap"},
+    # the one logger
+    "core/log.c": {"OSReport"},
     # one menu draw over vanilla and mod stages, only with a mod stage in random
     "stages/stagepage.c": {"HSD_Randi"},
 }
@@ -46,7 +50,12 @@ ALLOWED = {
 
 def git(*args: str) -> str:
     return subprocess.run(
-        ["git", *args], cwd=ROOT, check=True, capture_output=True, text=True
+        ["git", *args],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     ).stdout
 
 
@@ -80,6 +89,7 @@ def upstream_base() -> str:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     if result.returncode != 0:
         sys.exit(f"modcheck: no {UPSTREAM}, add the doldecomp/melee remote as upstream")
@@ -100,7 +110,7 @@ def check_guards() -> list[str]:
         elif status == "D":
             errors.append(f"{name}: game file deleted")
         elif matching_view(git("show", f"{base}:{name}")) != matching_view(
-            (ROOT / name).read_text()
+            (ROOT / name).read_text(encoding="utf-8")
         ):
             errors.append(f"{name}: an edit sits outside #ifndef {GUARD}")
     added = git(
@@ -118,7 +128,7 @@ def check_hooks() -> list[str]:
     errors = []
     for folder in GAME_DIRS:
         for path in (ROOT / folder).rglob("*.[ch]"):
-            text = path.read_text(errors="replace")
+            text = path.read_text(errors="replace", encoding="utf-8")
             if "mod" not in text:
                 continue
             visible = matching_view(text)
@@ -132,7 +142,9 @@ def check_hooks() -> list[str]:
 
 def check_registered() -> list[str]:
     """Every mod source builds, and every registered mod object exists."""
-    registered = set(OBJECT.findall((ROOT / "configure.py").read_text()))
+    registered = set(
+        OBJECT.findall((ROOT / "configure.py").read_text(encoding="utf-8"))
+    )
     sources = {
         f"mod/{path.relative_to(MOD_DIR).as_posix()}" for path in MOD_DIR.rglob("*.c")
     }
@@ -152,7 +164,9 @@ def check_banned() -> list[str]:
     errors = []
     for path in sorted(MOD_DIR.rglob("*.[ch]")):
         name = path.relative_to(MOD_DIR).as_posix()
-        code = re.sub(r"/\*.*?\*/", "", path.read_text(), flags=re.S)
+        code = re.sub(
+            r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.S
+        )
         for call, reason in BANNED.items():
             if re.search(rf"\b{call}\s*\(", code) and call not in ALLOWED.get(
                 name, set()

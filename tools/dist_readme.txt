@@ -1,30 +1,38 @@
 meelemod
 
-Needs: Linux, Python 3, Dolphin (package or flatpak) and your own
-NTSC 1.02 Melee disc (GALE01, revision 2) in any Dolphin format:
-iso, gcm, ciso, rvz, gcz or wia. Offline Dolphin only, no Slippi, no Gecko codes.
+Works on Windows, macOS and Linux. You need:
+- Dolphin: https://dolphin-emu.org/download
+- Python 3.9 or newer: https://www.python.org/downloads
+- your own NTSC 1.02 Melee disc (GALE01, revision 2) as iso, gcm, ciso, gcz,
+  rvz or wia
+Offline Dolphin only, no Slippi, no Gecko codes.
 
 Install and play:
 1. Unzip this folder anywhere.
-2. In a terminal inside it, run:   sh setup.sh
-   It finds your Melee disc (Dolphin's game folders, ~/Games, ~/Downloads and
-   similar), checks it is NTSC 1.02, extracts it to ~/.local/share/meelemod,
-   applies the mod, adds "Melee Mod" to your app menu and starts Dolphin.
-   If it cannot find the disc, point it there:   sh setup.sh /path/to/melee.iso
-3. Next time, start "Melee Mod" from the app menu, or run:
-   sh ~/.local/share/meelemod/play.sh
+2. Windows: double click setup.bat
+   macOS and Linux: in a terminal inside the folder, run   sh setup.sh
+   It finds Dolphin and your disc, extracts the game once, adds the mod and
+   starts it.
+3. Next time, start "Melee Mod" from the Start menu (Windows), your
+   Applications folder in your home folder (macOS) or the app menu (Linux).
 
-Updating: unzip the new version and run sh setup.sh again. The game is not
-extracted again, only the mod is re-applied.
+If setup does not find your disc or Dolphin, it asks. Drag the file into the
+window and press Enter. Setup also looks inside this folder, so you can put the
+disc here. If it cannot unpack an rvz or wia, right click the game in Dolphin,
+pick Convert File, choose ISO, and use that file.
 
-Other options:
-   sh setup.sh --no-launch     install without starting Dolphin
-   sh setup.sh --uninstall     remove the installed copy and menu entry
+Updating: unzip the new version and run setup again.
+
+Phones and other devices: write a modded iso on a computer, then open it in
+Dolphin on the device. The iso is about 1.6 GB.
+   setup.bat --iso MeleeMod.iso        sh setup.sh --iso MeleeMod.iso
+
+Other options, the same for setup.bat and setup.sh:
+   setup.sh DISC              use this disc
+   setup.sh --dolphin PATH    use this Dolphin
+   setup.sh --no-launch       install without starting Dolphin
+   setup.sh --uninstall       remove the installed copy and menu entry
 
 Your disc is never changed. Settings use spare save bits, so memory card saves
 stay vanilla compatible. Savestates from other builds do not work, so reboot
 the game after updating.
-
-Manual patching without the script:
-   python3 install.py install YourMelee.iso MeleeMod.iso
-   python3 install.py install --dol main.dol main.mod.dol

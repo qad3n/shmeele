@@ -22,6 +22,9 @@ passes the recolor check byte for byte.
     [parts]
     shirt = "#e070b0"
     pants = "#5a1838"
+
+A Popo recipe may dress Nana too: a [partner] table names her base costume and
+holds [[partner.swap]] entries, and both archives go in one Ice Climbers pack.
 """
 
 import argparse
@@ -66,6 +69,7 @@ from costumepack import (
 
 SKINS_DIR = ROOT / "skins"
 PARTS_DIR = SKINS_DIR / "parts"
+EYES_FILE = PARTS_DIR / "eyes.toml"
 PREVIEW_DIR = SKINS_DIR / "preview"
 # a generated pack keeps its recipe name here so build only touches its own
 MARKER = ".skin"
@@ -85,6 +89,8 @@ ART_COLORS = {
     "stock": costumepack.STOCK_ART.colors,
 }
 FRAMES_PER_COSTUME = 30
+# pack folder name of a recipe with a [partner], only popo and nana share a slot
+PAIR_NAME = "Ice Climbers"
 CKIND_ZELDA = 0x12
 CKIND_SEAK = 0x13
 FT_KIND_SEAK = 0x07
@@ -195,10 +201,13 @@ class Recipe:
     painter: object = None
     # dark to light portrait colors by part name, a part not named stays vanilla
     parts: dict = None
+    # the other climber's own base and swaps, both archives go in one pack
+    partner: object = None
 
     @property
     def folder(self) -> str:
-        return self.pack or f"{self.character.name} - {self.name}"
+        owner = PAIR_NAME if self.partner else self.character.name
+        return self.pack or f"{owner} - {self.name}"
 
 
 def hex_color(text: str) -> np.ndarray:
@@ -215,17 +224,18 @@ def find_character(text: str) -> costumepack.Character:
     raise PackError(f"unknown character {text}")
 
 
-def load_recipe(path: Path) -> Recipe:
-    try:
-        data = tomllib.loads(path.read_text())
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise PackError(f"{path.name}: {error}") from error
+def load_wearer(path: Path, data: dict) -> tuple:
+    """The character and base costume a table names."""
     character = find_character(str(data.get("character", "")))
     base = str(data.get("base", character.colors[0]))
     if base not in character.colors:
         raise PackError(f"{path.name}: {character.name} has no {base} costume")
+    return character, character.colors.index(base)
+
+
+def load_swaps(path: Path, tables: list) -> list:
     swaps = []
-    for swap in data.get("swap", []):
+    for swap in tables:
         source = hex_color(swap["from"])
         gray = rgb_to_hsv(source[None])[0, 1] < GRAY
         default = DEFAULT_VALUE_RANGE if gray else DEFAULT_HUE_RANGE
@@ -251,6 +261,28 @@ def load_recipe(path: Path) -> Recipe:
                 boxes(path, swap),
             )
         )
+    return swaps
+
+
+def load_partner(path: Path, character: costumepack.Character, data: dict) -> Recipe:
+    """The second fighter behind the same select icon."""
+    other, base = load_wearer(path, data)
+    if other.ckind != character.ckind or other.kind == character.kind:
+        raise PackError(f"{path.name}: {other.name} is no partner of {character.name}")
+    name = str(data.get("name", path.stem))
+    return Recipe(path, other, base, name, load_swaps(path, data.get("swap", [])))
+
+
+def load_recipe(path: Path) -> Recipe:
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise PackError(f"{path.name}: {error}") from error
+    character, base = load_wearer(path, data)
+    swaps = load_swaps(path, data.get("swap", []))
+    partner = None
+    if "partner" in data:
+        partner = load_partner(path, character, data["partner"])
     tables = [name for name in FINISHES if name in data]
     painter = FINISHES[tables[0]] if tables else None
     finish = painter.load(data[tables[0]], hex_color) if painter else None
@@ -268,7 +300,7 @@ def load_recipe(path: Path) -> Recipe:
     return Recipe(
         path,
         character,
-        character.colors.index(base),
+        base,
         str(data.get("name", path.stem)),
         swaps,
         data.get("pack"),
@@ -276,6 +308,7 @@ def load_recipe(path: Path) -> Recipe:
         finish,
         painter,
         parts,
+        partner,
     )
 
 
@@ -643,13 +676,37 @@ def portrait_parts(code: str, base: int) -> tuple:
     return arts, list(strokes), portrait.segment(arts, strokes)
 
 
+def load_eyes(recipe: Recipe) -> dict:
+    """Where the art has eyes and brows. Nintendo's metal and cosmic fighters
+    are one material all over, their eyes are at most a shape in it."""
+    eyes = portrait.load_eyes(EYES_FILE, recipe.character.code)
+    if not eyes:
+        raise PackError(
+            f"{recipe.path.name}: {recipe.character.name} has no eyes in"
+            f" {EYES_FILE.relative_to(ROOT)}"
+        )
+    return eyes
+
+
 def finish_art(rgba: np.ndarray, recipe: Recipe, kind: str) -> np.ndarray:
-    if recipe.painter is cosmos:
-        return cosmos.paint_art(rgba, recipe.finish, kind)
+    eyes = load_eyes(recipe)
+    shape = rgba.shape[:2]
     if kind == "stock":
-        return metal.paint_stock(rgba, recipe.finish)
-    arts, _, labels = portrait_parts(recipe.character.code, recipe.base)
-    return metal.paint_portrait(arts, labels, recipe.finish)
+        blank = portrait.closed(rgba, inside(shape, eyes["stock"]))
+        if recipe.painter is cosmos:
+            return cosmos.paint_art(blank, recipe.finish, kind)
+        return metal.paint_stock(blank, recipe.finish)
+    balls = portrait.outlined(shape, eyes["eyes"])
+    # the soft edge around the drawing goes with it
+    hole = ndimage.binary_dilation(balls | portrait.outlined(shape, eyes["brows"]))
+    if recipe.painter is cosmos:
+        return cosmos.paint_art(portrait.closed(rgba, hole), recipe.finish, kind)
+    arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
+    unknown = [name for name in recipe.finish.cut if name not in names]
+    if unknown:
+        raise PackError(f"{recipe.path.name}: no part {unknown[0]}, use {names}")
+    face = metal.Face(hole, balls)
+    return metal.paint_portrait(arts, names, labels, face, recipe.finish)
 
 
 def draw_portrait(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
@@ -889,7 +946,7 @@ def generated() -> dict:
         return {}
     found = {}
     for marker in COSTUMES_DIR.glob(f"*/{MARKER}"):
-        found[marker.read_text().strip()] = marker.parent
+        found[marker.read_text(encoding="utf-8").strip()] = marker.parent
     return found
 
 
@@ -931,24 +988,31 @@ def write_pack(recipe: Recipe) -> Path:
         raise PackError(
             f"{target.relative_to(ROOT)} is an imported pack, rename the skin"
         )
-    base = costumepack.vanilla_file(recipe.character, recipe.base)
-    if not base.exists():
-        raise PackError(f"{base.relative_to(ROOT)} is missing, extract the disc first")
+    wearers = [recipe, recipe.partner] if recipe.partner else [recipe]
+    bases = [costumepack.vanilla_file(one.character, one.base) for one in wearers]
+    for base in bases:
+        if not base.exists():
+            raise PackError(
+                f"{base.relative_to(ROOT)} is missing, extract the disc first"
+            )
     target.mkdir(parents=True, exist_ok=True)
     for stale in target.glob("Pl*.dat"):
         stale.unlink()
-    name = costumepack.costume_name(recipe.character, recipe.base)
-    (target / name).write_bytes(recolor_costume(base, recipe))
+    for wearer, base in zip(wearers, bases):
+        name = costumepack.costume_name(wearer.character, wearer.base)
+        (target / name).write_bytes(recolor_costume(base, wearer))
     (target / TINT_NAME).unlink(missing_ok=True)
     if recipe.character.tinted:
-        (target / TINT_NAME).write_text(f"#{bytes(tint(recipe)).hex()}\n")
+        (target / TINT_NAME).write_text(
+            f"#{bytes(tint(recipe)).hex()}\n", encoding="utf-8"
+        )
     for overlay in costumepack.OVERLAYS:
         (target / overlay.name).unlink(missing_ok=True)
     if recipe.finish:
         tile = recipe.painter.tile(recipe.finish)
         Image.fromarray(tile, "RGBA").save(target / recipe.painter.LAYER)
     write_art(recipe, target)
-    (target / MARKER).write_text(recipe.path.name + "\n")
+    (target / MARKER).write_text(recipe.path.name + "\n", encoding="utf-8")
     return target
 
 

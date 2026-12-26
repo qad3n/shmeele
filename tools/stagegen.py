@@ -42,7 +42,9 @@ def write_stage_toml(stage: design.Design) -> None:
     """Keeps the pack's base in step with the design."""
     if stage.base not in stagepack.BASE_BY_CODE:
         raise build.BuildError(f"stagepack has no base stage {stage.base}")
-    (stage.folder / "stage.toml").write_text(stage_toml(stage.name, stage.base))
+    (stage.folder / "stage.toml").write_text(
+        stage_toml(stage.name, stage.base), encoding="utf-8"
+    )
 
 
 def new(args) -> None:
@@ -54,7 +56,7 @@ def new(args) -> None:
     (folder / "ref").mkdir(parents=True, exist_ok=True)
     (folder / "src").mkdir(exist_ok=True)
     (folder / "design.toml").write_text(
-        design.render(args.name, args.theme, args.source)
+        design.render(args.name, args.theme, args.source), encoding="utf-8"
     )
     write_stage_toml(design.load(args.slug))
     print(f"created {folder.relative_to(paths.ROOT)} from the {args.theme} theme")
@@ -67,7 +69,7 @@ def layout(args) -> None:
     stage = design.load(args.slug)
     stage.src.mkdir(parents=True, exist_ok=True)
     target = stage.src / "layout.svg"
-    target.write_text(svg.render(stage.layout, stage.name))
+    target.write_text(svg.render(stage.layout, stage.name), encoding="utf-8")
     print(f"wrote {target.relative_to(paths.ROOT)}")
     if not stage.copied:
         report = checks.check_layout(stage.layout)

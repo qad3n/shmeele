@@ -61,14 +61,14 @@ def scene(design: Design) -> dict:
             raise BuildError(
                 f"{kit.relative_to(paths.ROOT)} is missing, run: stagegen.py model {design.slug}"
             )
-        result["kit"] = json.loads(kit.read_text())
+        result["kit"] = json.loads(kit.read_text(encoding="utf-8"))
     return result
 
 
 def write_scene(design: Design) -> Path:
     design.src.mkdir(parents=True, exist_ok=True)
     path = design.src / "scene.json"
-    path.write_text(json.dumps(scene(design)))
+    path.write_text(json.dumps(scene(design)), encoding="utf-8")
     return path
 
 
@@ -109,7 +109,9 @@ def check_model(design: Design, dump: dict, report: checks.Report) -> None:
     """The stage gobj holds every node of the kit and draws triangles."""
     index = int(require(design.section("kit"), "stage_gobj", "design.toml [kit]"))
     gobj = dump["map_head"]["gobjs"][index]
-    wanted = json.loads((design.src / "kit.json").read_text())["gobjs"][0]["nodes"]
+    wanted = json.loads((design.src / "kit.json").read_text(encoding="utf-8"))["gobjs"][
+        0
+    ]["nodes"]
     roots = [joint for joint in gobj["joints"] if joint["parent"] == 0]
     report.check(
         len(roots) == len(wanted),
@@ -147,7 +149,7 @@ def check_archive(design: Design, archive: Path, expected: dict) -> checks.Repor
 
     dump_path = design.src / "built.json"
     toolchain.hsdgen("dump", archive, dump_path)
-    dump = json.loads(dump_path.read_text())
+    dump = json.loads(dump_path.read_text(encoding="utf-8"))
     if "collision" in expected:
         check_collision(dump["coll_data"], expected["collision"], report)
     check_textures(dump["map_head"]["gobjs"], report)
@@ -170,7 +172,9 @@ def build(design: Design) -> Path:
         stale.unlink()
     archive = design.folder / paths.archive_name(design.base)
     toolchain.hsdgen("build", paths.archive(design.base), path, archive)
-    report.extend(check_archive(design, archive, json.loads(path.read_text())))
+    report.extend(
+        check_archive(design, archive, json.loads(path.read_text(encoding="utf-8")))
+    )
     print(report.text())
     if report.errors:
         raise BuildError(f"{archive.relative_to(paths.ROOT)} failed its checks")

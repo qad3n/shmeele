@@ -164,7 +164,7 @@ def load(slug: str) -> Design:
         raise DesignError(
             f"{path.relative_to(paths.ROOT)} is missing, run: stagegen.py new {slug}"
         )
-    data = tomllib.loads(path.read_text())
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
     if "layout" in data:
         # a typed layout, kept for stages made before layouts were copied from the archive
         layout = parse_layout(data["layout"], data.get("symmetric", True))
@@ -212,4 +212,4 @@ def render(name: str, theme: str, source: str = "generated") -> str:
         f"source = {toml_value(source)}",
         "",
     ]
-    return "\n".join(header) + path.read_text()
+    return "\n".join(header) + path.read_text(encoding="utf-8")

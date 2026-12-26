@@ -10,7 +10,8 @@ import sys
 import time
 from pathlib import Path
 
-from mod import GAME_DOL, LOG_OVERRIDES, ROOT, config_args
+from dolphin import config_args
+from mod import GAME_DOL, LOG_OVERRIDES, ROOT
 
 USER_DIR = ROOT / ".dolphin-test"
 PIPES_DIR = USER_DIR / "Pipes"

@@ -75,7 +75,7 @@ def scene(code: str) -> dict:
     if not path.exists() or path.stat().st_mtime < newest:
         folder.mkdir(parents=True, exist_ok=True)
         toolchain.hsdgen("export", archive, folder)
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def stage_scale(code: str) -> float:

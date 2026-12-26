@@ -180,6 +180,10 @@ fabric.properties
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
 
+# Mod: windows launchers, batch files are ignored above
+!/run.bat
+!/tools/dist_setup.bat
+
 # Mod: the user's disc, extracted game and installed copies
 /game/
 /game_ciso/

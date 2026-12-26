@@ -17,8 +17,9 @@ import shutil
 import struct
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 from PIL import Image
@@ -30,28 +31,28 @@ import stagepack
 ROOT = Path(__file__).resolve().parent.parent
 COSTUMES_DIR = ROOT / "costumes"
 FILES_DIR = stagepack.FILES_DIR
+AUDIO_DIR = stagepack.AUDIO_DIR
 
 LIST_FILE = "MdCoList.dat"
 LIST_SYMBOL = "modCostumeList"
 CSP_FILE = "MnSlCoMd.dat"
 STOCK_FILE = "IfCoMd.dat"
-STOCK_SYMBOL = "modCostumeStock"
-COSTUME_FILE = "Pl{code}Md{index:02d}.dat"
-COSTUME_GLOB = "Pl[A-Z][a-z]Md[0-9][0-9].dat"
+COSTUME_FILE = "Pl{code}Md{index:04d}.dat"
+COSTUME_GLOB = "Pl[A-Z][a-z]Md[0-9]*.dat"
 COSTUME_NAME = re.compile(r"^Pl([A-Z][a-z])([A-Z][a-z])(?:Mod)?\.dat$")
 CSP_NAME = "csp.png"
 STOCK_NAME = "stc.png"
 TINT_NAME = "tint.txt"
 OUTLINE_NAME = "outline.txt"
 VOICE_NAME = "voice.txt"
-# sound bank a voice.txt names for a fighter, rows in modCostumeVoice_Pairs
-VOICES = {("Dr", "Luigi"): 17}
+# sound bank a voice.txt names for a fighter, rows in kPairs
+VOICES = {("Dr", "Luigi"): 17, ("Fx", "Wolf"): 55}
+# the sound bank a voice with clips of its own is cut from
+VOICE_BANK = "voice.ssm"
 # stars that hang in the world and slide over the costume, see add_layer
 DRIFT_NAME = "drift.png"
 # a metal reflection that turns with the costume, see add_layer
 SHINE_NAME = "shine.png"
-# mirrors MOD_COSTUME_MAX in src/mod/costumes/costumelist.h
-COSTUME_MAX = 96
 # the result screen keeps a costume id in 6 bits
 SLOT_LIMIT = 64
 FILE_SIZE = 16
@@ -170,13 +171,9 @@ MARK = (
 MARK_COLORS = {"#": (255, 255, 255, 255), "o": (24, 24, 24, 255)}
 # top right corner of the door, the team button covers it in team battle
 MARK_PLACE = (123, 3)
-TLUT_DESC_SIZE = 0x10
 TINT_SIZE = 4
 ROW_SIZE = 4 + FILE_SIZE + TINT_SIZE * 2 + 4
 TABLE_SIZE = 8
-ART_ROW_SIZE = 8
-PALETTE_ENTRY_SIZE = 2
-CSP_RECORD = CSP_ART.size[0] * CSP_ART.size[1] + CSP_ART.colors * PALETTE_ENTRY_SIZE
 
 
 # game and watch's body colors by costume and his one outline color,
@@ -208,7 +205,6 @@ class Offset:
     VTX_TYPE = 0x04
     VTX_ARRAY = 0x14
     DOBJ_MOBJ = 0x08
-    MOBJ_MODE = 0x04
     MOBJ_TOBJ = 0x08
     TOBJ_NEXT = 0x04
     TOBJ_SRC = 0x0C
@@ -311,7 +307,7 @@ class Dress:
     DYNAMICS = 0x0C
     ACCESSORY_PARTS = 0x10
     HITS_COUNT = 0x18
-    # mirrors MOD_ACCESSORY_MAX and MOD_ACCESSORY_DYNAMICS
+    # mirrors kAccessories and kDynamics
     ACCESSORY_MAX = 2
     DYNAMICS_MAX = 4
     # ftParts_8007487C asserts past 11 models, fighter and accessory dobj lists
@@ -327,7 +323,7 @@ class Dress:
 class Extra:
     # matches no texture animation and no texture of a costume
     ID = 7
-    # mirrors MOD_LAYER_FLAG in costumedrift.c, the game numbers a costume's
+    # mirrors kLayerFlag in costumedrift.c, the game numbers a costume's
     # textures to find the animated ones and must not count this one
     MARK = 1 << 30
     DESC = ">4I9f2I2B2xIfI4I"
@@ -351,8 +347,6 @@ class Overlay:
     matrix: int
     # rows of the fighter's parts table that wear it, high poly 0 and low poly 1
     models: tuple
-    # render mode bits its meshes gain
-    mode: int
     says: str
 
 
@@ -370,12 +364,11 @@ OVERLAYS = (
         Extra.GX_REPEAT,
         0,
         (0,),
-        0,
         "wears drifting stars",
     ),
     # looked up by the normal of each vertex as the camera sees it and multiplied
-    # with the lit color, like the game's own metal material, which has a
-    # specular light too
+    # with the lit color, like the game's own metal material but with no specular
+    # light, which would wash out the dark swirls
     Overlay(
         SHINE_NAME,
         TEX_REFLECTION | 1 << 7 | 4 << 16,
@@ -383,7 +376,6 @@ OVERLAYS = (
         0,
         30,
         (0, 1),
-        1 << 3,
         "wears a reflection",
     ),
 )
@@ -402,9 +394,27 @@ MATANIM_JOINT = ">3I"
 MATANIM_JOINT_LIST = 0x08
 MATANIM_SIZE = 0x10
 MATANIM_LINKS = (0x04, 0x08, 0x0C)
+MATANIM_TEXANIM = 0x08
+TEXANIM_IMAGES = 0x0C
+TEXANIM_COUNT = 0x14
 # farthest a rigged vertex may land from where the pack drew it, bind matrices
 # in shipped costumes are off their own bones by up to 0.04
 RIG_DRIFT = 0.05
+# diffuse color in a material, and the one nearly every vanilla fighter mesh has
+DIFFUSE = 0x04
+SPECULAR = 0x08
+FIGHTER_DIFFUSE = 0xB3B3B3FF
+
+
+@dataclass(frozen=True)
+class Tone:
+    """New colors for one mesh's texture, every texel in reach takes the color
+    its own brightness has on the ramp, so the drawing stays."""
+
+    mesh: int
+    ramp: tuple  # brightness and color rows, dark to light
+    box: tuple = ()  # left, top, right, bottom in texels, empty takes all
+    vivid: tuple = (0.0, 1.0)  # saturation the texels must have
 
 
 @dataclass(frozen=True)
@@ -417,8 +427,83 @@ class Rig:
     high: tuple
     low: tuple
     kept: tuple  # stays visible over the metal model
+    # pack bone whose shift onto the base's bone each pack bone's vertices take,
+    # for a pack built to other proportions, empty leaves the model as drawn
+    fit: tuple = ()
+    # whether the base's metal model draws, off when the kept meshes are the
+    # whole body, which the game shades as metal by itself
+    metal: bool = True
+    # meshes that look washed out under a full white diffuse color, they take
+    # the one vanilla fighters have
+    dim: tuple = ()
+    # parts whose colors the pack got wrong, in pack mesh numbers
+    tones: tuple = ()
+    # highlight color and the pack meshes that take it
+    shines: tuple = ()
 
 
+# wolf as star fox assault draws him, read off its official render
+WOLF_FUR = (
+    (0, "#000000"),
+    (26, "#22232e"),
+    (55, "#4c4e61"),
+    (100, "#77798c"),
+    (160, "#a9a8b6"),
+    (205, "#d2d0da"),
+    (255, "#f0eef6"),
+)
+WOLF_VEST = ((0, "#0d1016"), (20, "#24304a"), (41, "#425676"), (60, "#6f8cb8"))
+WOLF_SUIT = ((0, "#0b0b0d"), (12, "#1c1d22"), (24, "#2c2e36"), (45, "#484a55"))
+WOLF_BOOTS = (
+    (0, "#08080a"),
+    (45, "#19191d"),
+    (90, "#2d2d33"),
+    (140, "#53545e"),
+    (220, "#85868f"),
+)
+WOLF_PANTS = ((0, "#0e0e10"), (15, "#1a1b1e"), (33, "#2d2f34"), (60, "#50525b"))
+WOLF_TONES = (
+    # the mouth is the only vivid part of the head
+    Tone(3, WOLF_FUR, vivid=(0.0, 0.2)),
+    Tone(9, WOLF_FUR),
+    # iris, then the white of the eye and the fur around it
+    Tone(
+        7,
+        ((0, "#08080a"), (12, "#4b3a52"), (28, "#7d6184"), (60, "#a487aa")),
+        vivid=(0.62, 1.0),
+    ),
+    Tone(7, WOLF_FUR, vivid=(0.0, 0.62)),
+    # the vest, its lining and its zipper, then the sleeves
+    Tone(54, WOLF_VEST, box=(0, 0, 256, 128)),
+    Tone(54, WOLF_VEST, box=(128, 128, 256, 256)),
+    Tone(
+        54,
+        ((0, "#0a0a0c"), (90, "#4a5268"), (160, "#8a90a4"), (255, "#e2e4ec")),
+        box=(0, 128, 64, 256),
+    ),
+    Tone(54, WOLF_SUIT, box=(64, 128, 128, 256)),
+    Tone(4, ((0, "#0c0d11"), (16, "#212a37"), (30, "#2f3d51")), box=(0, 0, 128, 128)),
+    Tone(6, ((0, "#241c40"), (128, "#7b66cf"), (200, "#ae8dfe"), (255, "#e6dcff"))),
+    Tone(10, ((0, "#08080a"), (13, "#21201f"), (45, "#4c4858"), (90, "#8d85a8"))),
+    Tone(11, WOLF_PANTS),
+    Tone(12, WOLF_PANTS),
+    *(Tone(mesh, WOLF_BOOTS) for mesh in (13, 15, 17, 19)),
+    *(
+        Tone(mesh, ((0, "#08080a"), (50, "#2a2b31"), (75, "#4a4c58"), (190, "#c5c3d0")))
+        for mesh in (23, 25)
+    ),
+    Tone(27, WOLF_SUIT),
+    Tone(
+        52,
+        ((0, "#1a1916"), (60, "#5c5846"), (105, "#a39d7c"), (140, "#cfc89c")),
+        box=(106, 106, 128, 128),
+    ),
+)
+# the pack's highlights are tan on the boots and gold on the shoulder pads
+WOLF_SHINES = (
+    ("#40414a", (*range(13, 21), 31, 32, 33, 50, 51)),
+    ("#a09a78", (52,)),
+)
 # dr. mario's moves never turn bones 21, 24 and 45, luigi's cuffs and head top,
 # so those ride the hands and the head like dr. mario's own
 RIGS = {
@@ -441,7 +526,24 @@ RIGS = {
         high=(*range(31), *range(47, 53)),
         low=tuple(range(31, 47)),
         kept=tuple(range(49, 53)),
-    )
+    ),
+    # wolf is fox with longer limbs and a collar bone, 71, that rides the chest.
+    # his eye bones sit higher in the head than fox's, so they shift with it
+    ("Fx", "PlyWolf5K_Share_joint"): Rig(
+        bones=(*range(71), 22, 71, 72),
+        order=(*range(7), *range(8, 15), 7, *range(15, 23), 35)
+        + (*range(23, 35), *range(36, 55)),
+        high=(*range(29), *range(51, 55)),
+        low=tuple(range(29, 51)),
+        # fox's metal head is open where his headset sits
+        kept=(*range(29), *range(51, 55)),
+        metal=False,
+        # the jacket and its sleeves
+        dim=(4, 21, 22, 29, 38, 39, 42, 43, 53, 54),
+        fit=(*range(47), 41, 41, 41, *range(50, 71), 22, 0, 0),
+        tones=WOLF_TONES,
+        shines=WOLF_SHINES,
+    ),
 }
 
 
@@ -459,6 +561,10 @@ class Costume:
     outline: bytes = bytes(TINT_SIZE)
     voice: int = 0
     slot: int = 0
+
+    @property
+    def bank(self) -> Path:
+        return self.folder / VOICE_BANK
 
 
 class Archive:
@@ -1834,6 +1940,20 @@ class Baker:
         return rgba.astype(np.uint8)
 
 
+def shade(original: np.ndarray, painted: np.ndarray, tone: Tone) -> None:
+    left, top, right, bottom = tone.box or (0, 0, *original.shape[1::-1])
+    source = original[top:bottom, left:right, :3].astype(np.float64)
+    high, low = source.max(-1), source.min(-1)
+    saturation = (high - low) / np.maximum(high, 1)
+    reach = (saturation >= tone.vivid[0]) & (saturation <= tone.vivid[1])
+    levels = [level for level, _ in tone.ramp]
+    colors = np.array([list(bytes.fromhex(color[1:])) for _, color in tone.ramp])
+    light = source.mean(-1)
+    ramp = np.stack([np.interp(light, levels, row) for row in colors.T], -1)
+    target = painted[top:bottom, left:right, :3]
+    target[reach] = np.rint(ramp[reach]).astype(np.uint8)
+
+
 class Rigger:
     """Puts a pack's own model on the base costume's exact skeleton."""
 
@@ -1848,7 +1968,20 @@ class Rigger:
         if len(self.sources) != len(rig.bones) or len(self.meshes) != len(rig.order):
             raise PackError(f"{pack.name}: model does not fit its rig")
         self.index = {offset: i for i, offset in enumerate(self.sources)}
+        self.shifts = self.shift()
         self.lists = set()
+
+    def shift(self) -> list:
+        """What moves each pack bone's vertices from the pack's bind pose to the
+        base's."""
+        if not self.rig.fit:
+            return [np.eye(4)] * len(self.sources)
+        worlds = self.costume.worlds()
+        found = []
+        for source in self.rig.fit:
+            bone = self.vanilla.worlds()[self.bones[self.rig.bones[source]]]
+            found.append(bone @ np.linalg.inv(worlds[self.sources[source]]))
+        return found
 
     def build(self, data: Archive) -> bytes:
         joints = [
@@ -1860,6 +1993,14 @@ class Rigger:
             while pobj:
                 self.skin(mesh, pobj, joints)
                 pobj = self.costume.pointer(pobj + Offset.POBJ_NEXT)
+        for number in self.rig.dim:
+            color = material(self.costume, self.meshes[number].dobj) + DIFFUSE
+            self.put(color, FIGHTER_DIFFUSE)
+        for shine, numbers in self.rig.shines:
+            for number in numbers:
+                color = material(self.costume, self.meshes[number].dobj) + SPECULAR
+                self.put(color, int(shine[1:] + "ff", 16))
+        self.paint()
         self.attach(joints)
         roots = {
             self.vanilla.joint(): joints[0],
@@ -1871,6 +2012,37 @@ class Rigger:
             self.save(target, roots)
             self.check(Archive(target), data)
             return target.read_bytes()
+
+    def paint(self) -> None:
+        """Puts the rig's tones on the pack's textures and their anim frames."""
+        found = {}
+        for tone in self.rig.tones:
+            for layer in self.drawn(tone.mesh):
+                found.setdefault(layer.image, (layer, []))[1].append(tone)
+        for layer, tones in found.values():
+            original = picture(self.costume, layer)
+            painted = original.copy()
+            for tone in tones:
+                shade(original, painted, tone)
+            data, _ = encode_texture(painted, self.costume, layer)
+            self.out.body[layer.image : layer.image + len(data)] = data
+
+    def drawn(self, number: int) -> list:
+        """The texture of a mesh and every frame that can take its place."""
+        layer = self.meshes[number].layers[0]
+        frames = [layer]
+        anim = self.costume.roots[matanim_root(self.costume)]
+        entry = self.costume.pointer(anim + MATANIM_JOINT_LIST)
+        for _ in range(number):
+            entry = self.costume.pointer(entry) if entry else 0
+        texanim = self.costume.pointer(entry + MATANIM_TEXANIM) if entry else 0
+        if not texanim:
+            return frames
+        table = self.costume.pointer(texanim + TEXANIM_IMAGES)
+        for i in range(self.costume.half(texanim + TEXANIM_COUNT)):
+            image = self.costume.pointer(self.costume.pointer(table + i * 4))
+            frames.append(replace(layer, image=image))
+        return frames
 
     def link(self, joints: list) -> None:
         index = {offset: i for i, offset in enumerate(self.bones)}
@@ -1912,22 +2084,30 @@ class Rigger:
         while self.costume.pointer(table):
             weight = self.costume.pointer(table)
             share = struct.unpack_from(">f", self.costume.body, weight + 4)[0]
-            space = None
+            joint = self.costume.pointer(weight)
+            space = np.zeros((4, 4))
+            total = 0.0
+            while self.costume.pointer(weight):
+                source = self.index[self.costume.pointer(weight)]
+                part = struct.unpack_from(">f", self.costume.body, weight + 4)[0]
+                space += part * self.shifts[source]
+                total += part
+                self.out.point(weight, joints[self.rig.bones[source]])
+                weight += WEIGHT_SIZE
+            space /= total
             if share >= WHOLE_WEIGHT:
                 # these vertices sit in the bone's own space, the bind matrices
                 # keep them in line with the blended ones
-                joint = self.costume.pointer(weight)
-                bone = self.bones[self.rig.bones[self.index[joint]]]
-                space = inverse_bind(self.vanilla, bone) @ np.linalg.inv(
-                    inverse_bind(self.costume, joint)
+                source = self.index[joint]
+                bone = self.bones[self.rig.bones[source]]
+                space = (
+                    inverse_bind(self.vanilla, bone)
+                    @ self.shifts[source]
+                    @ np.linalg.inv(inverse_bind(self.costume, joint))
                 )
-                if abs(space - np.eye(4)).max() < SRT_DRIFT:
-                    space = None
+            if abs(space - np.eye(4)).max() < SRT_DRIFT:
+                space = None
             spaces.append(space)
-            while self.costume.pointer(weight):
-                source = self.index[self.costume.pointer(weight)]
-                self.out.point(weight, joints[self.rig.bones[source]])
-                weight += WEIGHT_SIZE
             table += 4
         if any(space is not None for space in spaces):
             self.move(pobj, spaces)
@@ -2039,19 +2219,24 @@ class Rigger:
         """A mexCostume root with only a parts table, high poly, low poly,
         the base's metal model and what stays over it."""
         place = {number: i for i, number in enumerate(self.rig.order)}
+        # a fighter wears group 0, meshes in a later one stay hidden
+        metal = [metal_meshes(data)]
         lookups = [
-            bytes(place[number] for number in self.rig.high),
-            bytes(place[number] for number in self.rig.low),
-            metal_meshes(data),
-            bytes(place[number] for number in self.rig.kept),
+            [bytes(place[number] for number in self.rig.high)],
+            [bytes(place[number] for number in self.rig.low)],
+            metal if self.rig.metal else [b"", *metal],
+            [bytes(place[number] for number in self.rig.kept)],
         ]
         row = self.out.append(bytes(4 * Dress.LOOKUPS))
-        for i, shown in enumerate(lookups):
-            indices = self.out.append(shown)
-            group = self.out.append(struct.pack(">II", len(shown), 0))
-            self.out.point(group + 4, indices)
-            lookup = self.out.append(struct.pack(">II", 1, 0))
-            self.out.point(lookup + 4, group)
+        for i, groups in enumerate(lookups):
+            indices = [self.out.append(shown) for shown in groups]
+            table = self.out.append(
+                b"".join(struct.pack(">II", len(shown), 0) for shown in groups)
+            )
+            for group, target in enumerate(indices):
+                self.out.point(table + group * Dress.LOOKUP_SIZE + 4, target)
+            lookup = self.out.append(struct.pack(">II", len(groups), 0))
+            self.out.point(lookup + 4, table)
             self.out.point(row + i * 4, lookup)
         parts = self.out.append(struct.pack(">II", 1, 0))
         self.out.point(parts + 4, row)
@@ -2071,8 +2256,12 @@ class Rigger:
         self.out.save(target)
 
     def check(self, rigged: Archive, data: Archive) -> None:
-        """In bind pose every vertex must stay where the pack drew it, and the
-        texture numbers the fighter animates must be the pack's animated ones."""
+        """In bind pose every vertex must stay where the pack drew it, or where
+        its bones' shifts put it, and the texture numbers the fighter animates
+        must be the pack's animated ones."""
+        worlds = self.costume.worlds()
+        for source, joint in enumerate(self.sources):
+            worlds[joint] = self.shifts[source] @ worlds[joint]
         found = meshes(rigged)
         drift = 0.0
         for mesh, number in zip(found, self.rig.order, strict=True):
@@ -2174,7 +2363,7 @@ def read_color(path: Path, vanilla: bytes) -> bytes:
     """A pack's #rrggbb file, alpha stays vanilla."""
     if not path.exists():
         return vanilla
-    text = path.read_text().strip().lstrip("#")
+    text = path.read_text(encoding="utf-8").strip().lstrip("#")
     try:
         color = bytes.fromhex(text)
     except ValueError as error:
@@ -2393,8 +2582,6 @@ def add_layer(costume: Costume, target: Path, overlay: Overlay) -> None:
                 len(display) // DISPLAY_BLOCK,
             )
         mobj = archive.pointer(mesh.dobj + Offset.DOBJ_MOBJ)
-        mode = archive.word(mobj + Offset.MOBJ_MODE) | overlay.mode
-        struct.pack_into(">I", edit.body, mobj + Offset.MOBJ_MODE, mode)
         tobj = archive.pointer(mobj + Offset.MOBJ_TOBJ)
         while archive.pointer(tobj + Offset.TOBJ_NEXT):
             tobj = archive.pointer(tobj + Offset.TOBJ_NEXT)
@@ -2460,12 +2647,89 @@ def check_gameplay(target: Path, base: Path) -> None:
             raise PackError(f"{target.name}: bone {bone} differs from {base.name}")
 
 
+@dataclass(frozen=True)
+class VoiceFile:
+    """Clips of a voice the game has no bank for, cut from a pack's voice.ssm."""
+
+    name: str
+    # places in the pack's bank, their order is the one of the ranges in
+    # src/mod/costumes/costumevoice.c
+    clips: tuple
+
+    # mirrors kClipFirst in src/mod/costumes/costumevoice.c
+    FIRST: ClassVar[int] = 0x1000
+    HEADER: ClassVar[struct.Struct] = struct.Struct(">4I")
+    SOUND: ClassVar[struct.Struct] = struct.Struct(">2I")
+    # loop flag, format, loop start, end and start in nibbles, decoder state
+    CHANNEL: ClassVar[struct.Struct] = struct.Struct(">2H3I48s")
+    FRAME: ClassVar[int] = 8
+    ALIGN: ClassVar[int] = 32
+
+    def build(self, source: Path) -> bytes:
+        if not source.is_file():
+            raise PackError(f"{source}: the voice needs this sound bank")
+        bank = source.read_bytes()
+        try:
+            return self.cut(bank)
+        except (struct.error, IndexError) as error:
+            raise PackError(f"{source}: not a usable sound bank, {error}") from error
+
+    def cut(self, bank: bytes) -> bytes:
+        size, _, count, _ = self.HEADER.unpack_from(bank)
+        sounds = []
+        offset = self.HEADER.size
+        for _ in range(count):
+            channels, rate = self.SOUND.unpack_from(bank, offset)
+            sounds.append((channels, rate, offset + self.SOUND.size))
+            offset += self.SOUND.size + channels * self.CHANNEL.size
+        samples = bank[self.HEADER.size + size :]
+        table, data = bytearray(), bytearray()
+        for clip in self.clips:
+            channels, rate, offset = sounds[clip]
+            table += self.SOUND.pack(channels, rate)
+            for channel in range(channels):
+                loop, form, *marks, state = self.CHANNEL.unpack_from(
+                    bank, offset + channel * self.CHANNEL.size
+                )
+                first = marks[2] // 2 // self.FRAME * self.FRAME
+                sound = samples[first : marks[1] // 2 + 1]
+                if len(sound) != marks[1] // 2 + 1 - first:
+                    raise IndexError(f"sound {clip} runs past the end")
+                moved = [mark + (len(data) - first) * 2 for mark in marks]
+                table += self.CHANNEL.pack(loop, form, *moved, state)
+                data += pad(sound, self.ALIGN)
+        header = self.HEADER.pack(len(table), len(data), len(self.clips), self.FIRST)
+        return pad(header + bytes(table), self.ALIGN) + bytes(data)
+
+
+VOICE_FILES = {
+    55: VoiceFile(
+        "mdwolf.ssm",
+        (0, *range(5, 7), *range(8, 17), 18, *range(20, 25), 33, 34),
+    )
+}
+
+
+def pad(data: bytes, align: int) -> bytes:
+    return data + bytes(-len(data) % align)
+
+
+def write_voices(costumes: list) -> None:
+    for voice, file in VOICE_FILES.items():
+        target = AUDIO_DIR / file.name
+        banks = [costume.bank for costume in costumes if costume.voice == voice]
+        if banks:
+            target.write_bytes(file.build(banks[0]))
+        else:
+            target.unlink(missing_ok=True)
+
+
 def read_voice(costume: Costume) -> int:
     """Sound bank of the fighter a pack's voice.txt names, 0 keeps its own."""
     path = costume.folder / VOICE_NAME
     if not path.exists():
         return 0
-    name = path.read_text().strip()
+    name = path.read_text(encoding="utf-8").strip()
     voice = VOICES.get((costume.character.code, name))
     if voice is None:
         raise PackError(f"{path}: no {name} voice for {costume.character.name}")
@@ -2555,11 +2819,11 @@ def order_rows(costumes: list) -> list:
 def load_costumes() -> list:
     if not COSTUMES_DIR.is_dir():
         return []
-    folders = sorted(path for path in COSTUMES_DIR.iterdir() if path.is_dir())
+    folders = [path for path in COSTUMES_DIR.iterdir() if path.is_dir()]
+    # windows paths sort without letter case
+    folders.sort(key=lambda folder: folder.name)
     packs = [load_pack(folder) for folder in folders]
     costumes = [costume for pack in packs for costume in pack]
-    if len(costumes) > COSTUME_MAX:
-        raise PackError(f"{len(costumes)} costumes, the mod holds {COSTUME_MAX}")
     assign_slots(packs)
     return order_rows(costumes)
 
@@ -2597,7 +2861,7 @@ def encode(path: Path, art: Art, mark: bool = False) -> tuple:
 
 
 def write_list(path: Path, costumes: list) -> None:
-    """Archive layout mirrors modCostumeList_Table in src/mod/costumes/costumelist.c."""
+    """Archive layout mirrors Table in src/mod/costumes/costumelist.c."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(costumes))
     struct.pack_into(">iI", body, 0, len(costumes), TABLE_SIZE)
     for index, costume in enumerate(costumes):
@@ -2618,49 +2882,13 @@ def write_list(path: Path, costumes: list) -> None:
     stagepack.write_archive(path, body, [4], LIST_SYMBOL)
 
 
-def write_art(path: Path, costumes: list, art: Art, symbol: str) -> None:
-    """Archive layout mirrors modCostumeArt_Row in src/mod/costumes/costumeart.c."""
-    descs = ART_ROW_SIZE * len(costumes)
-    tluts = descs + stagepack.IMAGE_DESC_SIZE * len(costumes)
-    data = stagepack.align(
-        tluts + TLUT_DESC_SIZE * len(costumes), stagepack.IMAGE_ALIGN
-    )
-    body = bytearray(data)
-    relocs = []
-    width, height = art.size
-    for index, costume in enumerate(costumes):
-        pixels, table = encode(costume.folder / art.name, art)
-        row = ART_ROW_SIZE * index
-        desc = descs + stagepack.IMAGE_DESC_SIZE * index
-        tlut = tluts + TLUT_DESC_SIZE * index
-        struct.pack_into(">II", body, row, desc, tlut)
-        struct.pack_into(
-            ">IHHI", body, desc, len(body), width, height, art.texture_format
-        )
-        body += pixels
-        body += bytes(stagepack.align(len(body), stagepack.IMAGE_ALIGN) - len(body))
-        struct.pack_into(
-            ">IIIH", body, tlut, len(body), TlutFormat.RGB5A3, 0, art.colors
-        )
-        body += table
-        body += bytes(stagepack.align(len(body), stagepack.IMAGE_ALIGN) - len(body))
-        relocs += [row, row + 4, desc, tlut]
-    stagepack.write_archive(path, body, relocs, symbol)
-
-
-def write_portraits(path: Path, costumes: list) -> None:
-    """Fixed size records the game reads one at a time, layout mirrors
-    CSP_RECORD in src/mod/costumes/costumeart.c."""
+def write_art(path: Path, costumes: list, art: Art, mark: bool = False) -> None:
+    """Fixed size records the game reads one at a time, layout mirrors Sheet
+    in src/mod/costumes/costumeart.c."""
     body = bytearray()
     for costume in costumes:
-        pixels, table = encode(costume.folder / CSP_ART.name, CSP_ART, mark=True)
-        record = pixels + table
-        if len(record) != CSP_RECORD:
-            raise PackError(
-                f"{costume.folder.name}: portrait record is {len(record)} bytes,"
-                f" expected {CSP_RECORD}"
-            )
-        body += record
+        pixels, table = encode(costume.folder / art.name, art, mark)
+        body += pixels + table
     path.write_bytes(body)
 
 
@@ -2676,28 +2904,30 @@ def build() -> None:
         write_costume(costume, target)
         kept.add(target)
         print(
-            f"{index:02d} {costume.folder.name}: {target.name}, {costume.character.name}"
+            f"{index:03d} {costume.folder.name}: {target.name}, {costume.character.name}"
             f" slot {costume.slot} on {costume.character.colors[costume.base]}"
         )
     for stale in set(FILES_DIR.glob(COSTUME_GLOB)) - kept:
         stale.unlink()
     writers = (
         (LIST_FILE, write_list),
-        (CSP_FILE, write_portraits),
-        (STOCK_FILE, lambda path, rows: write_art(path, rows, STOCK_ART, STOCK_SYMBOL)),
+        (CSP_FILE, lambda path, rows: write_art(path, rows, CSP_ART, mark=True)),
+        (STOCK_FILE, lambda path, rows: write_art(path, rows, STOCK_ART)),
     )
     for file, write in writers:
         if costumes:
             write(FILES_DIR / file, costumes)
         else:
             (FILES_DIR / file).unlink(missing_ok=True)
+    write_voices(costumes)
     print(f"installed {len(costumes)} costumes into {FILES_DIR.relative_to(ROOT)}")
 
 
 def installed() -> list:
     """Files the last build put into game/files."""
     tables = [FILES_DIR / name for name in (LIST_FILE, CSP_FILE, STOCK_FILE)]
-    owned = [*FILES_DIR.glob(COSTUME_GLOB), *tables]
+    voices = [AUDIO_DIR / file.name for file in VOICE_FILES.values()]
+    owned = [*FILES_DIR.glob(COSTUME_GLOB), *tables, *voices]
     return sorted(path for path in owned if path.exists())
 
 
@@ -2762,7 +2992,7 @@ def save_pack(archives: list, name: str) -> None:
     folder = chosen[0][0].folder
     for art in (CSP_NAME, STOCK_NAME):
         shutil.copy2(folder / art, target / art)
-    for extra in (TINT_NAME, OUTLINE_NAME, VOICE_NAME):
+    for extra in (TINT_NAME, OUTLINE_NAME, VOICE_NAME, VOICE_BANK):
         if (folder / extra).is_file():
             shutil.copy2(folder / extra, target / extra)
 
@@ -2785,7 +3015,7 @@ def import_packs(sources: list) -> None:
 def list_costumes() -> None:
     for index, costume in enumerate(load_costumes()):
         print(
-            f"{index:02d} {costume.folder.name}: {costume.character.name}"
+            f"{index:03d} {costume.folder.name}: {costume.character.name}"
             f" slot {costume.slot} on {costume.character.colors[costume.base]}"
         )
 

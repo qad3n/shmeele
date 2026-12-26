@@ -14,7 +14,9 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage
+from PIL import Image, ImageDraw
+from scipy import ndimage, sparse
+from scipy.sparse import linalg
 from scipy.spatial import cKDTree
 
 LUMA = np.array([0.299, 0.587, 0.114])
@@ -26,6 +28,8 @@ LIKENESS = 0.6
 # alpha from which a pixel is the figure, below it is the drop shadow or its rim
 FIGURE_ALPHA = 200
 RIM_LUMA = 0.08
+# a hole is filled from pixels brighter than this
+FILL_LUMA = 0.25
 SHADE_ENDS = (0.5, 99.5)
 RANK_SHARE = 0.4
 SHADE_BINS = 64
@@ -65,7 +69,7 @@ def luma(rgb: np.ndarray) -> np.ndarray:
 
 
 def load_strokes(path: Path) -> dict:
-    return tomllib.loads(path.read_text())
+    return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
 def aligned(arts: list, base: int) -> list:
@@ -96,6 +100,47 @@ def figure(art: np.ndarray) -> np.ndarray:
     """The drawn pixels, without the black drop shadow under them."""
     drawn = (art[..., 3] > 0) & (luma(art[..., :3] / 255) > RIM_LUMA)
     return (art[..., 3] >= FIGURE_ALPHA) | drawn
+
+
+def load_eyes(path: Path, code: str) -> dict:
+    """The brows and eyes of a character, as portrait outlines and stock boxes."""
+    return tomllib.loads(path.read_text(encoding="utf-8")).get(code, {})
+
+
+def outlined(shape: tuple, outlines: list) -> np.ndarray:
+    """The pixels inside outlines and on them."""
+    canvas = Image.new("1", shape[::-1])
+    for outline in outlines:
+        ImageDraw.Draw(canvas).polygon(outline, fill=1, outline=1)
+    return np.array(canvas)
+
+
+def closed(art: np.ndarray, hole: np.ndarray, vanilla: np.ndarray = None) -> np.ndarray:
+    """The picture with a hole filled by the smoothest skin that meets its rim,
+    never by hair or a shaded brim, which the vanilla art tells apart."""
+    look = art if vanilla is None else vanilla
+    ground = figure(look) & ~hole & (luma(look[..., :3] / 255) > FILL_LUMA)
+    count = int(hole.sum())
+    index = np.full(hole.shape, -1)
+    index[hole] = np.arange(count)
+    ys, xs = np.nonzero(hole)
+    rows, columns = [], []
+    # a pixel with no skin next to it still leans on the hole around it
+    degree, known = np.full(count, 1e-6), np.zeros((count, 3))
+    for down, right in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        y = (ys + down).clip(0, hole.shape[0] - 1)
+        x = (xs + right).clip(0, hole.shape[1] - 1)
+        rim, inner = ground[y, x], hole[y, x]
+        known[rim] += art[y[rim], x[rim], :3]
+        degree += rim | inner
+        rows.append(np.nonzero(inner)[0])
+        columns.append(index[y[inner], x[inner]])
+    spots = (np.concatenate(rows), np.concatenate(columns))
+    links = sparse.csc_matrix((np.ones(len(spots[0])), spots), (count, count))
+    system = sparse.diags(degree, format="csc") - links
+    out = art.copy()
+    out[hole, :3] = np.rint(linalg.spsolve(system, known)).clip(0, 255)
+    return out
 
 
 def features(arts: list) -> np.ndarray:

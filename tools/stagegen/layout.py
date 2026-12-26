@@ -172,7 +172,7 @@ def vanilla_dump(code: str) -> dict:
     path = paths.EXPORTS / code / "dump.json"
     if not path.exists():
         toolchain.hsdgen("dump", paths.archive(code), path)
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def from_archive(code: str) -> Layout:

@@ -15,6 +15,7 @@ in the world, so the stars slide over the body as it moves.
     line = "#7f8cff"
     low = [29, 30, 31]
     outline = [14]
+    plain = [9]
     reflection = [3]
     specular = [24]
     portrait_glints = [[108, 40, 9]]
@@ -110,6 +111,8 @@ class Cosmos:
     material: np.ndarray
     low: frozenset
     outline: frozenset
+    # textures whose drawing leaves no lines, like the eyes
+    plain: frozenset
     reflection: frozenset
     specular: frozenset
     portrait_glints: list
@@ -135,6 +138,7 @@ def load(data: dict, color) -> Cosmos:
         color(data.get("material", "#ffffff")),
         frozenset(data.get("low", [])),
         frozenset(data.get("outline", [])),
+        frozenset(data.get("plain", [])),
         frozenset(data.get("reflection", [])),
         frozenset(data.get("specular", [])),
         data.get("portrait_glints", []),
@@ -544,13 +548,26 @@ def face_frames(tables: dict, found: dict) -> dict:
     return {number: faces[0] for number in tables if number not in found and faces}
 
 
+def flattened(look: np.ndarray) -> np.ndarray:
+    """A texture in its own middle color, only its borders to others are left."""
+    return np.broadcast_to(np.median(look, (0, 1)), look.shape)
+
+
 def paint_costume(archive: Archive, textures, cosmos: Cosmos, data: bytearray) -> None:
     """Writes every texture of the costume and its material colors into data."""
     looks, tables = pictures(archive, textures)
     numbers = {image: number for number, image in enumerate(textures.images)}
     found = patches(archive, numbers)
     frames = face_frames(tables, found)
-    painter = Painter(cosmos, found, looks)
+    drawings = {
+        number: (
+            flattened(look)
+            if number in cosmos.plain or frames.get(number) in cosmos.plain
+            else look
+        )
+        for number, look in looks.items()
+    }
+    painter = Painter(cosmos, found, drawings)
     glare = np.stack([np.zeros(3), cosmos.ramp[-1]])
     sheen = np.concatenate([cosmos.ramp, cosmos.line[None], WHITE[None]])
     colors = {}
@@ -560,9 +577,9 @@ def paint_costume(archive: Archive, textures, cosmos: Cosmos, data: bytearray) -
         elif number in cosmos.reflection:
             colors[number] = toned(look, sheen)
         elif number in frames:
-            colors[number] = painter.paint(frames[number], look)
+            colors[number] = painter.paint(frames[number], drawings[number])
         elif number in painter.patches:
-            colors[number] = painter.paint(number, look)
+            colors[number] = painter.paint(number, drawings[number])
         else:
             raise PackError(f"texture {number} is on no mesh, name it in reflection")
     write_pictures(textures, looks, tables, colors, data)

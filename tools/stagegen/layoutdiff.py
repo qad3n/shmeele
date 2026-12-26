@@ -16,7 +16,7 @@ COLLISION_SKIPPED = ("struct_size",)
 def dump(archive, folder, name: str) -> dict:
     path = folder / name
     toolchain.hsdgen("dump", archive, path)
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def flatten(value, where: str, out: dict) -> None:

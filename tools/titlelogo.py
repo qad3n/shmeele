@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 
-"""Build the title screen's "SMelee" logo word from the game's own art.
+"""Build the title screen's "ShMelee" logo word from the game's own art.
 
 The word under SUPER SMASH BROS. is three textures: the letters, the same
-letters with lit edges and a soft glow. Each one is widened by an S cut from the
-vanilla Success! banner and finished like the letters beside it, which stay as
-they are. Written to game/files for src/mod/title/titlelogo.c. Nothing from the
+letters with lit edges and a soft glow. Each one is widened by an S and an h cut
+from the vanilla Success! and Sudden Death banners and finished like the letters
+beside them, which stay as they are. Written to game/files for src/mod/title/titlelogo.c. Nothing from the
 disc is stored in the repo.
 """
 
 import argparse
 import struct
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -47,14 +48,28 @@ class Offset:
     TEXANIM_IMAGES = 0xC
 
 
+@dataclass(frozen=True)
 class Letter:
-    """The S in texture pixels, sized against the M."""
+    """A letter cut from a vanilla banner, its width in texture pixels."""
 
-    WIDTH = 36
+    model: int
+    place: int  # position among the letters of that banner
+    width: int
+
+
+# left to right in front of the M
+LETTERS = [Letter(banner.Model.SUCCESS, 0, 36), Letter(banner.Model.DEATH, -1, 36)]
+
+
+class Row:
+    """Letter placement in texture pixels, sized against the M."""
+
     GAP = 4
     TOP = 3
     BOTTOM = 37
-    ADDED = WIDTH + GAP
+
+
+ADDED = sum(letter.width + Row.GAP for letter in LETTERS)
 
 
 class Finish:
@@ -111,30 +126,36 @@ def vanilla_word() -> tuple:
     )
 
 
-def letter(height: int, ringed: bool) -> np.ndarray:
-    """Supersampled S on a canvas as high as the word, its ring makes it heavier."""
-    rgba = banner.texture(
-        banner.Archive(banner.SOURCE_FILE), banner.Model.SUCCESS
-    ).rgba()
+def cut(look: Letter, ringed: bool) -> np.ndarray:
+    """Tight mask of a banner letter, its ring makes it heavier."""
+    rgba = banner.texture(banner.Archive(banner.SOURCE_FILE), look.model).rgba()
     body = banner.fill_body(rgba)
     if ringed:
         opaque = rgba[..., 3] == banner.OPAQUE
         body |= opaque & (rgba[..., :3].min(-1) > banner.WHITE_MIN)
     parts, _ = ndimage.label(body)
     sizes = np.bincount(parts.ravel())
-    first = min(
+    found = sorted(
         (part for part in range(1, len(sizes)) if sizes[part] > banner.HOLE_AREA),
         key=lambda part: np.nonzero(parts == part)[1].min(),
     )
-    rows, cols = np.nonzero(parts == first)
-    mask = (parts == first)[rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
+    mask = parts == found[look.place]
+    rows, cols = np.nonzero(mask)
+    return mask[rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
+
+
+def letters(height: int, ringed: bool) -> np.ndarray:
+    """Supersampled new letters on a canvas as high as the word."""
     scale = banner.SUPERSAMPLE
-    size = Letter.WIDTH * scale, (Letter.BOTTOM - Letter.TOP) * scale
-    image = Image.fromarray(mask.astype(np.uint8) * banner.OPAQUE)
-    canvas = np.zeros((height * scale, Letter.ADDED * scale), bool)
-    canvas[Letter.TOP * scale : Letter.BOTTOM * scale, : size[0]] = (
-        np.array(image.resize(size, Image.BICUBIC)) > banner.OPAQUE // 2
-    )
+    canvas = np.zeros((height * scale, ADDED * scale), bool)
+    left = 0
+    for look in LETTERS:
+        size = look.width * scale, (Row.BOTTOM - Row.TOP) * scale
+        mask = cut(look, ringed).astype(np.uint8) * banner.OPAQUE
+        image = Image.fromarray(mask).resize(size, Image.BICUBIC)
+        box = slice(Row.TOP * scale, Row.BOTTOM * scale), slice(left, left + size[0])
+        canvas[box] = np.array(image) > banner.OPAQUE // 2
+        left += size[0] + Row.GAP * scale
     return canvas
 
 
@@ -147,20 +168,20 @@ def widen(vanilla: np.ndarray, added: np.ndarray) -> np.ndarray:
 
 
 def render() -> list:
-    """The three textures in the order of modTitleLogo_Art."""
+    """The three textures in the order of Art."""
     plain, lit, glow = vanilla_word()
-    # the ring would close the notches of the letter, its glow needs the weight
-    mask = letter(plain.shape[0], ringed=False)
-    heavy = banner.coverage(letter(plain.shape[0], ringed=True))
+    # the ring would close the notches of the letters, their glow needs the weight
+    mask = letters(plain.shape[0], ringed=False)
+    heavy = banner.coverage(letters(plain.shape[0], ringed=True))
     face = banner.coverage(mask)
     core = banner.coverage(banner.inside(mask, Finish.EDGE))
     edges = face * Finish.LIT_EDGE - core * (Finish.LIT_EDGE - Finish.LIT_FACE)
 
-    # the glow is the word blurred, so only what the S adds is laid over vanilla
+    # the glow is the word blurred, so only what the letters add is laid over vanilla
     pad = Finish.GLOW_PAD
     word = np.pad(smear(heavy), ((0, 0), (pad, plain.shape[1] + pad)))
     halo = ndimage.uniform_filter(word, Finish.GLOW_SPREAD, mode="constant")
-    base = np.pad(glow, ((0, 0), (Letter.ADDED, 0)))
+    base = np.pad(glow, ((0, 0), (ADDED, 0)))
     shine = np.minimum(base + halo * Finish.GLOW_FACE, banner.OPAQUE)
     return [
         (widen(plain, smear(face) * Finish.FACE), GX_I4),
@@ -170,7 +191,7 @@ def render() -> list:
 
 
 def write_art(path: Path, images: list) -> None:
-    """Archive layout mirrors modTitleLogo_Art in src/mod/title/titlelogo.c."""
+    """Archive layout mirrors Art in src/mod/title/titlelogo.c."""
     descs = 4 * len(images)
     size = descs + stagepack.IMAGE_DESC_SIZE * len(images)
     body = bytearray(stagepack.align(size, stagepack.IMAGE_ALIGN))
