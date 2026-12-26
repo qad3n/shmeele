@@ -23,10 +23,10 @@
 #include <sysdolphin/baselib/lobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/art.h>
-#include <mod/match/banner.h>
-#include <mod/stages/smoke.h>
-#include <mod/training/hud.h>
+#include <mod/hooks/art.h>
+#include <mod/hooks/banner.h>
+#include <mod/hooks/hud.h>
+#include <mod/hooks/smoke.h>
 #endif
 
 static struct ifAll_804A0FD8_t {
@@ -249,11 +249,11 @@ void ifAll_802F390C(void)
     un_802FF1B4();
     un_802FF498();
 #ifndef MUST_MATCH
-    modHudCreate();
-    modBannerLoad();
-    modArtLoad();
+    hud_create();
+    banner_load();
+    art_load();
 #ifdef MOD_STAGE_SMOKE
-    modSmokeWatch();
+    smoke_watch();
 #endif
 #endif
 }
@@ -263,7 +263,7 @@ void ifAll_802F3A64(void)
     struct ifAll_804A0FD8_t* data;
 
 #ifndef MUST_MATCH
-    modHudDestroy();
+    hud_destroy();
 #endif
     un_802FE390();
     ifStock_802FB390();
@@ -275,8 +275,8 @@ void ifAll_802F3A64(void)
     ifStatus_802F6804();
     ifStatus_802F7220();
 #ifndef MUST_MATCH
-    modBannerUnload();
-    modArtUnload();
+    banner_unload();
+    art_unload();
 #endif
 
     data = &ifAll_804A0FD8;

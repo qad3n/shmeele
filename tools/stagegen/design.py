@@ -1,5 +1,3 @@
-"""design.toml: the one source of truth for a generated stage, in game units."""
-
 import json
 import tomllib
 from dataclasses import dataclass
@@ -12,7 +10,7 @@ class DesignError(Exception):
     pass
 
 
-# vanilla layouts measured from the archives, already scaled to game units
+# vanilla layouts in game units
 SURFACES = {
     "basic": 0,
     "rock": 1,
@@ -29,7 +27,6 @@ SURFACES = {
     "cardboard": 18,
 }
 
-# theme files under tools/stagegen/themes: the kit, deck and parts of a stage look
 DEFAULT_THEME = "temple"
 
 
@@ -85,17 +82,16 @@ class Design:
 
     @property
     def generated(self) -> bool:
-        """False keeps the model of the base stage, for layout tests."""
+        """False keeps the base stage model."""
         return self.section("model").get("source", "generated") == "generated"
 
     @property
     def copied(self) -> bool:
-        """True when the archive keeps the collision, points and ground param of its base untouched."""
+        """True keeps the base collision and params."""
         return "layout" not in self.data
 
     @property
     def base(self) -> str:
-        """Code of the vanilla stage whose code and archive the stage is built on."""
         return require(self.section("kit"), "base", "design.toml [kit]")
 
     def section(self, name: str) -> dict:
@@ -166,7 +162,6 @@ def load(slug: str) -> Design:
         )
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     if "layout" in data:
-        # a typed layout, kept for stages made before layouts were copied from the archive
         layout = parse_layout(data["layout"], data.get("symmetric", True))
     else:
         from . import layout as archive_layout
@@ -208,7 +203,7 @@ def render(name: str, theme: str, source: str = "generated") -> str:
         f"name = {toml_value(name)}",
         "",
         "[model]",
-        "# generated: built from this file, base: keep the model of the base stage (layout tests)",
+        "# generated or base",
         f"source = {toml_value(source)}",
         "",
     ]

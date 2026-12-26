@@ -18,7 +18,7 @@
 #include <sysdolphin/baselib/jobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/match/banner.h>
+#include <mod/hooks/banner.h>
 #endif
 
 /* 3F9628 */ Element_803F9628 ifStatus_803F9628[8] = {
@@ -126,7 +126,7 @@ void ifStatus_802F7034(IfStatusCb arg0)
     }
     ifStatus_802F6EA4(5, a, b, c, arg0, NULL);
 #ifndef MUST_MATCH
-    modBannerApply(ifStatus_803F9628[5].x0);
+    banner_apply(ifStatus_803F9628[5].x0);
 #endif
 }
 

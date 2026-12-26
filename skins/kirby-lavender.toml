@@ -1,5 +1,3 @@
-# portrait for the imported Kirby - Lavender pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Kirby"
 base = "Nr"
 name = "Lavender"

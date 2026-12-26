@@ -1,5 +1,3 @@
-"""Collision lines and general points from a design layout."""
-
 import json
 import math
 from dataclasses import dataclass, field
@@ -7,16 +5,16 @@ from dataclasses import dataclass, field
 from . import geometry, paths, source, toolchain
 from .design import SURFACES, Layout, Platform
 
-# line kinds in the order the archive groups them, values are the file's physics bits
+# line kinds in archive order
 KINDS = [("top", 1), ("bottom", 2), ("right", 4), ("left", 8)]
 PROPERTY_PLATFORM = 1
 PROPERTY_LEDGE = 2
 NO_LINE = -1
-# vanilla treats an underside line as a ceiling up to about 30 degrees from down
+# steepest underside that is a ceiling
 CEILING_COS = math.cos(math.radians(30))
-# vanilla walls lean up to 45 degrees so floors stop at 40
+# steepest floor in degrees
 FLOOR_COS = math.cos(math.radians(40))
-# vanilla group bounds sit this far outside the vertices, in stage units
+# margin of vanilla group bounds
 GROUP_MARGIN = 8.0
 
 # general point types the stage archives share
@@ -54,7 +52,7 @@ class Collision:
 
 
 def main_loop(layout: Layout) -> list:
-    """Clockwise outline of the main platform with y up, starting at the left ledge."""
+    """Clockwise outline from the left ledge."""
     top = [list(point) for point in layout.top]
     hull = [list(point) for point in layout.hull]
     left_hull = [geometry.mirror(point) for point in reversed(hull)]
@@ -74,7 +72,7 @@ def classify(start: list, end: list) -> str:
 
 
 def build(layout: Layout) -> Collision:
-    """Lines in game units, ordered and linked the way the Battlefield archive orders them."""
+    """Lines in Battlefield archive order."""
     loop = main_loop(layout)
     vertices = [list(point) for point in loop]
     count = len(loop)
@@ -113,7 +111,7 @@ def ranges(collision: Collision) -> dict:
 
 
 def stage_point(point: list, scale: float) -> list:
-    """A game unit point in the archive units of a stage with that scale."""
+    """A game unit point in archive units."""
     return [round(point[0] / scale, 4), round(point[1] / scale, 4)]
 
 
@@ -149,7 +147,6 @@ def scene_collision(collision: Collision, surface: str, scale: float) -> dict:
 
 
 def scene_points(layout: Layout, scale: float) -> list:
-    """General point positions in stage units, keyed by point type."""
     rows = []
     rows += [(kind, point) for kind, point in zip(SPAWN_TYPES, layout.spawns)]
     rows += [(kind, point) for kind, point in zip(RESPAWN_TYPES, layout.respawns)]
@@ -167,7 +164,6 @@ def scene_points(layout: Layout, scale: float) -> list:
 
 
 def vanilla_dump(code: str) -> dict:
-    """The hsdgen dump of a vanilla stage archive, cached beside its export."""
     source.scene(code)
     path = paths.EXPORTS / code / "dump.json"
     if not path.exists():
@@ -176,7 +172,6 @@ def vanilla_dump(code: str) -> dict:
 
 
 def from_archive(code: str) -> Layout:
-    """The layout of a vanilla stage read from its archive, in game units."""
     data = vanilla_dump(code)
     scale = data["ground_param"]["stage_scale"]
     collision = data["coll_data"]
@@ -222,7 +217,6 @@ def from_archive(code: str) -> Layout:
 
 
 def walk_hull(lines: list, edge: list) -> list:
-    """The outline below the right ledge, walked line by line down to the middle of the stage."""
     hull = []
     point = edge
     used = set()

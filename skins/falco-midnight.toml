@@ -1,16 +1,15 @@
-# falco with silver feathers in a white jacket, navy shirt and pants, the pair of fox midnight
 character = "Falco"
 base = "Nr"
 name = "Midnight"
 
-# feathers, narrow enough to leave the teal eyes
+# feathers without the teal eyes
 [[swap]]
 from = "#3a3f87"
 to = "#9a9aa6"
 range = 20
 stock = []
 
-# feathers on the stock icon, boxed off the eye
+# feathers on the stock icon
 [[swap]]
 from = "#5a63c8"
 to = "#a8a8b4"
@@ -18,7 +17,7 @@ range = 40
 textures = []
 stock = [[0, 0, 24, 9], [0, 9, 8, 24], [11, 9, 24, 24], [8, 12, 11, 24]]
 
-# purple seam between the red eye mark and the feathers
+# purple seam beside the red eye mark
 [[swap]]
 from = "#4a1f63"
 to = "#6a3a44"
@@ -26,7 +25,7 @@ range = 40
 textures = [18]
 art = false
 
-# white jacket, its yellow shading turns cool to sit with the navy
+# white jacket
 [[swap]]
 from = "#d0d18a"
 to = "#c9d0e2"
@@ -42,7 +41,7 @@ textures = [1, 2, 8]
 art = false
 paint = true
 
-# belt, only its orange loops
+# orange belt loops
 [[swap]]
 from = "#8a3010"
 to = "#1c2448"

@@ -1,5 +1,4 @@
-# mario dressed for the jungle: khaki cap and shirt, forest green
-# overalls and leather brown shoes
+# mario dressed for the jungle
 character = "Mario"
 base = "Nr"
 name = "Explorer"
@@ -36,7 +35,7 @@ textures = [0, 1, 2, 4]
 art = false
 paint = true
 
-# the far body carries shirt and overalls in one texture
+# shirt and overalls of the far body
 [[swap]]
 from = "#b50003"
 to = "#b39a62"

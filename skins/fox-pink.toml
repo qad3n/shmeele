@@ -1,4 +1,4 @@
-# fox in a pink jacket and vest with dark pink pants
+# fox in a pink jacket and vest
 character = "Fox"
 base = "Nr"
 name = "Pink"
@@ -18,7 +18,7 @@ textures = [20, 21, 22, 24]
 art = false
 paint = true
 
-# gray vest and collar, metal plates share the color so the model names textures
+# gray vest and collar
 [[swap]]
 from = "#7c7c75"
 to = "#a3376c"

@@ -1,9 +1,9 @@
-# mario in a pink cap and shirt with mauve overalls and shoes
+# mario in pink and mauve
 character = "Mario"
 base = "Nr"
 name = "Pink"
 
-# the M on the stock icon, deeper than the cap so it still reads against its white badge
+# the M on the stock icon
 [[swap]]
 from = "#ff5a63"
 to = "#b0407a"
@@ -18,7 +18,7 @@ from = "#c30c13"
 to = "#b85686"
 range = 10
 
-# overalls, his blue eyes are texture 31
+# overalls without eye texture 31
 [[swap]]
 from = "#1e3864"
 to = "#75425b"
@@ -26,7 +26,7 @@ textures = [0, 1, 2, 4]
 art = false
 paint = true
 
-# overalls on the far body textures that also carry the shirt and buttons
+# overalls on the far body textures
 [[swap]]
 from = "#1e3864"
 to = "#75425b"

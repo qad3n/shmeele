@@ -38,7 +38,7 @@
 #include <sysdolphin/baselib/wobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 static struct grPStadium_YakumonoParam* yakumono_param;
@@ -2015,9 +2015,7 @@ void grStadium_801D4548(Ground_GObj* gobj)
     case 0:
         if (gp->u.stadium.xD8-- < 0) {
 #ifndef MUST_MATCH
-            if (gp->u.stadium.xDE == 5 &&
-                !modHazardsActive(St_Kind_PStadium))
-            {
+            if (gp->u.stadium.xDE == 5 && !hazards_active(St_Kind_PStadium)) {
                 gp->u.stadium.xD8 =
                     randi_between_2(yakumono_param->x0, yakumono_param->x4);
                 break;

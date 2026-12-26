@@ -1,9 +1,9 @@
-# the desert king: sand armor over deep turquoise leather
+# the desert king
 character = "Ganondorf"
 base = "Nr"
 name = "Gerudo"
 
-# leather, the boots stay brown
+# leather without the boots
 [[swap]]
 from = "#422c18"
 to = "#1d4a4e"
@@ -11,7 +11,7 @@ textures = [0, 1, 2, 11, 14, 15, 17, 37, 38, 40]
 art = false
 paint = true
 
-# armor plates, their gold ornaments and silver rims stay
+# armor plates without ornaments and rims
 [[swap]]
 from = "#222b2e"
 to = "#72562f"

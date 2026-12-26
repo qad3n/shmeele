@@ -1,9 +1,15 @@
 #ifndef MOD_CORE_HEAP_H
 #define MOD_CORE_HEAP_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
+}
 
-void* modHeapAlloc(size_t size);
-void modHeapFree(void* block);
+namespace heap
+{
+	void* alloc(size_t size);
+	void free(void* block);
+}
 
 #endif

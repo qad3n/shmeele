@@ -1,7 +1,4 @@
-# solid shapes on a character's portrait whose border no color step shows, as
-# outlines of x, y points, for metal skins that bulge and shine shape by shape.
-# the brows and eyes come from eyes.toml. iris, pupil and glint redraw an eye that
-# is too small on the art to read
+# solid shapes on portraits for metal skins
 
 [Mr]
 nose = [

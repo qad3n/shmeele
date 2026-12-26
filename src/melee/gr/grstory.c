@@ -15,7 +15,7 @@
 #include <sysdolphin/baselib/random.h>
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 /* 1E302C */ static void grStory_801E302C(bool);
@@ -232,7 +232,7 @@ void grStory_801E3418(Ground_GObj* gobj)
     Ground* gp = GET_GROUND(gobj);
 
 #ifndef MUST_MATCH
-    if (!modHazardsActive(St_Kind_Story)) {
+    if (!hazards_active(St_Kind_Story)) {
         return;
     }
 #endif

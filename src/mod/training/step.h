@@ -1,8 +1,14 @@
 #ifndef MOD_TRAINING_STEP_H
 #define MOD_TRAINING_STEP_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
+}
 
-void modStepPoll(void);
+namespace step
+{
+	void poll();
+}
 
 #endif

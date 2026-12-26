@@ -1,10 +1,3 @@
-"""Renders an hsdgen export of any stage archive: blender -b -P render.py -- job.json
-
-job.json: {"scene": export dir, "shots": [{"out": png, "gobjs": [ids] or null,
-"joints": {gobj: [ids]} or null, "camera": {"x", "y", "width", "pitch", "yaw"} or
-null to frame the selection, "size": [w, h], "hidden": false}]}
-"""
-
 import base64
 import json
 import math
@@ -14,14 +7,14 @@ import sys
 import bpy
 import numpy as np
 
-# gamecube shows vertex and texel values as they are, blender treats emission as linear
+# gamecube shows these values as they are
 DISPLAY_GAMMA = 2.2
 FIELD_OF_VIEW = math.radians(30.0)
 CLIP_START = 1.0
 CLIP_END = 60000.0
 DEFAULT_SIZE = (640, 480)
 FRAME_MARGIN = 1.15
-# stand in for the stage lights on lit materials: direction in game space, ambient share
+# direction in game space and ambient share
 LIGHT = np.array([0.3, 0.75, 0.6]) / np.linalg.norm([0.3, 0.75, 0.6])
 LIGHT_AMBIENT = 0.6
 LIGHT_DIFFUSE = 0.5
@@ -40,12 +33,11 @@ def unpack(text: str, width: int) -> np.ndarray:
 
 
 def to_blender(points: np.ndarray) -> np.ndarray:
-    """Game space is x right, y up, z toward the viewer."""
+    """Game space is y up with z forward."""
     return np.stack([points[:, 0], -points[:, 2], points[:, 1]], axis=1)
 
 
 def base_colors(mesh: dict, normals: np.ndarray, colors: np.ndarray) -> np.ndarray:
-    """Color and alpha before textures, per corner."""
     render = mesh["render"]
     diffuse = np.array(mesh["diffuse"], dtype=np.float32) / 255.0
     count = len(colors)
@@ -179,7 +171,7 @@ def culled(mesh: dict) -> bool:
 
 
 def corner_order(mesh: dict, count: int) -> np.ndarray:
-    """Corner indices wound so the side the game draws is the front face here."""
+    """Corner indices wound for blender."""
     order = np.arange(count - count % 3).reshape(-1, 3)
     if mesh["cull_front"]:
         order = order[:, [0, 2, 1]]
@@ -219,7 +211,6 @@ def build_mesh(name: str, mesh: dict, folder: str):
 
 
 def load(folder: str) -> list:
-    """Every mesh as (gobj, joint, hidden, order, object)."""
     with open(os.path.join(folder, "scene.json"), encoding="utf-8") as file:
         scene = json.load(file)
     result = []
@@ -259,7 +250,6 @@ def setup(size) -> bpy.types.Object:
 
 
 def aim(camera, x: float, y: float, width: float, pitch: float, yaw: float) -> None:
-    """Looks at game point x y on the fight plane so the view is width units wide there."""
     render = bpy.context.scene.render
     aspect = render.resolution_x / render.resolution_y
     distance = width / 2 / math.tan(FIELD_OF_VIEW / 2) / aspect

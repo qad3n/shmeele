@@ -1,7 +1,7 @@
 #include "gronett.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -512,7 +512,7 @@ void grOnett_801E43E0(Ground_GObj* gobj)
     PAD_STACK(32);
 
 #ifndef MUST_MATCH
-    if (!modHazardsActive(St_Kind_Onett)) {
+    if (!hazards_active(St_Kind_Onett)) {
         return;
     }
 #endif

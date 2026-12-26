@@ -29,7 +29,7 @@
 #include <sysdolphin/baselib/tobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/art.h>
+#include <mod/hooks/art.h>
 #endif
 
 static struct ifStock_804A1378 ifStock_804A1378;
@@ -489,7 +489,7 @@ void fn_802F94E0(HSD_GObj* gobj, intptr_t renderpass)
     struct HudIndex* x = ifStatus_GetHUDInfo();
     if (!x->players[p->player].flags.hide_all_digits) {
 #ifndef MUST_MATCH
-        modArtDrawStock(gobj, renderpass, p->player);
+        art_stock(gobj, renderpass, p->player);
 #else
         HSD_GObj_JObjCallback(gobj, renderpass);
 #endif

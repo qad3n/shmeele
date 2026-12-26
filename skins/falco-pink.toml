@@ -1,4 +1,4 @@
-# falco in a pink jacket, hot pink pants and a pale pink shirt
+# falco in a pink jacket
 character = "Falco"
 base = "Re"
 name = "Pink"
@@ -9,7 +9,7 @@ from = "#c11d2c"
 to = "#e04a86"
 range = 12
 
-# pants, whole textures so every block turns together
+# pants as whole textures
 [[swap]]
 from = "#2d2019"
 to = "#a72346"

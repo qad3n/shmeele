@@ -1,7 +1,4 @@
-# where a character's eyes and brows sit on his portrait and stock icon, for
-# skins of one material, which nintendo draws without any
-# brows and eyes: outlines on the portrait as x, y points
-# stock: left, top, right, bottom boxes on the stock icon
+# portrait outlines and stock boxes of the eyes
 
 [Mr]
 brows = [

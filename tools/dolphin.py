@@ -1,5 +1,3 @@
-"""Finds Dolphin and its folders on Windows, macOS and Linux. Standard library only, so the installer ships it."""
-
 from __future__ import annotations
 
 import os
@@ -23,7 +21,7 @@ LINUX_PROGRAM = "dolphin-emu"
 # its old dolphin forks take no -C option
 FOREIGN_BUILD = "slippi"
 
-# without the mmu a bad read is only a dolphin dialog the crash catcher never sees
+# bad reads only fault with the mmu
 MMU_OVERRIDE = "Dolphin.Core.MMU=True"
 
 USER_FOLDERS = ("Games", "ROMs", "Emulation", "Downloads", "Documents", "Desktop")
@@ -43,7 +41,6 @@ class Dolphin(NamedTuple):
         return [*self.command, *options, "-e", str(dol)]
 
     def tool_folders(self) -> list[Path]:
-        """Where a release keeps its command line disc tool."""
         return [Path(self.command[0]).parent]
 
     def game_folders(self) -> list[Path]:
@@ -59,7 +56,6 @@ def config_args(values: list[str]) -> list[str]:
 
 
 def walk(root: Path, depth: int) -> Iterator[Path]:
-    """Files under root, at most depth folders down."""
     top = len(root.parts)
     for folder, folders, files in os.walk(root, followlinks=True):
         if len(Path(folder).parts) - top >= depth - 1:
@@ -68,7 +64,6 @@ def walk(root: Path, depth: int) -> Iterator[Path]:
 
 
 def user_folders() -> list[Path]:
-    """Places people keep games in, any letter case and on every Windows drive."""
     roots = [HOME, HOME / "OneDrive"]
     if WINDOWS:
         roots += [Path(f"{letter}:\\") for letter in string.ascii_uppercase]
@@ -117,7 +112,6 @@ def xdg(name: str, default: str) -> Path:
 
 
 def at(program: Path) -> Dolphin:
-    """The Dolphin of a program file, with the user folder it picks itself."""
     command = [str(program)]
     if WINDOWS:
         user = windows_user_folder(program)
@@ -148,13 +142,12 @@ def flatpak() -> Dolphin | None:
 
 
 def program_at(path: Path) -> Path | None:
-    """The program behind a file, a release folder or a macOS app."""
     choices = (path, path / APP_PROGRAM, path / WINDOWS_PROGRAM, path / LINUX_PROGRAM)
     return next((choice for choice in choices if choice.is_file()), None)
 
 
 def is_emulator(program: Path) -> bool:
-    """Tells the emulator from KDE's file manager, which has the same name."""
+    """Tells the emulator from KDE's file manager."""
     foreign = FOREIGN_BUILD in str(program).lower()
     return (program.parent / "Sys").is_dir() and not foreign
 
@@ -174,7 +167,6 @@ def windows_programs() -> Iterator[Path]:
 
 
 def find(chosen: str | None = None) -> Dolphin | None:
-    """The chosen Dolphin, the one MEELEMOD_DOLPHIN names, or the first installed one."""
     chosen = chosen or os.environ.get(PATH_VARIABLE)
     if chosen:
         program = program_at(Path(chosen).expanduser())

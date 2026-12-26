@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Reads, extracts and builds GameCube disc images. Standard library only, so the installer ships it."""
 
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ BI2_SIZE = 0x2000
 APPLOADER_OFFSET = BOOT_SIZE + BI2_SIZE
 APPLOADER_HEADER = 0x20
 APPLOADER_SIZES = 0x14
-# main.dol offset, file table offset, its size and its largest size in boot.bin
+# file table fields in boot.bin
 LAYOUT = struct.Struct(">4I")
 LAYOUT_OFFSET = 0x420
 ALIGN = 0x800
@@ -35,7 +34,7 @@ DOL_HEADER = 0x100
 DOL_SECTIONS = 18
 DOL_SIZES_OFFSET = 0x90
 
-# kind and name offset, data offset or parent, size or end index
+# name offset then data offset then size
 ENTRY = struct.Struct(">3I")
 FOLDER_FLAG = 1 << 24
 NAME_MASK = FOLDER_FLAG - 1
@@ -48,7 +47,7 @@ GCZ_MAGIC = b"\x01\xc0\x0b\xb1"
 GCZ_HEADER = struct.Struct("<IIQQII")
 GCZ_RAW = 1 << 63
 WIA_MAGICS = (b"WIA\x01", b"RVZ\x01")
-# the first 0x80 disc bytes sit uncompressed in the wia and rvz headers
+# the first 0x80 disc bytes sit uncompressed
 WIA_DISC_HEADER = 0x58
 MAGIC_SIZE = 4
 CHUNK = 1 << 20
@@ -68,7 +67,6 @@ class Entry(NamedTuple):
 
 
 class Blocks(NamedTuple):
-    """A disc stored as equal blocks, read gives one block by its index."""
 
     size: int
     read: Callable[[int], bytes]
@@ -95,7 +93,7 @@ def gcz_blocks(file: BinaryIO) -> Blocks:
     header = GCZ_HEADER.unpack(file.read(GCZ_HEADER.size))
     size, count = header[4:]
     pointers = struct.unpack(f"<{count}Q", file.read(8 * count))
-    # a 32 bit hash per block follows the pointers
+    # a 32 bit hash per block follows
     data = GCZ_HEADER.size + 12 * count
     ends = [pointer & ~GCZ_RAW for pointer in pointers[1:]] + [header[2]]
 
@@ -155,7 +153,6 @@ class Disc:
 
 
 def is_melee(path: Path) -> bool:
-    """NTSC 1.02 is the only version the patch fits."""
     try:
         with path.open("rb") as file:
             if file.read(MAGIC_SIZE) in WIA_MAGICS:
@@ -172,7 +169,7 @@ def is_melee(path: Path) -> bool:
 
 
 def dol_sha1(path: Path) -> str | None:
-    """Tells a clean disc from another mod's. None for wia and rvz, which need a tool to read."""
+    """Tells a clean disc from another mod's."""
     with path.open("rb") as file:
         if file.read(MAGIC_SIZE) in WIA_MAGICS:
             return None
@@ -183,10 +180,9 @@ def dol_sha1(path: Path) -> str | None:
 
 
 def read_table(table: bytes) -> Iterator[tuple[str, int, int, bool]]:
-    """Path, offset and size of every file and folder, folders first."""
     count = ENTRY.unpack_from(table)[2]
     names = count * ENTRY.size
-    # open folders as path prefix and the index they end at
+    # path prefix and end index of open folders
     folders = [("", count)]
     for index in range(1, count):
         while index >= folders[-1][1]:
@@ -204,7 +200,6 @@ def read_table(table: bytes) -> Iterator[tuple[str, int, int, bool]]:
 
 
 def converters(source: Path, target: Path, beside: list[Path]) -> Iterator[list[str]]:
-    """Commands that write the source as a plain iso."""
     folders = [BIN_DIR, *beside]
     search = os.pathsep.join([*map(str, folders), os.environ.get("PATH", "")])
     nodtool = shutil.which("nodtool", path=search)
@@ -234,7 +229,6 @@ def convert(source: Path, target: Path, beside: list[Path]) -> None:
 
 
 def extract(source: Path, target: Path, beside: list[Path] | None = None) -> None:
-    """Writes sys/ and files/ like Dolphin's Extract Entire Disc. Tools beside unpack wia and rvz."""
     with source.open("rb") as file:
         compressed = file.read(MAGIC_SIZE) in WIA_MAGICS
     if compressed:
@@ -271,7 +265,6 @@ def align(offset: int) -> int:
 
 
 class Table:
-    """The file table of a folder, files placed one after another from start."""
 
     def __init__(self, folder: Path):
         self.rows: list[list[int]] = []
@@ -308,7 +301,6 @@ class Table:
 
 
 def build(game: Path, target: Path) -> None:
-    """Writes an extracted game back into one plain iso."""
     system = game / "sys"
     dol = (system / "main.dol").read_bytes()
     apploader = (system / "apploader.img").read_bytes()

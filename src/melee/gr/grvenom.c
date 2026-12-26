@@ -1,7 +1,7 @@
 #include "grvenom.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -734,7 +734,7 @@ void grVenom_80204284(Ground_GObj* gobj)
 
     lb_800115F4();
 #ifndef MUST_MATCH
-    if (modHazardsActive(St_Kind_Venom))
+    if (hazards_active(St_Kind_Venom))
 #endif
         grVenom_8020362C();
     Ground_UpdateMapColl(gobj);

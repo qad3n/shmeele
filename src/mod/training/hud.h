@@ -1,48 +1,66 @@
 #ifndef MOD_TRAINING_HUD_H
 #define MOD_TRAINING_HUD_H
 
+#include <mod/core/label.h>
+#include <mod/training/shapes.h>
+
+extern "C"
+{
 #include <Runtime/platform.h>
 
 #include <sysdolphin/baselib/forward.h>
 
 #include <dolphin/gx/GXStruct.h>
 #include <dolphin/mtx.h>
-#include <mod/core/label.h>
-#include <mod/training/shapes.h>
+}
 
-#define kHudPlayers 6
-#define kHudChars 32
-// the sis font only has these marks as full width sjis
-#define kHudPlus "\x81\x7B"
-#define kHudPercent "\x81\x93"
-
-typedef struct HudLine
+namespace hud
 {
-	HSD_Text* text;
-	HSD_Text* shadow;
-	char shown[kHudChars];
-} HudLine;
+	const s32 kPlayers = 6;
+	const s32 kChars = 32;
+	// full width sjis marks
+	const char kPlus[] = "\x81\x7B";
+	const char kPercent[] = "\x81\x93";
 
-void modHudCreate(void);
-void modHudDestroy(void);
+	// text over its own drop shadow
+	class Line
+	{
+	public:
+		void create(const GXColor& color, label::Align align);
+		void create(const GXColor& color, f32 width, f32 height);
+		void forget();
+		void free();
 
-f32 modHudHeight(void);
-f32 modHudBottom(void);
-bool modHudPlaying(s32 player);
-bool modHudVisible(s32 player);
-f32 modHudX(s32 player);
-f32 modHudY(void);
+		bool ready() const { return m_text != NULL; }
+		HSD_Text* text() const { return m_text; }
+		HSD_Text* shadow() const { return m_shadow; }
 
-void modHudAdd(HudLine* line, GXColor* color, LabelAlign align);
-void modHudAddSized(HudLine* line, GXColor* color, f32 width, f32 height);
-void modHudFree(HudLine* line);
-void modHudPlace(HudLine* line, f32 x, f32 y);
-void modHudWrite(HudLine* line, const char* str);
-void modHudShow(HudLine* line, bool shown);
-void modHudScale(HudLine* line, f32 scale);
-void modHudColor(HudLine* line, GXColor* color);
+		void place(f32 x, f32 y);
+		void write(const char* str);
+		void show(bool shown);
+		void scale(f32 scale);
+		void tint(const GXColor& color);
 
-void modHudDot(f32 x, f32 y, f32 radius, const ShapeStyle* style);
-void modHudRect(f32 x, f32 y, f32 width, f32 height, GXColor* color);
+	private:
+		void build(const GXColor& color, f32 width, f32 height, label::Align align);
+
+		HSD_Text* m_text;
+		HSD_Text* m_shadow;
+		char m_shown[kChars];
+	};
+
+	void create();
+	void destroy();
+
+	f32 height();
+	f32 bottom();
+	bool playing(s32 player);
+	bool visible(s32 player);
+	f32 x(s32 player);
+	f32 y();
+
+	void dot(f32 x, f32 y, f32 radius, const shapes::Style& style);
+	void rect(f32 x, f32 y, f32 width, f32 height, const GXColor& color);
+}
 
 #endif

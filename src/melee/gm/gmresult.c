@@ -84,7 +84,7 @@ HSD_Archive* lbl_804D65B8;
 #include <sysdolphin/baselib/jobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/art.h>
+#include <mod/hooks/art.h>
 #endif
 
 MatchEnd* fn_80174274(void)
@@ -1149,7 +1149,7 @@ void fn_80175DC8(HSD_GObj* gobj)
         jobj = HSD_JObjLoadJoint(model->joint);
         HSD_GObjObject_80390A70(gobj, HSD_GObj_JObjKind, jobj);
 #ifndef MUST_MATCH
-        GObj_SetupGXLink(gobj, modArtDrawResults, 11, 0);
+        GObj_SetupGXLink(gobj, art_results, 11, 0);
 #else
         GObj_SetupGXLink(gobj, fn_80175038, 11, 0);
 #endif
@@ -1789,7 +1789,7 @@ void gm_Scene_Results_OnEnter(void* arg0_)
     un_802FF1B4();
     gmResultLoadArchive(data);
 #ifndef MUST_MATCH
-    modArtLoadResults();
+    art_reload();
 #endif
     fn_80176A6C();
     light_gobj = GObj_Create(0xB, 3, 0);

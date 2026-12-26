@@ -1,9 +1,9 @@
-# black armor and tunic with gold trim, crimson scarf and cape
+# black armor with a crimson cape
 character = "Roy"
 base = "Nr"
 name = "Obsidian"
 
-# armor, tunic and boots
+# armor and tunic and boots
 [[swap]]
 from = "#243b64"
 to = "#26262e"

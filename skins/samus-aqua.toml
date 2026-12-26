@@ -1,5 +1,3 @@
-# portrait for the imported Samus - Aqua pack, drawn from the
-# default costume art, its own stock icon stays
 character = "Samus"
 base = "Nr"
 name = "Aqua"

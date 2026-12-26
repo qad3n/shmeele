@@ -1,13 +1,19 @@
 #ifndef MOD_TRAINING_LEDGE_H
 #define MOD_TRAINING_LEDGE_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
 
 #include <dolphin/types.h>
+}
 
-bool modLedgeOn(void);
-void modLedgeCreate(void);
-void modLedgeUpdate(s32 player);
-bool modLedgeStatus(s32 player, char* str);
+namespace ledge
+{
+	bool on();
+	void create();
+	void update(s32 player);
+	bool status(s32 player, char* str);
+}
 
 #endif

@@ -1,8 +1,14 @@
 #ifndef MOD_TRAINING_WORLD_H
 #define MOD_TRAINING_WORLD_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
+}
 
-void modWorldDraw(void);
+namespace world
+{
+	void draw();
+}
 
 #endif

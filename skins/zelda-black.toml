@@ -1,5 +1,3 @@
-# portrait for the imported Zelda - Black pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Zelda"
 base = "Nr"
 name = "Black"

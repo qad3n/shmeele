@@ -1,9 +1,9 @@
-# a black fox: charcoal fur with pale tips, crimson jacket over black
+# a black fox in a crimson jacket
 character = "Fox"
 base = "Nr"
 name = "Shadow"
 
-# jacket, its green shading turns with it
+# jacket and its green shading
 [[swap]]
 from = "#cedfb2"
 to = "#8c1f28"
@@ -32,7 +32,7 @@ from = "#8f5f16"
 to = "#3a3842"
 range = 28
 
-# cream muzzle, ears and tail tip
+# cream muzzle and ears and tail tip
 [[swap]]
 from = "#f4ecb8"
 to = "#d9d6de"

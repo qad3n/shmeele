@@ -1,13 +1,19 @@
 #ifndef MOD_TRAINING_LANDING_H
 #define MOD_TRAINING_LANDING_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
 
 #include <dolphin/types.h>
+}
 
-bool modLandingOn(void);
-void modLandingCreate(void);
-void modLandingUpdate(s32 player);
-void modLandingDraw(void);
+namespace landing
+{
+	bool on();
+	void create();
+	void update(s32 player);
+	void draw();
+}
 
 #endif

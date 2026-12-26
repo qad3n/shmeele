@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
 
-"""Import custom stage packs and install them for the mod's stage select pages.
-
-A pack lives in stages/<folder>/ with stage.toml, one stage archive, optional
-icon.png, banner.png and .hps music. Build writes every pack to game/files under
-names the mod owns, so no vanilla file is ever replaced.
-"""
-
 import argparse
 import hashlib
 import json
@@ -32,13 +25,11 @@ SPLITS = ROOT / "config" / "GALE01" / "splits.txt"
 
 # names shared with src/mod/stages
 LIST_FILE = "MdList.dat"
-LIST_SYMBOL = "modStageList"
+LIST_SYMBOL = "stageList"
 ART_FILE = "MnSlMod.dat"
-ART_SYMBOL = "modStageArt"
+ART_SYMBOL = "stageArt"
 NAME_SIZE = 24
-# every stage shares this stage select page
 PAGE_NAME = "Custom Stages"
-# sort order on that page, a stage.toml group names one
 GROUPS = ("Smash Series", "Other Stages")
 DEFAULT_GROUP = "Other Stages"
 PAGE_MAX = 8
@@ -51,12 +42,12 @@ TRACK_MAX = 9
 FLAG_HAZARDS = 1 << 0
 FLAG_RESPAWN = 1 << 1
 NO_SET = -1
-# ground code reads one Dream Land callback row per archive set, it has 9
+# Dream Land has 9 archive sets
 GENERIC_SETS = 9
-# MdList keeps one collision bit per created set in a byte
+# one collision bit per set
 COLLISION_SETS = 8
 GENERIC_BASE = "Op"
-# a base init the mod can wrap to draw one set as the backdrop
+# base init with a wrapped backdrop set
 SKY_BASE = "TSk"
 
 ICON_SIZE = (64, 56)
@@ -64,7 +55,7 @@ BANNER_SIZE = (224, 56)
 GX_I4 = 0
 GX_RGB5A3 = 5
 
-# archive code, StKind, decomp source file, label
+# archive code and StKind and source and label
 BASES = [
     ("Iz", 2, "grizumi", "Fountain of Dreams"),
     ("Ps", 3, "grpstadium", "Pokemon Stadium"),
@@ -125,7 +116,7 @@ BASES = [
 BASE_BY_CODE = {row[0]: row for row in BASES}
 BASE_BY_SOURCE = {row[2]: row for row in BASES}
 
-# 5x7 glyphs, one hex byte per row, for art a pack does not ship
+# 5x7 glyphs with one hex byte per row
 FONT = {
     "A": "0E11111F111111",
     "B": "1E11111E11111E",
@@ -234,7 +225,7 @@ def unfilter(raw: bytes, height: int, stride: int, step: int) -> bytearray:
     return out
 
 
-# png color type: channel count
+# png color type to channel count
 PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
@@ -388,7 +379,6 @@ IMAGE_DESC_SIZE = 0x18
 
 
 def write_archive(path: Path, body: bytes, relocs: list, symbol: str) -> None:
-    """One root symbol at the start of the body."""
     tail = b"".join(struct.pack(">I", offset) for offset in sorted(relocs))
     tail += struct.pack(">II", 0, 0) + symbol.encode() + b"\0"
     size = ARCHIVE_HEADER + len(body) + len(tail)
@@ -401,7 +391,7 @@ def name_bytes(text: str) -> bytes:
 
 
 def write_list(path: Path, stages: list) -> None:
-    """Archive layout mirrors Table in src/mod/stages/stages.c."""
+    """Archive layout mirrors Table in src/mod/stages/stages.cpp."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(stages))
     struct.pack_into(">iIi", body, 0, len(stages), TABLE_SIZE, 1)
     struct.pack_into(f"{NAME_SIZE}s", body, TABLE_HEAD, name_bytes(PAGE_NAME))
@@ -423,7 +413,7 @@ def write_list(path: Path, stages: list) -> None:
 
 
 def write_art(path: Path, stages: list) -> None:
-    """Archive layout mirrors Art in src/mod/stages/stages.c."""
+    """Archive layout mirrors Art in src/mod/stages/stages.cpp."""
     descs = ART_SIZE * len(stages)
     images = align(descs + IMAGE_DESC_SIZE * 2 * len(stages), IMAGE_ALIGN)
     body = bytearray(images)
@@ -451,7 +441,6 @@ JOINT_ROW_SIZE = 6
 
 
 class Archive:
-    """HSD archive body with its relocations and root symbols."""
 
     def __init__(self, path: Path):
         data = path.read_bytes()
@@ -515,7 +504,7 @@ class Archive:
 
 
 def broken_binds(archive: Archive) -> list:
-    """Model sets that count binds but have no bind table."""
+    """Model sets with binds but no table."""
     head = archive.symbols["map_head"]
     sets, count = struct.unpack(">Ii", archive.body[head + 8 : head + 16])
     return [
@@ -527,7 +516,6 @@ def broken_binds(archive: Archive) -> list:
 
 
 def model_sets(archive: Archive) -> list:
-    """Bind count of every model set map_head lists."""
     head = archive.symbols["map_head"]
     sets, count = struct.unpack(">Ii", archive.body[head + 8 : head + 16])
     return [
@@ -549,7 +537,6 @@ def vanilla_sets(base: tuple) -> int:
 
 
 def param_rows(archive: Archive) -> tuple:
-    """Body offset and count of the per StKind rows of grGroundParam."""
     missing = [name for name in REQUIRED_SYMBOLS if name not in archive.symbols]
     if missing:
         raise PackError(f"{archive.name} has no {', '.join(missing)}")
@@ -558,7 +545,6 @@ def param_rows(archive: Archive) -> tuple:
 
 
 def stage_kinds(path: Path) -> list:
-    """StKinds the archive carries param rows for."""
     archive = Archive(path)
     rows, count = param_rows(archive)
     return [
@@ -568,7 +554,7 @@ def stage_kinds(path: Path) -> list:
 
 
 def retarget(path: Path, kind: int) -> None:
-    """m-ex reads the first param row whatever its StKind, the game looks the row up."""
+    """m-ex reads row 0 for any StKind."""
     archive = Archive(path)
     rows, count = param_rows(archive)
     if count == 0:
@@ -647,7 +633,6 @@ def load_stage(folder: Path) -> Stage:
 
 
 def check_init(stage: Stage, archive: Archive) -> None:
-    """Refuse a pack whose init would touch a model set the archive lacks."""
     name = stage.folder.name
     sets = model_sets(archive)
     if stage.sets == 0:
@@ -704,7 +689,7 @@ def check_init(stage: Stage, archive: Archive) -> None:
 
 def load_stages() -> list:
     folders = [path.parent for path in STAGES_DIR.glob("*/stage.toml")]
-    # windows paths sort without letter case, which would move save bits
+    # sorted without letter case like windows
     folders.sort(key=lambda folder: folder.name)
     if len(folders) > STAGE_MAX:
         raise PackError(f"{len(folders)} stages, the mod holds {STAGE_MAX}")
@@ -752,14 +737,12 @@ def build() -> None:
 
 
 def installed() -> list:
-    """Files the last build put into game/files."""
     tables = [FILES_DIR / LIST_FILE, FILES_DIR / ART_FILE]
     owned = [*FILES_DIR.glob(STAGE_GLOB), *AUDIO_DIR.glob(TRACK_GLOB), *tables]
     return sorted(path for path in owned if path.exists())
 
 
 def text_ranges() -> list:
-    """Code ranges of the stage sources, to find the base a pack points at."""
     ranges = []
     source = None
     for line in SPLITS.read_text(encoding="utf-8").splitlines():
@@ -791,13 +774,12 @@ def base_from_name(name: str) -> tuple:
 
 @dataclass
 class Init:
-    """What an m-ex in-file init does that the mod's generic init repeats."""
 
     sets: int = 0
     sky: int = NO_SET
     lights: int = NO_SET
     respawn: bool = False
-    # sets whose init binds collision, the others only start their animation
+    # sets whose init binds collision
     collision: list = field(default_factory=list)
 
 
@@ -811,7 +793,7 @@ class Pack:
     banner: Path | None = None
     tracks: list = field(default_factory=list)
     init: Init = field(default_factory=Init)
-    # model set to the GrJoint rows m-ex binds from the stage descriptor
+    # model set to its GrJoint rows
     joints: dict = field(default_factory=dict)
 
 
@@ -852,13 +834,12 @@ def find_named(root: Path, name: str) -> Path | None:
     return next((path for path in sorted(root.rglob(name)) if path.is_file()), None)
 
 
-# m-ex stage.json pointers to vanilla stage data or code, most telling first
+# most telling pointers first
 JSON_POINTERS = ("mapDescPointer", "onStageInit", "onStageLoad")
 NO_POINTER = (0, 0xFFFFFFFF, -1)
 
 
 def json_base(config: dict) -> tuple:
-    """Base stage from the first stage.json pointer into vanilla stage code."""
     pointers = [config.get(key, 0) for key in JSON_POINTERS]
     pointers = [pointer for pointer in pointers if pointer not in NO_POINTER]
     if not pointers:
@@ -912,7 +893,7 @@ def bare_packs(folder: Path, root: Path) -> list:
     return packs
 
 
-# m-ex build tables, offsets from the MxDt.dat mexData and MnSlMap.usd mexMapData roots
+# offsets from mexData and mexMapData
 MEX_DATA = "MxDt.dat"
 MEX_MAP = "MnSlMap.usd"
 VANILLA_GROUNDS = 71
@@ -1001,7 +982,6 @@ def decode_image(archive: Archive, desc: int, tlut: list | None) -> Image:
 
 
 def tex_anim(archive: Archive, joint: int | None) -> int | None:
-    """First texture animation under a material animation joint tree."""
     if joint is None:
         return None
     material = archive.pointer(joint + 8)
@@ -1037,7 +1017,6 @@ def tex_images(archive: Archive, joint: int | None) -> list:
 
 
 def mex_art(files: Path) -> dict:
-    """Icon and name tag per StKind from the m-ex stage select icons."""
     data = Archive(files / MEX_DATA)
     root = data.symbols["mexData"]
     count = data.word(data.follow(root + Mex.metadata) + Mex.icon_count)
@@ -1046,7 +1025,7 @@ def mex_art(files: Path) -> dict:
     map_root = menu.symbols["mexMapData"]
     icons = tex_images(menu, menu.pointer(map_root + Mex.map_icons))
     names = tex_images(menu, menu.pointer(map_root + Mex.map_names))
-    # the icon list leads with images that have no name tag, the locked and blank icons
+    # the locked and blank icons
     lead = len(icons) - len(names)
     art = {}
     for index in range(min(count, len(names))):
@@ -1072,14 +1051,14 @@ def disc_file(folder: Path, name: str) -> Path:
 
 
 class Code:
-    """Vanilla 1.02 addresses m-ex in-file code and descriptors use."""
+    """Vanilla 1.02 addresses m-ex code uses."""
 
     sky_init = 0x80211110  # grOldPupupu_80211110
-    map_anim = 0x802239F0  # grTSeak stageGObj0_OnInit, animation only
+    map_anim = 0x802239F0  # grTSeak stageGObj0_OnInit
     map_collision = 0x801C2ED0  # Ground_InitMapColl
-    # grTSeak stageGObj1_OnInit and stageGObj2_OnInit, collision and animation
+    # grTSeak stageGObj1_OnInit and stageGObj2_OnInit
     collision_inits = (0x80223ABC, 0x80223A2C)
-    map_create = 0x80223908  # grTSeak_80223908, m-ex reads the stage's own table
+    map_create = 0x80223908  # grTSeak_80223908
     material = 0x801C8858  # grMaterial_801C8858
     stage_info_high = 0x8049
     stage_info_low = 0xE6C8
@@ -1127,7 +1106,6 @@ def code_end(archive: Archive, code: int) -> int:
 
 
 def file_init(archive: Archive) -> Init:
-    """Read the in-file init m-ex runs instead of the base stage's (grFunction)."""
     at = archive.symbols["grFunction"]
     code, relocs, count, replaces, replace_count = struct.unpack(
         ">IIiIi", archive.body[at : at + GR_FUNCTION_SIZE]
@@ -1159,7 +1137,7 @@ def file_init(archive: Archive) -> Init:
         return archive.word(code + offset)
 
     def calls(start: int, callee: int) -> list:
-        """Direct calls, and calls through a pointer word the code loads."""
+        """Direct calls and calls through pointer words."""
         found = []
         loaded = None
         for offset in span(start):
@@ -1243,7 +1221,7 @@ def file_init(archive: Archive) -> Init:
 
 
 def descriptor_sky(data: Archive, desc: int) -> int:
-    """A vanilla base table row m-ex points at Dream Land's sky init instead."""
+    """A base row with Dream Land's sky init."""
     table = data.pointer(desc + Mex.desc_callbacks)
     if table is None:
         return NO_SET
@@ -1268,7 +1246,7 @@ def descriptor_joints(data: Archive, desc: int) -> dict:
 
 
 def bind_joints(path: Path, joints: dict) -> None:
-    """Descriptor joints become the model set's own binds, ground code reads both."""
+    """Descriptor joints become the set's binds."""
     archive = Archive(path)
     head = archive.symbols["map_head"]
     sets = archive.follow(head + 8)
@@ -1285,7 +1263,6 @@ def bind_joints(path: Path, joints: dict) -> None:
 
 
 def mex_packs(files: Path, root: Path) -> list:
-    """Every stage an m-ex build adds, on the vanilla code its descriptor points at."""
     data = Archive(files / MEX_DATA)
     top = data.symbols["mexData"]
     music = data.follow(top + Mex.music)
@@ -1389,11 +1366,10 @@ def init_toml(init: Init) -> str:
     lines = []
     if init.sets:
         lines += [
-            "# the archive's own init code cannot run, a generic init creates",
-            "# model sets 0 to sets - 1, lights is the set giving lights and fog",
+            "# model sets the generic init creates",
             f"sets = {init.sets}",
             f"lights = {init.lights}",
-            "# sets the init binds collision for, the others only animate",
+            "# sets whose init binds collision",
             f"collision = {init.collision}",
         ]
     if init.sky != NO_SET:
@@ -1427,11 +1403,11 @@ def save_pack(pack: Pack) -> None:
         shutil.copy2(track, folder / track.name)
     (folder / "stage.toml").write_text(
         f"name = {toml_string(pack.name)}\n"
-        f"# stage the archive is built on: {pack.base[3]}\n"
+        f"# built on {pack.base[3]}\n"
         f"base = {toml_string(pack.base[0])}\n"
         f"# true keeps that stage's hazards\n"
         f"hazards = {str(pack.hazards).lower()}\n"
-        f"# sort group on the stage select page, one of {', '.join(GROUPS)}\n"
+        "# sort group on the stage select page\n"
         f"group = {toml_string(DEFAULT_GROUP)}\n"
         f"{init_toml(pack.init)}",
         encoding="utf-8",

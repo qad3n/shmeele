@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Checks that keep mod code apart from the game's code. Run by tools/mod.py build."""
 
 import re
 import subprocess
@@ -8,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MOD_DIR = ROOT / "src" / "mod"
-# trees the mod may only reach through guarded lines
+# trees with guarded lines only
 GAME_DIRS = [
     "src/melee",
     "src/sysdolphin",
@@ -19,32 +18,33 @@ GAME_DIRS = [
     "extern",
 ]
 GUARD = "MUST_MATCH"
-# the game code as upstream has it, the mod commits sit on top
 UPSTREAM = "upstream/master"
 DIRECTIVE = re.compile(r"#\s*(ifndef|ifdef|if|elif|else|endif)\b\s*(.*)")
 OPENERS = ("if", "ifdef", "ifndef")
-MOD_CALL = re.compile(r"\bmod[A-Z]\w*")
+# hook names like costume_sync
+HOOK = re.compile(r"\b([a-z]+_[a-z]+)\(")
+MOD_INCLUDE = re.compile(r"<(mod/[^>]+)>")
+HOOKS = "mod/hooks/"
+SOURCES = (".c", ".cpp")
+HEADERS = (".h",)
 OBJECT = re.compile(r'Object\(\s*\w+,\s*"(mod/[^"]+)"')
-# calls that stop the game on a missing file or a full heap, draw from the gameplay rng
-# or log without a level
 BANNED = {
-    "lbArchive_LoadArchive": "use modArchiveOpen, it gives NULL where this asserts",
-    "lbArchive_LoadSymbols": "use modArchiveOpen, it gives NULL where this asserts",
-    "HSD_MemAlloc": "asserts on a full heap, use static storage or modHeapAlloc",
-    "OSAllocFromHeap": "can take the last memory the game needs, use modHeapAlloc",
+    "lbArchive_LoadArchive": "use archive::open, it gives NULL where this asserts",
+    "lbArchive_LoadSymbols": "use archive::open, it gives NULL where this asserts",
+    "HSD_MemAlloc": "asserts on a full heap, use static storage or heap::alloc",
+    "OSAllocFromHeap": "can take the last memory the game needs, use heap::alloc",
     "HSD_Randi": "gameplay rng",
     "HSD_Randf": "gameplay rng",
     "HSD_Rand": "gameplay rng",
-    "OSReport": "a log line needs a level, use modLogDebug, Info, Warn or Error",
+    "OSReport": "a log line needs a level, use log::debug, info, warn or error",
 }
-# reviewed uses of a banned call: file -> calls
 ALLOWED = {
-    # the one allocator, it leaves the game its reserve
-    "core/heap.c": {"OSAllocFromHeap"},
+    # the one allocator
+    "core/heap.cpp": {"OSAllocFromHeap"},
     # the one logger
-    "core/log.c": {"OSReport"},
-    # one menu draw over vanilla and mod stages, only with a mod stage in random
-    "stages/page.c": {"HSD_Randi"},
+    "core/log.cpp": {"OSReport"},
+    # one menu draw
+    "stages/page.cpp": {"HSD_Randi"},
 }
 
 
@@ -60,9 +60,9 @@ def git(*args: str) -> str:
 
 
 def matching_view(text: str) -> str:
-    """The source the matching build compiles: guard blocks resolved with the guard defined."""
+    """The source the matching build compiles."""
     kept: list[str] = []
-    # one entry per open conditional: None for a foreign one, else whether its lines are live
+    # None for foreign or whether it is live
     stack: list[bool | None] = []
     for line in text.splitlines():
         match = DIRECTIVE.match(line.strip())
@@ -97,7 +97,6 @@ def upstream_base() -> str:
 
 
 def check_guards() -> list[str]:
-    """Every edit to a game file since upstream sits inside a guard block, so the matching build sees upstream code."""
     errors = []
     base = upstream_base()
     diff = git("diff", "--name-status", "--no-renames", base, "--", *GAME_DIRS)
@@ -124,29 +123,41 @@ def check_guards() -> list[str]:
 
 
 def check_hooks() -> list[str]:
-    """A game file names mod code only inside a guard block."""
     errors = []
+    declared = {
+        name
+        for path in (ROOT / "src" / HOOKS).glob("*.h")
+        for name in HOOK.findall(path.read_text(encoding="utf-8"))
+    }
+    call = re.compile(rf"\b(?:{'|'.join(sorted(declared))})\b")
     for folder in GAME_DIRS:
         for path in (ROOT / folder).rglob("*.[ch]"):
             text = path.read_text(errors="replace", encoding="utf-8")
-            if "mod" not in text:
+            if "<mod/" not in text:
                 continue
+            errors += [
+                f"{path.relative_to(ROOT)}: includes {name}, game files take <{HOOKS}*.h>"
+                for name in MOD_INCLUDE.findall(text)
+                if not name.startswith(HOOKS)
+            ]
             visible = matching_view(text)
-            for call in sorted(set(MOD_CALL.findall(text))):
-                if call in visible:
-                    errors.append(
-                        f"{path.relative_to(ROOT)}: {call} is outside #ifndef {GUARD}"
-                    )
+            errors += [
+                f"{path.relative_to(ROOT)}: {name} is outside #ifndef {GUARD}"
+                for name in sorted(set(call.findall(visible)))
+            ]
     return errors
 
 
+def mod_files(*suffixes: str) -> list[Path]:
+    return sorted(path for path in MOD_DIR.rglob("*") if path.suffix in suffixes)
+
+
 def check_registered() -> list[str]:
-    """Every mod source builds, and every registered mod object exists."""
     registered = set(
         OBJECT.findall((ROOT / "configure.py").read_text(encoding="utf-8"))
     )
     sources = {
-        f"mod/{path.relative_to(MOD_DIR).as_posix()}" for path in MOD_DIR.rglob("*.c")
+        f"mod/{path.relative_to(MOD_DIR).as_posix()}" for path in mod_files(*SOURCES)
     }
     errors = [
         f"src/{name}: not registered in configure.py"
@@ -160,9 +171,8 @@ def check_registered() -> list[str]:
 
 
 def check_banned() -> list[str]:
-    """Mod code stays off the calls that hang the game or move the gameplay rng."""
     errors = []
-    for path in sorted(MOD_DIR.rglob("*.[ch]")):
+    for path in mod_files(*SOURCES, *HEADERS):
         name = path.relative_to(MOD_DIR).as_posix()
         code = re.sub(
             r"/\*.*?\*/|//[^\n]*", "", path.read_text(encoding="utf-8"), flags=re.S

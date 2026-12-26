@@ -1,4 +1,4 @@
-# the colors of the masked knight: indigo body on violet feet
+# the colors of the masked knight
 character = "Kirby"
 base = "Nr"
 name = "Meta"
@@ -43,7 +43,7 @@ range = 22
 textures = []
 paint = true
 
-# light skin between the eyes on the stock icon
+# light skin on the stock icon
 [[swap]]
 from = "#fff4f8"
 to = "#5e68bc"

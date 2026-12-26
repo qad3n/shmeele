@@ -32,8 +32,8 @@
 #include <sysdolphin/baselib/synth.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/voice.h>
-#include <mod/stages/loader.h>
+#include <mod/hooks/loader.h>
+#include <mod/hooks/voice.h>
 #endif
 
 /// Sound object userdata (0x48 bytes, allocated by HSD_ObjAlloc)
@@ -725,7 +725,7 @@ static inline const char* getHPSFile(int arg0)
     } else {
 #ifndef MUST_MATCH
         strcpy(&cur_hps_file[hps_stem_pos],
-               modLoaderTrack(arg0, hps_files[arg0]));
+               loader_track(arg0, hps_files[arg0]));
 #else
         strcpy(&cur_hps_file[hps_stem_pos], hps_files[arg0]);
 #endif
@@ -2148,8 +2148,8 @@ void lbAudioAx_80027168(void)
 
 #ifndef MUST_MATCH
     lbl_804D6438 = lbl_804D643C + lbl_804D6440 +
-                   modVoiceRoom(lbl_804D6444, lbl_804337C4,
-                                       lbl_80433984, offsets_arr_803BC4E4);
+                   voice_room(lbl_804D6444, lbl_804337C4, lbl_80433984,
+                              offsets_arr_803BC4E4);
 #endif
 
     fn_800268B4();
@@ -2226,8 +2226,7 @@ void lbAudioAx_8002785C(void)
     lbl_804D38D8 = s32_arr_803BB6B0[Stage_8022519C(stkind)][1];
     result |= lbAudioAx_80026EBC(stkind);
 #ifndef MUST_MATCH
-    result |=
-        modVoiceBanks(result, offsets_arr_803BC4E4, lbl_804D6444);
+    result |= voice_banks(result, offsets_arr_803BC4E4, lbl_804D6444);
 #endif
 
     if (result) {
@@ -2236,7 +2235,7 @@ void lbAudioAx_8002785C(void)
         lbAudioAx_80027168();
         lbAudioAx_80027648();
 #ifndef MUST_MATCH
-        modVoiceLoad();
+        voice_load();
 #endif
     }
 }

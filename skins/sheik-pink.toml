@@ -3,7 +3,7 @@ character = "Sheik"
 base = "Nr"
 name = "Pink"
 
-# the head wrap on the stock icon is shaded in a blue gray that stays
+# the stock icon head wrap stays
 [[swap]]
 from = "#638494"
 to = "#638494"

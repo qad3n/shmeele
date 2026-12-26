@@ -1,7 +1,7 @@
 #include "grizumi.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include "granime.h"
@@ -429,7 +429,7 @@ void grIzumi_801CC358(Ground_GObj* gobj)
                 HSD_Randf() * (yakumono_param->x40 + yakumono_param->x44 +
                                yakumono_param->x48);
 #ifndef MUST_MATCH
-            if (!modHazardsActive(St_Kind_Izumi)) {
+            if (!hazards_active(St_Kind_Izumi)) {
                 gp->u.izumi3.xC6 =
                     rand_range(yakumono_param->x3C, yakumono_param->x38);
                 break;

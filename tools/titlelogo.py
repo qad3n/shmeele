@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
 
-"""Build the title screen's "ShMelee" logo word from the game's own art.
-
-The word under SUPER SMASH BROS. is three textures: the letters, the same
-letters with lit edges and a soft glow. Each one is widened by a drawn S and an h
-cut from the vanilla Sudden Death banner, finished like the letters beside them,
-which stay as they are. Written to game/files for src/mod/title/logo.c. Nothing from the
-disc is stored in the repo.
-"""
-
 import argparse
 import struct
 import sys
@@ -28,18 +19,17 @@ SOURCE_FILE = stagepack.FILES_DIR / "GmTtAll.usd"
 JOINT_SYMBOL = "TtlMoji_Top_joint"
 MATANIM_SYMBOL = "TtlMoji_Top_matanim_joint"
 
-# names shared with src/mod/title/logo.c
+# names shared with src/mod/title/logo.cpp
 ART_FILE = "GmTtMod.dat"
-ART_SYMBOL = "modTitleLogoArt"
+ART_SYMBOL = "logoArt"
 
 GX_I4 = 0
 GX_I8 = 1
-WORD_JOINT = 23  # tree order, the glow follows it
+WORD_JOINT = 23  # tree order
 GLOW_JOINT = 24
 
 
 class Offset:
-    """HSD struct fields the banner tool does not read."""
 
     ANIM_CHILD = 0x0
     ANIM_NEXT = 0x4
@@ -50,7 +40,6 @@ class Offset:
 
 @dataclass(frozen=True)
 class Letter:
-    """A letter cut from a vanilla banner, its width in texture pixels."""
 
     model: int
     place: int  # position among the letters of that banner
@@ -59,14 +48,13 @@ class Letter:
 
 @dataclass(frozen=True)
 class DrawnLetter:
-    """A round letter that reads the same upside down, in texture pixels."""
 
-    notch: tuple  # corners of the upper opening as column and row
-    curve: float  # superellipse power of the outline, 2 is an ellipse
+    notch: tuple  # upper opening corners as column and row
+    curve: float  # superellipse power of the outline
     width: int
 
 
-# the strokes of the Success! banner's S are thinner than the smear
+# thinner strokes than the smear
 DRAWN_S = DrawnLetter(
     notch=(
         (14, 6.5),
@@ -89,7 +77,7 @@ LETTERS = [DRAWN_S, Letter(banner.Model.DEATH, -1, 36)]
 
 
 class Row:
-    """Letter placement in texture pixels, sized against the M."""
+    """Letter placement in texture pixels."""
 
     GAP = 4
     TOP = 3
@@ -100,20 +88,18 @@ ADDED = sum(letter.width + Row.GAP for letter in LETTERS)
 
 
 class Finish:
-    """Look of the vanilla letters, measured on GmTtAll.usd."""
 
-    SMEAR = 7  # rows the letters are blurred over, up and down only
+    SMEAR = 7
     FACE = 238
     LIT_FACE = 170
     LIT_EDGE = 255
     EDGE = 2.0
     GLOW_SPREAD = (5, 19)  # rows then columns
     GLOW_FACE = 241
-    GLOW_PAD = 8  # columns the glow reaches past the word on each side
+    GLOW_PAD = 8
 
 
 def joints(archive: banner.Archive, joint: int, anim: int):
-    """Joints in tree order with the material anim node beside each."""
     while joint:
         yield joint, anim
         child = archive.pointer(anim + Offset.ANIM_CHILD) if anim else 0
@@ -137,7 +123,6 @@ def read_image(archive: banner.Archive, desc: int, wanted: int) -> np.ndarray:
 
 
 def vanilla_word() -> tuple:
-    """The letters, the lit letters and the glow."""
     archive = banner.Archive(SOURCE_FILE)
     tree = list(
         joints(archive, archive.roots[JOINT_SYMBOL], archive.roots[MATANIM_SYMBOL])
@@ -154,7 +139,6 @@ def vanilla_word() -> tuple:
 
 
 def cut(look: Letter, ringed: bool) -> np.ndarray:
-    """Tight mask of a banner letter, its ring makes it heavier."""
     rgba = banner.texture(banner.Archive(banner.SOURCE_FILE), look.model).rgba()
     body = banner.fill_body(rgba)
     if ringed:
@@ -172,7 +156,6 @@ def cut(look: Letter, ringed: bool) -> np.ndarray:
 
 
 def draw(look: DrawnLetter, size: tuple) -> np.ndarray:
-    """Supersampled mask of a drawn letter, size is columns then rows."""
     cols, rows = (np.abs(np.linspace(-1, 1, count)) ** look.curve for count in size)
     body = cols + rows[:, None] <= 1
     corners = [
@@ -185,14 +168,12 @@ def draw(look: DrawnLetter, size: tuple) -> np.ndarray:
 
 
 def borrow(look: Letter, size: tuple, ringed: bool) -> np.ndarray:
-    """Supersampled mask of a banner letter, size is columns then rows."""
     mask = cut(look, ringed).astype(np.uint8) * banner.OPAQUE
     image = Image.fromarray(mask).resize(size, Image.BICUBIC)
     return np.array(image) > banner.OPAQUE // 2
 
 
 def letters(height: int, ringed: bool) -> np.ndarray:
-    """Supersampled new letters on a canvas as high as the word."""
     scale = banner.SUPERSAMPLE
     canvas = np.zeros((height * scale, ADDED * scale), bool)
     left = 0
@@ -216,14 +197,14 @@ def widen(vanilla: np.ndarray, added: np.ndarray) -> np.ndarray:
 def render() -> list:
     """The three textures in the order of Art."""
     plain, lit, glow = vanilla_word()
-    # the ring would close the notches of the letters, their glow needs the weight
+    # heavier letters without the ring
     mask = letters(plain.shape[0], ringed=False)
     heavy = banner.coverage(letters(plain.shape[0], ringed=True))
     face = banner.coverage(mask)
     core = banner.coverage(banner.inside(mask, Finish.EDGE))
     edges = face * Finish.LIT_EDGE - core * (Finish.LIT_EDGE - Finish.LIT_FACE)
 
-    # the glow is the word blurred, so only what the letters add is laid over vanilla
+    # only the added glow is laid over
     pad = Finish.GLOW_PAD
     word = np.pad(smear(heavy), ((0, 0), (pad, plain.shape[1] + pad)))
     halo = ndimage.uniform_filter(word, Finish.GLOW_SPREAD, mode="constant")
@@ -237,7 +218,7 @@ def render() -> list:
 
 
 def write_art(path: Path, images: list) -> None:
-    """Archive layout mirrors Art in src/mod/title/logo.c."""
+    """Archive layout mirrors Art in src/mod/title/logo.cpp."""
     descs = 4 * len(images)
     size = descs + stagepack.IMAGE_DESC_SIZE * len(images)
     body = bytearray(stagepack.align(size, stagepack.IMAGE_ALIGN))

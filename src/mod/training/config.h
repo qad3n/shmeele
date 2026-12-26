@@ -1,87 +1,93 @@
 #ifndef MOD_TRAINING_CONFIG_H
 #define MOD_TRAINING_CONFIG_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
 
 #include <dolphin/types.h>
+}
 
-typedef enum ModSetting
+namespace config
 {
-	ModSettingInputs,
-	ModSettingHitbox,
-	ModSettingFrames,
-	ModSettingLedge,
-	ModSettingStep,
-	ModSettingCombo,
-	ModSettingLaunch,
-	ModSettingTech,
-	ModSettingLanding,
-	ModSettingCount,
-} ModSetting;
+	enum Setting
+	{
+		Inputs,
+		Hitbox,
+		Frames,
+		Ledge,
+		Step,
+		Combo,
+		Launch,
+		Tech,
+		Landing,
+		Count,
+	};
 
-typedef enum ModInputs
-{
-	ModInputsOff,
-	ModInputsOn,
-} ModInputs;
+	enum
+	{
+		InputsOff,
+		InputsOn,
+	};
 
-typedef enum ModHitbox
-{
-	ModHitboxOff,
-	ModHitboxActive,
-	ModHitboxAlways,
-} ModHitbox;
+	enum
+	{
+		HitboxOff,
+		HitboxActive,
+		HitboxAlways,
+	};
 
-typedef enum ModFrames
-{
-	ModFramesOff,
-	ModFramesBasic,
-	ModFramesFull,
-} ModFrames;
+	enum
+	{
+		FramesOff,
+		FramesBasic,
+		FramesFull,
+	};
 
-typedef enum ModLedge
-{
-	ModLedgeOff,
-	ModLedgeOn,
-	ModLedgeBoxes,
-} ModLedge;
+	enum
+	{
+		LedgeOff,
+		LedgeOn,
+		LedgeBoxes,
+	};
 
-typedef enum ModStep
-{
-	ModStepOff,
-	ModStepOn,
-} ModStep;
+	enum
+	{
+		StepOff,
+		StepOn,
+	};
 
-typedef enum ModCombo
-{
-	ModComboOff,
-	ModComboOn,
-} ModCombo;
+	enum
+	{
+		ComboOff,
+		ComboOn,
+	};
 
-typedef enum ModLaunch
-{
-	ModLaunchOff,
-	ModLaunchPath,
-	ModLaunchFull,
-} ModLaunch;
+	enum
+	{
+		LaunchOff,
+		LaunchPath,
+		LaunchFull,
+	};
 
-typedef enum ModTech
-{
-	ModTechOff,
-	ModTechOn,
-} ModTech;
+	enum
+	{
+		TechOff,
+		TechOn,
+	};
 
-typedef enum ModLanding
-{
-	ModLandingOff,
-	ModLandingOn,
-} ModLanding;
+	enum
+	{
+		LandingOff,
+		LandingOn,
+	};
 
-u8 modConfigValue(ModSetting setting);
-void modConfigSet(ModSetting setting, u8 value);
-u8 modConfigCount(ModSetting setting);
-bool modConfigApplies(void);
-void modConfigReport(void);
-bool modConfigTraining(void);
+	u8 value(Setting setting);
+	void set(Setting setting, u8 value);
+	u8 count(Setting setting);
+	bool applies();
+	void report();
+	bool training();
+}
 
 #endif

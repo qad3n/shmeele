@@ -1,5 +1,3 @@
-# portrait for the imported Yoshi - Black pack, drawn from the
-# Bu costume art, its own stock icon stays
 character = "Yoshi"
 base = "Bu"
 name = "Black"

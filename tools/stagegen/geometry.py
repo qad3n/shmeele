@@ -1,5 +1,3 @@
-"""Plane geometry for collision outlines."""
-
 import math
 
 
@@ -16,7 +14,7 @@ def signed_area(loop: list) -> float:
 
 
 def outward_normal(start: list, end: list) -> tuple:
-    """Left of travel, which is outside for a clockwise loop with y up."""
+    """Left of travel."""
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = math.hypot(dx, dy)
     return -dy / length, dx / length
@@ -43,7 +41,6 @@ def simple(loop: list) -> bool:
 
 
 def floor_below(x: float, y: float, floors: list) -> float | None:
-    """Height of the nearest floor segment under a point."""
     best = None
     for start, end in floors:
         left, right = sorted((start, end), key=lambda point: point[0])
@@ -61,8 +58,6 @@ def slope_degrees(start: list, end: list) -> float:
 
 
 def clip(loop: list, level: float, above: bool) -> list:
-    """Sutherland Hodgman against the half plane y >= level, or y <= level."""
-
     def keep(point) -> bool:
         return point[1] >= level if above else point[1] <= level
 

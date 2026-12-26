@@ -1,4 +1,4 @@
-# dusty rose tunic under a wine cape, gold kept
+# dusty rose tunic under a wine cape
 character = "Marth"
 base = "Nr"
 name = "Rose"
@@ -27,7 +27,7 @@ textures = [32, 33, 34, 35, 36, 46, 47]
 art = false
 paint = true
 
-# collar, gloves and armor cloth
+# collar and gloves and armor cloth
 [[swap]]
 from = "#31385a"
 to = "#5a1c38"

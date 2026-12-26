@@ -1,9 +1,9 @@
-# the pale turquoise gown of rosalina with a deep sea bodice
+# the turquoise gown of rosalina
 character = "Peach"
 base = "Gr"
 name = "Rosalina"
 
-# bodice, underskirt and frills
+# bodice and underskirt and frills
 [[swap]]
 from = "#0f4a48"
 to = "#12546e"
@@ -24,7 +24,7 @@ to = "#4aa8b4"
 range = 18
 textures = []
 
-# pale shine in the hair on the stock icon
+# hair shine on the stock icon
 [[swap]]
 from = "#7cc466"
 to = "#8cd4e0"

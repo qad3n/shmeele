@@ -1,7 +1,7 @@
 #include "grinishie2.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -453,7 +453,7 @@ void grInishie2_801FD3CC(HSD_GObj* gobj)
 
     if (gp->u.inishie2.xC4_flags.b3
 #ifndef MUST_MATCH
-        && modHazardsActive(St_Kind_Inishie2)
+        && hazards_active(St_Kind_Inishie2)
 #endif
     )
     {
@@ -570,7 +570,7 @@ void grInishie2_801FD7A8(HSD_GObj* gobj)
 
     if (gp->u.inishie2.xC4_flags.b4
 #ifndef MUST_MATCH
-        && modHazardsActive(St_Kind_Inishie2)
+        && hazards_active(St_Kind_Inishie2)
 #endif
     )
     {

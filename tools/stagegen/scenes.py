@@ -1,5 +1,3 @@
-"""Blender scenes of the vanilla stages, matched to the archive joints that draw them."""
-
 import hashlib
 import json
 from functools import lru_cache
@@ -9,7 +7,7 @@ from PIL import Image
 
 from . import paths, toolchain
 
-# scene folder of the reference repo, stage code of its archive on the disc
+# scene folder and its stage code
 SCENES = [
     ("Battlefield", "NBa"),
     ("Brinstar", "Ze"),
@@ -46,7 +44,6 @@ def code(folder: Path) -> str:
 
 @lru_cache(maxsize=None)
 def dump(stage: str) -> Path:
-    """Dump json and textures of a vanilla archive, made once and cached."""
     folder = paths.DUMPS / stage
     output = folder / "dump.json"
     if not output.exists():
@@ -63,7 +60,6 @@ def pixels(image: Path) -> str:
 
 
 def users(stage: str, data: dict) -> dict:
-    """Texture file of the dump to the joints whose meshes sample it."""
     result = {}
     for gobj in data["map_head"]["gobjs"]:
         for joint in gobj["joints"]:
@@ -79,7 +75,6 @@ def joint_order(key: str) -> list:
 
 
 def find(name: str) -> Path:
-    """A scene folder given as a path or relative to the scene checkout."""
     if not paths.SCENES.exists():
         raise SceneError("the stage scenes are missing, run: tools/stagegen.py setup")
     for folder in (Path(name), paths.SCENES / name):

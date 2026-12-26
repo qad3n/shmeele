@@ -15,7 +15,7 @@
 #include <melee/mn/types.h>
 
 #ifndef MUST_MATCH
-#include <mod/stages/smoke.h>
+#include <mod/hooks/smoke.h>
 #endif
 
 /* 1B13B8 */ static void onEnterDebugVs(GameModeState*);
@@ -198,7 +198,7 @@ void onEnterDebugVs(GameModeState* state)
     gm_LoadAnnouncer();
 #ifndef MUST_MATCH
 #ifdef MOD_STAGE_SMOKE
-    modSmokeSetup(start);
+    smoke_setup(start);
 #endif
 #endif
 }

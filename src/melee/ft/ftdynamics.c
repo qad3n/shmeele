@@ -17,8 +17,8 @@
 #include <sysdolphin/baselib/jobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/dress.h>
-#include <mod/costumes/costume.h>
+#include <mod/hooks/costume.h>
+#include <mod/hooks/dress.h>
 #endif
 
 /* 09CB40 */ static void ftCo_8009CB40(Fighter* fp, ssize_t bone_idx, bool,
@@ -312,13 +312,13 @@ void ftCo_8009DC54(Fighter* fp)
     ssize_t idx;
     ftData* data = fp->ft_data;
 #ifndef MUST_MATCH
-    if (modCostumeBase(fp->kind, fp->costume_id) == 2) {
+    if (costume_base(fp->kind, fp->costume_id) == 2) {
 #else
     if (fp->costume_id == 2) {
 #endif
         idx = 0;
 #ifndef MUST_MATCH
-    } else if (modCostumeBase(fp->kind, fp->costume_id) == 3) {
+    } else if (costume_base(fp->kind, fp->costume_id) == 3) {
 #else
     } else if (fp->costume_id == 3) {
 #endif
@@ -442,7 +442,7 @@ void ftCo_8009E0A8(Fighter_GObj* gobj)
 {
     ftCo_8009DD94(gobj, GET_FIGHTER(gobj)->x2228_b1);
 #ifndef MUST_MATCH
-    modDressUpdate(gobj);
+    dress_update(gobj);
 #endif
 }
 

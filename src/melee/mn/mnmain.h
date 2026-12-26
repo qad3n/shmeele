@@ -25,8 +25,8 @@ typedef struct _MainMenuPanelData {
     /* 0x0002 */ u8 x2;
     /* 0x0003 */ MenuState8 state;
 #ifndef MUST_MATCH
-    HSD_Text* hazards_title;
-    bool hazards_title_hidden;
+    HSD_Text* title;
+    bool covered;
 #endif
 } MainMenuPanelData;
 

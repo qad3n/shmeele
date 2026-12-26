@@ -1,5 +1,3 @@
-# portrait for the imported Ganondorf - Yellow pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Ganondorf"
 base = "Nr"
 name = "Yellow"

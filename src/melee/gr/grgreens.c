@@ -1,7 +1,7 @@
 #include "grgreens.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -424,7 +424,7 @@ void grGreens_80213C10(Ground_GObj* gobj)
 
     gp->u.greens2.x1C++;
 #ifndef MUST_MATCH
-    if (!modHazardsActive(St_Kind_Greens)) {
+    if (!hazards_active(St_Kind_Greens)) {
         gp->u.greens2.x4 = 0;
     }
 #endif

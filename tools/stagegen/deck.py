@@ -1,6 +1,3 @@
-"""The floor and the soft platforms: slabs that follow the collision outline and
-take materials, texture scale and vertex colours from a vanilla slab recipe."""
-
 import random
 from dataclasses import dataclass
 
@@ -9,22 +6,21 @@ import numpy as np
 from . import geometry, kit, source
 from .design import DesignError, Layout, require
 
-# vanilla slabs split the floor into strips this wide and this many rows deep
+# strip width and rows of vanilla slabs
 SPAN = 36.0
 ROWS = 4
-# the joint sits just under the floor so fighters above it cast shadows on it
+# the joint sits just under the floor
 ORIGIN_DROP = 0.5
-# v where the trim texture starts so the first texel row never bleeds in
+# v where the trim texture starts
 TRIM_START = 0.01
 CULL = "front"
-# outline walls whose normal points further down than this are undersides
+# lowest normal of a wall
 UNDER_NORMAL = -0.7
 ROLES = ("top", "trim", "under")
 
 
 @dataclass
 class Recipe:
-    """How one face kind of a slab is textured and tinted."""
 
     material: dict
     tile: list
@@ -35,7 +31,6 @@ class Recipe:
 
 
 class Faces:
-    """Triangles of one material, wound for front face culling."""
 
     def __init__(self, recipe: Recipe):
         self.recipe = recipe
@@ -44,7 +39,7 @@ class Faces:
         self.uvs = []
 
     def quad(self, corners: list, colors: list, uvs: list, outward) -> None:
-        """Two triangles whose winding normal points into the slab, the way vanilla CULLFRONT meshes wind."""
+        """Two triangles wound for CULLFRONT."""
         a, b, c = (np.array(corners[i], dtype=np.float32) for i in range(3))
         order = (0, 1, 2, 0, 2, 3)
         if np.dot(np.cross(b - a, c - a), outward) > 0:
@@ -80,7 +75,6 @@ def recipe(table: dict, role: str, scale: float, where: str) -> Recipe:
 
 
 def chain_height(chain: list, x: float) -> float:
-    """Height of a left to right chain of points at x."""
     for start, end in zip(chain, chain[1:]):
         if start[0] <= x <= end[0]:
             if end[0] == start[0]:
@@ -91,7 +85,6 @@ def chain_height(chain: list, x: float) -> float:
 
 
 def columns(upper: list, lower: list) -> list:
-    """Cuts along x: every outline corner plus even strips between them."""
     corners = sorted({point[0] for point in upper + lower})
     result = [corners[0]]
     for start, end in zip(corners, corners[1:]):
@@ -101,14 +94,13 @@ def columns(upper: list, lower: list) -> list:
 
 
 class Slab:
-    """A slab between an upper and a lower chain of points, extruded from back to front."""
 
     def __init__(
         self, upper: list, lower: list, depth: list, recipes: dict, rng: random.Random
     ):
         self.upper = upper
         self.lower = lower
-        # the lower chain reaches the floor ends along the end walls
+        # the lower chain reaches the floor ends
         self.bottom = upper[:1] + lower + upper[-1:]
         self.back, self.front = depth
         self.faces = {role: Faces(recipes[role]) for role in ROLES}
@@ -130,7 +122,6 @@ class Slab:
                 faces.quad(corners, [tint[key] for key in grid], uvs, (0, 1, 0))
 
     def side(self, z: float, facing: float) -> None:
-        """The front or back face: trim along the floor edge, wall below it."""
         faces = self.faces["trim"]
         tile = faces.recipe.tile
         high = {x: faces.recipe.pick(self.rng) for x in self.cuts}
@@ -147,7 +138,6 @@ class Slab:
             faces.quad(corners, colors, uvs, (0, 0, facing))
 
     def ends(self) -> None:
-        """The walls that close the outline at its ends and underneath."""
         outline = self.upper[-1:] + self.lower[::-1] + self.upper[:1]
         for start, end in zip(outline, outline[1:]):
             if start == end:
@@ -167,7 +157,6 @@ class Slab:
         ]
 
     def under(self, start: list, end: list, normal: tuple) -> None:
-        """An underside face, darker toward the middle of the stage."""
         faces = self.faces["under"]
         tile = faces.recipe.tile
         corners = self.wall_corners(start, end)
@@ -180,7 +169,6 @@ class Slab:
         faces.quad(corners, tints, uvs, (normal[0], normal[1], 0))
 
     def end_wall(self, start: list, end: list, normal: tuple) -> None:
-        """A ledge face, the trim runs around the corner onto it."""
         faces = self.faces["trim"]
         tile = faces.recipe.tile
         run = (self.front - self.back) / tile[0]
@@ -212,14 +200,13 @@ def node(name: str, origin: list, meshes: list, scale: float) -> dict:
         "translate": [origin[0] / scale, origin[1] / scale, 0.0],
         "rotate": kit.IDENTITY,
         "scale": [1.0, 1.0, 1.0],
-        # fighters stand on it, so its materials take their shadows
+        # its materials take fighter shadows
         "shadow": True,
         "meshes": meshes,
     }
 
 
 def nodes(table: dict, layout: Layout, scale: float, seed: int) -> list:
-    """The floor and one node per soft platform, in base archive units."""
     where = "design.toml [deck]"
     rng = random.Random(seed)
     recipes = {role: recipe(table, role, scale, where) for role in ROLES}

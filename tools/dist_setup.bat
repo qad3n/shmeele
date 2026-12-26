@@ -1,8 +1,7 @@
 @echo off
-rem finds python and runs the installer, see setup\setup.py --help
 setlocal
 set "PYTHON="
-rem windows ships a python.exe that only opens the store, so each one has to run
+rem the store python.exe does not run
 py -3 -c "" >nul 2>nul
 if not errorlevel 1 set "PYTHON=py -3"
 if defined PYTHON goto run

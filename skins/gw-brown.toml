@@ -1,0 +1,21 @@
+character = "Mr. Game & Watch"
+base = "Gr"
+name = "Brown"
+
+# body
+[[swap]]
+from = "#006e00"
+to = "#6c3c18"
+range = 40
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#399408"
+to = "#6c3c18"
+range = 40
+textures = []
+
+[parts]
+body = "#6c3c18"
+outline = "#a88468"

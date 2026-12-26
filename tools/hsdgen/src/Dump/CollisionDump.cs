@@ -9,7 +9,7 @@ namespace HsdGen.Dump
 
 		public static JsonObject build(SBM_Coll_Data data)
 		{
-			// the array accessor sizes itself by the buffer which can include alignment padding
+			// the buffer can include alignment padding
 			int count = data._s.GetInt32(CollisionDump.kVertexCount);
 			SBM_CollVertex[] stored = data.Vertices ?? new SBM_CollVertex[0];
 			JsonArray vertices = new JsonArray();
@@ -25,7 +25,7 @@ namespace HsdGen.Dump
 				{
 					["index"] = i,
 					["vertices"] = new JsonArray(line.VertexIndex1, line.VertexIndex2),
-					// HSDRaw names +4 next but the game reads it as the line before this one
+					// the game reads +4 as the previous line
 					["previous"] = line.NextLine,
 					["next"] = line.PreviousLine,
 					["previous_alt"] = line.NextLineAltGroup,

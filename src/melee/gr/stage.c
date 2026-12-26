@@ -10,9 +10,9 @@
 #include <sysdolphin/baselib/random.h>
 
 #ifndef MUST_MATCH
-#include <mod/core/recover.h>
-#include <mod/stages/loader.h>
-#include <mod/stages/music.h>
+#include <mod/hooks/loader.h>
+#include <mod/hooks/music.h>
+#include <mod/hooks/recover.h>
 #endif
 
 /// One #stage_id_map entry: the #GrKind for a #StKind.
@@ -332,7 +332,7 @@ s32 Stage_80225074(s32 arg0)
 
     tmp = Ground_801C28AC(selected_stage.stkind, r31, &spC);
 #ifndef MUST_MATCH
-    spC = modMusicStart(spC);
+    spC = music_start(spC);
 #endif
     lbAudioAx_80023F28(spC);
     Ground_801C5A84(spC);
@@ -495,7 +495,7 @@ struct StageIdMapEntry stage_id_map[] = {
 GrKind Stage_8022519C(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modLoaderBase(stkind);
+    stkind = loader_base(stkind);
 #endif
     return stage_id_map[stkind].grkind;
 }
@@ -503,7 +503,7 @@ GrKind Stage_8022519C(StKind stkind)
 void Stage_802251B4(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modLoaderPreload(stkind);
+    stkind = loader_preload(stkind);
 #endif
     Ground_801C06B8(stage_id_map[stkind].grkind);
 }
@@ -513,8 +513,8 @@ void Stage_802251E8(StKind stkind, s32* _)
     StageIdPair local_data;
 
 #ifndef MUST_MATCH
-    stkind = modLoaderEnter(stkind);
-    modRecoverArm();
+    stkind = loader_enter(stkind);
+    recover_arm();
 #endif
     selected_stage.stkind = stkind;
     selected_stage.entry = &stage_id_map[stkind];

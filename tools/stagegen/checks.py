@@ -1,15 +1,12 @@
-"""Checks every build runs. Ranges come from the vanilla Battlefield, Yoshi's Story and Dream Land dumps."""
-
 from dataclasses import dataclass, field
 
 from . import geometry, layout
 from .design import Layout
 
-# measured vanilla ranges in game units, with a little room on each side
+# vanilla ranges in game units
 LEDGE_X = (50.0, 90.0)
 PLATFORM_HEIGHT = (18.0, 60.0)
 PLATFORM_WIDTH = (20.0, 50.0)
-# a fighter needs this much room to stand between two platform layers
 LAYER_GAP = 14.0
 MAX_FLOOR_SLOPE = 20.0
 SPAWN_DROP = 20.0

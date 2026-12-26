@@ -1,5 +1,3 @@
-# portrait for the imported Mario - Aqua pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Mario"
 base = "Nr"
 name = "Aqua"

@@ -1,7 +1,7 @@
 #include "grflatzone.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include "grdynamicattr.h"
@@ -632,7 +632,7 @@ void grFlatzone_80217EF0(Ground_GObj* gobj)
     if ((s32) gp->u.unk.xC8 > 0) {
         if ((gp->u.unk.xC8 % yakumono_param->unk14) == 0
 #ifndef MUST_MATCH
-            && modHazardsActive(St_Kind_Flatzone)
+            && hazards_active(St_Kind_Flatzone)
 #endif
         )
         {

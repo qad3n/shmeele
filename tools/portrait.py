@@ -1,14 +1,3 @@
-"""Redraw a vanilla portrait part by part.
-
-HAL drew every costume of a character in one pose, so its portraits line up
-pixel for pixel and a pixel's colors across all of them tell its part. Strokes
-in skins/parts/<character>.toml name the parts, segment grows them over the
-picture, and paint gives each part one color under the light, folds and dither
-of the vanilla costume closest to it.
-
-    glove = [[52, 30, 60, 44], [110, 150]]
-"""
-
 import heapq
 import tomllib
 from pathlib import Path
@@ -20,45 +9,44 @@ from scipy.sparse import linalg
 from scipy.spatial import cKDTree
 
 LUMA = np.array([0.299, 0.587, 0.114])
-# a part border is a change of color, shading inside a part a change of brightness
+# color marks borders and brightness marks shading
 LUMA_WEIGHT = 0.45
 STEP_COST = 1e-4
-# weight of a pixel's color against the nearest stroke color of a part
+# weight of color against stroke distance
 LIKENESS = 0.6
-# alpha from which a pixel is the figure, below it is the drop shadow or its rim
+# lowest alpha of the figure
 FIGURE_ALPHA = 200
 RIM_LUMA = 0.08
-# a hole is filled from pixels brighter than this
+# darkest pixel that fills a hole
 FILL_LUMA = 0.25
 SHADE_ENDS = (0.5, 99.5)
 RANK_SHARE = 0.4
 SHADE_BINS = 64
 SHADE_BLUR = 5
-# a part with less brightness range than this has no shading, only noise
+# least brightness range with shading
 FLAT = 0.03
-# pixels this far from another part hold its color unmixed
+# distance from a border with unmixed color
 PURE_REACH = 1
 MIX_REACH = 3
 MIX_LEAST = 3
 DEPTH_FLOOR = 0.12
 DEPTH_TOP = 1.2
 KEEP = "keep"
-# golden ratio, so neighbors in the list land far apart on the color wheel
+# golden ratio
 MAP_STEP = 0.618
-# a part's own color is the middle of its brightness, clear of folds and glints
+# percentiles of a part's own color
 MIDDLE = (35, 65)
-# keeps the ratio of two near black pixels from blowing up
+# guards the ratio of near black pixels
 LIGHT_FLOOR = 0.06
 GRAY = 0.15
-# share of the light above a full color that turns white on plain cloth
+# share of overflow light that turns white
 CLOTH_GLINT = 0.4
-# percentile of a part's light its folds reach, glints lie above it
+# percentile between folds and glints
 LIT_SHARE = 90
 LIT_ROOM = 1.15
-# a border blend is pulled toward its nearer part, so two strong colors do not
-# meet in a third one
+# pull of a blend toward its part
 MIX_SHARPEN = 2.0
-# costumes of one pose share this much of their outline
+# outline share of costumes in one pose
 POSE_MATCH = 0.995
 INTERIOR_DEPTHS = (2, 1)
 INTERIOR_LEAST = 60
@@ -73,8 +61,6 @@ def load_strokes(path: Path) -> dict:
 
 
 def aligned(arts: list, base: int) -> list:
-    """The base costume's portrait first, then every one drawn in its pose. One
-    with a hat of its own cannot tell parts apart here."""
     outline = arts[base][..., 3]
     others = [
         art
@@ -97,18 +83,16 @@ def stroke_pixels(stroke: list) -> list:
 
 
 def figure(art: np.ndarray) -> np.ndarray:
-    """The drawn pixels, without the black drop shadow under them."""
+    """The drawn pixels without the drop shadow."""
     drawn = (art[..., 3] > 0) & (luma(art[..., :3] / 255) > RIM_LUMA)
     return (art[..., 3] >= FIGURE_ALPHA) | drawn
 
 
 def load_shapes(path: Path, code: str) -> dict:
-    """A character's shapes by name, as portrait outlines or stock boxes."""
     return tomllib.loads(path.read_text(encoding="utf-8")).get(code, {})
 
 
 def outlined(shape: tuple, outlines: list) -> np.ndarray:
-    """The pixels inside outlines and on them."""
     canvas = Image.new("1", shape[::-1])
     for outline in outlines:
         ImageDraw.Draw(canvas).polygon(outline, fill=1, outline=1)
@@ -116,8 +100,6 @@ def outlined(shape: tuple, outlines: list) -> np.ndarray:
 
 
 def closed(art: np.ndarray, hole: np.ndarray, vanilla: np.ndarray = None) -> np.ndarray:
-    """The picture with a hole filled by the smoothest skin that meets its rim,
-    never by hair or a shaded brim, which the vanilla art tells apart."""
     look = art if vanilla is None else vanilla
     ground = figure(look) & ~hole & (luma(look[..., :3] / 255) > FILL_LUMA)
     count = int(hole.sum())
@@ -125,7 +107,7 @@ def closed(art: np.ndarray, hole: np.ndarray, vanilla: np.ndarray = None) -> np.
     index[hole] = np.arange(count)
     ys, xs = np.nonzero(hole)
     rows, columns = [], []
-    # a pixel with no skin next to it still leans on the hole around it
+    # pull toward the hole around a pixel
     degree, known = np.full(count, 1e-6), np.zeros((count, 3))
     for down, right in ((0, 1), (1, 0), (0, -1), (-1, 0)):
         y = (ys + down).clip(0, hole.shape[0] - 1)
@@ -154,7 +136,6 @@ def features(arts: list) -> np.ndarray:
 
 
 def unlikeness(look: np.ndarray, lines: list, solid: np.ndarray) -> np.ndarray:
-    """How far each pixel's color is from the closest color under a stroke."""
     height, width = solid.shape
     spots = {spot for line in lines for spot in stroke_pixels(line)}
     seeds = [
@@ -169,8 +150,7 @@ def unlikeness(look: np.ndarray, lines: list, solid: np.ndarray) -> np.ndarray:
 
 
 def segment(arts: list, strokes: dict) -> np.ndarray:
-    """The part number of each pixel in strokes order, -1 off the figure. Every
-    pixel joins the stroke it reaches over the smallest color steps."""
+    """The part number of each pixel or -1."""
     solid = figure(arts[0])
     height, width = solid.shape
     look = features(arts)
@@ -208,9 +188,6 @@ def segment(arts: list, strokes: dict) -> np.ndarray:
 
 
 def shade(arts: list, part: np.ndarray) -> np.ndarray:
-    """Brightness of a part's pixels from 0 to 1, read from every costume at
-    once: the direction their brightness shares, so a costume that is nearly
-    black there adds little and the dither of single ones averages out."""
     bright = np.stack([luma(art[part][:, :3] / 255) for art in arts], -1)
     centered = bright - bright.mean(0)
     _, _, axes = np.linalg.svd(centered, full_matrices=False)
@@ -220,7 +197,7 @@ def shade(arts: list, part: np.ndarray) -> np.ndarray:
     if high - low < FLAT:
         return np.ones(len(value))
     value = ((value - low) / (high - low)).clip(0, 1)
-    # a part that is mostly one brightness keeps its folds once ranks weigh in
+    # mostly flat parts keep their folds
     count, edges = np.histogram(value, SHADE_BINS, (0, 1))
     count = ndimage.gaussian_filter1d(count.astype(float), SHADE_BLUR)
     rank = np.interp(value, edges, np.append(0, count.cumsum()) / count.sum())
@@ -233,16 +210,12 @@ def ramp_colors(value: np.ndarray, ramp: np.ndarray) -> np.ndarray:
 
 
 def middle(rgb: np.ndarray) -> np.ndarray:
-    """The color of a part's pixels between its shadows and its highlights."""
     bright = luma(rgb)
     low, high = np.percentile(bright, MIDDLE)
     return np.median(rgb[(bright >= low) & (bright <= high)], 0)
 
 
 def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
-    """A part's pixels in one color, lit pixel for pixel like the vanilla costume
-    whose part is closest to it in brightness. A brighter part shows less
-    contrast, the way HAL's own light costumes do next to dark ones."""
     looks = [art[part][:, :3] / 255 for art in arts]
     middles = [middle(look) for look in looks]
     levels = np.array([float(luma(look)) + LIGHT_FLOOR for look in middles])
@@ -251,9 +224,9 @@ def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
     look, level = looks[nearest], levels[nearest]
     ratio = (luma(look) + LIGHT_FLOOR) / level
     ratio = ratio ** min(np.sqrt(level / target), 1)
-    # a few rim pixels far above the rest would turn into white specks
+    # a few rim pixels sit far above
     ratio = ratio.clip(None, np.percentile(ratio, SHADE_ENDS[1]))
-    # a nearly full color leaves its lit folds no room, so it steps down for them
+    # nearly full colors step down for folds
     top = max(np.percentile(ratio, LIT_SHARE), 1)
     full = (1 + LIGHT_FLOOR) / min(top, LIT_ROOM) - LIGHT_FLOOR
     color = color * min(full / max(color.max(), 1 / 255), 1)
@@ -262,7 +235,7 @@ def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
     if top > room:
         ratio = np.where(ratio > 1, ratio ** (np.log(room) / np.log(top)), ratio)
     bright = target * ratio
-    # stops at the first full channel, past it the color would change its hue
+    # stops at the first full channel
     gain = ratio.clip(0, room)
     lit = ((color + LIGHT_FLOOR) * gain[:, None] - LIGHT_FLOOR).clip(0, 1)
     missing = (bright - LIGHT_FLOOR - luma(lit)).clip(0, 1)
@@ -270,8 +243,6 @@ def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
 
 
 def glints(look: np.ndarray, own: np.ndarray) -> np.ndarray:
-    """How far each pixel lost the part's own color to white light. A gray part
-    cannot tell, so it counts as cloth."""
     if saturation(own) < GRAY:
         return np.full(len(look), CLOTH_GLINT)
     return (1 - saturation(look) / saturation(own)).clip(CLOTH_GLINT, 1)
@@ -282,8 +253,6 @@ def saturation(rgb: np.ndarray) -> np.ndarray:
 
 
 def paint(arts: list, labels: np.ndarray, ramps: dict) -> np.ndarray:
-    """The first portrait with every part number in ramps drawn in its color, or
-    along its colors from dark to light where it has several."""
     old = arts[0][..., :3] / 255
     new = old.copy()
     for number, ramp in ramps.items():
@@ -300,9 +269,23 @@ def paint(arts: list, labels: np.ndarray, ramps: dict) -> np.ndarray:
     return out
 
 
+def plain(arts: list, labels: np.ndarray, ramps: dict) -> np.ndarray:
+    looks = [art[..., :3] / 255 for art in arts]
+    numbers = np.unique(labels[labels >= 0])
+    old = np.stack(
+        [np.concatenate([middle(look[labels == n]) for look in looks]) for n in numbers]
+    )
+    new = [ramps[n][0] if n in ramps else old[i, :3] for i, n in enumerate(numbers)]
+    shares, *_ = np.linalg.lstsq(
+        old.T, np.concatenate(looks, -1).reshape(-1, len(old.T)).T
+    )
+    out = arts[0].copy()
+    rgb = shares.clip(0, 1).T @ np.array(new)
+    out[..., :3] = np.rint(rgb.reshape(*labels.shape, 3) * 255).clip(0, 255)
+    return out
+
+
 def holders(pure: np.ndarray, part: np.ndarray) -> np.ndarray:
-    """The pixels that show a part's own color. A thin part has no inside, so
-    all of it stands in."""
     inside = pure & part
     return inside if inside.sum() >= MIX_LEAST else part
 
@@ -310,9 +293,7 @@ def holders(pure: np.ndarray, part: np.ndarray) -> np.ndarray:
 def unmix(
     arts: list, old: np.ndarray, new: np.ndarray, labels: np.ndarray, ramps: dict
 ) -> np.ndarray:
-    """A pixel on the border of two parts is a blend of both. Its share of each
-    is solved from all costumes and the blend redone with the new colors, so no
-    old color stays on an outline."""
+    """Redoes border blends with new colors."""
     look = np.concatenate([art[..., :3] / 255 for art in arts], -1)
     size = 2 * PURE_REACH + 1
     low = ndimage.minimum_filter(labels, size)
@@ -355,14 +336,13 @@ def unmix(
         after = new[window][mine].mean(0) * crisp + new[window][theirs].mean(0) * (
             1 - crisp
         )
-        # an outline is darker than both parts and stays that much darker
+        # an outline is darker than both parts
         depth = (luma(old[y, x]) + DEPTH_FLOOR) / (luma(before) + DEPTH_FLOOR)
         out[y, x] = after * min(depth, DEPTH_TOP)
     return out.clip(0, 1)
 
 
 def part_color(number: int, name: str) -> np.ndarray:
-    """A color of its own for each part on the map, gray for one that stays."""
     if name == KEEP:
         return np.full(3, 115.0)
     hue = number * MAP_STEP % 1 * 6
@@ -380,7 +360,6 @@ def overlay(art: np.ndarray, labels: np.ndarray, names: list) -> np.ndarray:
 
 
 def interior(part: np.ndarray) -> np.ndarray:
-    """The part without its border, as deep as leaves enough pixels to read."""
     for depth in INTERIOR_DEPTHS:
         core = ndimage.binary_erosion(part, iterations=depth)
         if core.sum() >= INTERIOR_LEAST:
@@ -389,6 +368,5 @@ def interior(part: np.ndarray) -> np.ndarray:
 
 
 def measure(labels: np.ndarray, number: int, art: np.ndarray) -> np.ndarray:
-    """The color a part wears on another drawing of the same pose."""
     core = interior(labels == number) & (art[..., 3] >= FIGURE_ALPHA)
     return middle(art[core][:, :3] / 255)

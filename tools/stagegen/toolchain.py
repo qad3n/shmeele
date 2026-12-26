@@ -1,5 +1,3 @@
-"""External tools: HSDLib and stage scene checkouts, hsdgen, Blender."""
-
 import shutil
 import subprocess
 import sys

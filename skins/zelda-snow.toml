@@ -1,9 +1,8 @@
-# zelda in an ice blue gown to pair with sheik snow
 character = "Zelda"
 base = "Nr"
 name = "Snow"
 
-# one pale source catches the whole outfit from gown to glove highlights so every shade moves together
+# one source for the whole outfit
 [[swap]]
 from = "#f2cbde"
 to = "#cedff2"

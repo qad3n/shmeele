@@ -1,5 +1,3 @@
-"""Vanilla stage archives as triangle meshes, exported once by hsdgen and cached."""
-
 import base64
 import json
 from dataclasses import dataclass, replace
@@ -9,7 +7,6 @@ import numpy as np
 
 from . import paths, toolchain
 
-# vertices closer than this belong to one connected piece, archive units
 PIECE_TOLERANCE = 0.05
 CORNERS = 3
 
@@ -20,7 +17,6 @@ class SourceError(Exception):
 
 @dataclass
 class Mesh:
-    """Triangles that share one vanilla material, three corners per triangle."""
 
     source: str
     gobj: int
@@ -34,7 +30,6 @@ class Mesh:
     uv1: np.ndarray | None = None
 
     def take(self, triangles: np.ndarray) -> "Mesh":
-        """The mesh cut down to the triangles a mask selects."""
         corners = np.repeat(triangles, CORNERS)
         fields = {
             name: None if getattr(self, name) is None else getattr(self, name)[corners]
@@ -64,7 +59,6 @@ def pack(values: np.ndarray) -> str:
 
 @lru_cache(maxsize=None)
 def scene(code: str) -> dict:
-    """The export of a vanilla archive, written again when the archive or hsdgen is newer."""
     archive = paths.archive(code)
     if not archive.exists():
         raise SourceError(f"{archive.relative_to(paths.ROOT)} is missing")
@@ -116,7 +110,6 @@ def meshes(code: str, gobj: int, joint: int) -> tuple:
 
 
 def labels(positions: np.ndarray) -> np.ndarray:
-    """A piece number per triangle, triangles that share a vertex share a piece."""
     keys = np.round(positions / PIECE_TOLERANCE).astype(np.int64)
     _, vertex = np.unique(keys, axis=0, return_inverse=True)
     corners = vertex.ravel().reshape(-1, CORNERS)
@@ -137,7 +130,6 @@ def labels(positions: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=None)
 def pieces(code: str, gobj: int, joint: int) -> tuple:
-    """The connected pieces of a joint, most triangles first, ties by position."""
     parts = meshes(code, gobj, joint)
     positions = np.concatenate([mesh.positions for mesh in parts])
     piece = labels(positions)

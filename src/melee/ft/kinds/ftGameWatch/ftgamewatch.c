@@ -23,7 +23,7 @@
 #include <melee/it/types.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costume.h>
+#include <mod/hooks/costume.h>
 #endif
 
 /* 45A4E0 */ UnkCostumeStruct ftGw_CostumeList[4];
@@ -540,14 +540,14 @@ void ftGw_Init_OnLoad(HSD_GObj* gobj)
         ftGameWatchAttributes* da = fp->dat_attrs;
         fp->x34_scale.z = da->x0_GAMEWATCH_WIDTH;
 #ifndef MUST_MATCH
-        fp->x610_color_rgba[1] = *modCostumeOutline(
-            fp->kind, fp->costume_id, &da->x14_GAMEWATCH_OUTLINE);
+        fp->x610_color_rgba[1] = *costume_outline(fp->kind, fp->costume_id,
+                                                  &da->x14_GAMEWATCH_OUTLINE);
 #else
         fp->x610_color_rgba[1] = da->x14_GAMEWATCH_OUTLINE;
 #endif
 #ifndef MUST_MATCH
-        ftMaterial_800BFB4C(gobj, modCostumeTint(fp->kind, fp->costume_id,
-                                                      da->x4_GAMEWATCH_COLOR));
+        ftMaterial_800BFB4C(gobj, costume_tint(fp->kind, fp->costume_id,
+                                               da->x4_GAMEWATCH_COLOR));
 #else
         ftMaterial_800BFB4C(gobj, &da->x4_GAMEWATCH_COLOR[fp->costume_id]);
 #endif
@@ -647,8 +647,8 @@ void ftGw_Init_8014A7F4(HSD_GObj* gobj, ItemModStruct* item_mod)
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
 #ifndef MUST_MATCH
-    item_mod->x0_unk = *modCostumeTint(fp->kind, fp->costume_id,
-                                            gawAttrs->x4_GAMEWATCH_COLOR);
+    item_mod->x0_unk =
+        *costume_tint(fp->kind, fp->costume_id, gawAttrs->x4_GAMEWATCH_COLOR);
 #else
     item_mod->x0_unk = gawAttrs->x4_GAMEWATCH_COLOR[fp->costume_id];
 #endif
@@ -663,8 +663,8 @@ void ftGw_Init_8014A814(HSD_GObj* gobj, ItemModStruct* item_mod)
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
 #ifndef MUST_MATCH
-    item_mod->x0_unk = *modCostumeOutline(
-        fp->kind, fp->costume_id, &gawAttrs->x14_GAMEWATCH_OUTLINE);
+    item_mod->x0_unk = *costume_outline(fp->kind, fp->costume_id,
+                                        &gawAttrs->x14_GAMEWATCH_OUTLINE);
 #else
     item_mod->x0_unk = gawAttrs->x14_GAMEWATCH_OUTLINE;
 #endif

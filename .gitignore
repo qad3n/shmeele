@@ -180,11 +180,11 @@ fabric.properties
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
 
-# Mod: windows launchers, batch files are ignored above
+# Mod: windows launchers
 !/run.bat
 !/tools/dist_setup.bat
 
-# Mod: the user's disc, extracted game and installed copies
+# Mod: disc and extracted game and installed copies
 /game/
 /game_ciso/
 *.iso
@@ -195,7 +195,7 @@ fabric.properties
 *.wia
 *.xdelta
 
-# Mod: game assets and third party packs, never distributed
+# Mod: game assets and third party packs
 /stages/
 /costumes/
 *.dat
@@ -208,7 +208,7 @@ fabric.properties
 *.7z
 *.rar
 
-# Mod: dolphin saves, memory cards and states
+# Mod: dolphin saves and states
 *.gci
 *.sav
 *.s[0-9][0-9]

@@ -93,7 +93,7 @@
 #include <sysdolphin/baselib/random.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/dress.h>
+#include <mod/hooks/dress.h>
 #endif
 
 extern MotionState* ftData_CharacterStateTables[Ft_Kind_Max];
@@ -897,7 +897,7 @@ Fighter_GObj* Fighter_Create(struct plAllocInfo* input)
 
     ftColl_8007B320(gobj);
 #ifndef MUST_MATCH
-    modDressCreate(gobj);
+    dress_create(gobj);
 #endif
     fp->x890_cameraBox = Camera_80029020();
 
@@ -3108,7 +3108,7 @@ void Fighter_Unload_8006DABC(void* user_data)
     Camera_800290D4(fp->x890_cameraBox);
     ftCo_UnloadDynamicBones(fp);
 #ifndef MUST_MATCH
-    modDressDestroy(fp);
+    dress_destroy(fp);
 #endif
     ftColl_800765AC(fp->gobj);
     ft_80088C5C(fp->gobj);

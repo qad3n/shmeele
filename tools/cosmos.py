@@ -1,27 +1,3 @@
-"""Paint a costume as a window into space, for recipes with a [cosmos] table.
-
-Every texel of the vanilla costume gets a color from its place on the model, not
-from its place in the texture, so the nebula and the stars run on over texture
-seams. Only pixels are repainted: the textures keep their size and format and the
-model is never touched. Both halves of the body share textures, so space is
-folded at x = 0 and a star on one arm sits on the other arm too.
-
-The painted stars are the dim far ones. The bright ones are a tile of their own,
-drift.png in the pack, that costumepack.py puts over the model at install: it hangs
-in the world, so the stars slide over the body as it moves.
-
-    [cosmos]
-    ramp = ["#120e6e", "#2420a8", "#3b3fe0"]
-    line = "#7f8cff"
-    low = [29, 30, 31]
-    outline = [14]
-    plain = [9]
-    reflection = [3]
-    specular = [24]
-    portrait_glints = [[108, 40, 9]]
-    stock_glints = [[13, 5, 3]]
-"""
-
 from dataclasses import dataclass
 
 import numpy as np
@@ -40,10 +16,10 @@ LUMA = portrait.LUMA
 
 class Nebula:
     WAVES = 24
-    # radians per unit, Mario stands about 14 units tall
+    # radians per unit
     PITCH = (0.5, 2.2)
     CONTRAST = 0.3
-    # the art is flat, this many pixels stand for one unit
+    # pixels per unit on flat art
     ART_UNIT = 12.0
 
 
@@ -51,16 +27,15 @@ class Stars:
     CELL = 0.05
     SPACING = 0.42
     RADIUS = (0.035, 0.1)
-    # most stars are small and dim, a high power keeps the big ones rare
+    # power that keeps big stars rare
     RARITY = 4.0
     GLOW = (0.45, 1.0)
     # the painted ones are far away
     FAR = 0.4
     HALO = 0.35
-    # a star smaller than this many texels would vanish between them
     TEXELS = 0.6
     REACH = 4.0
-    # units one texel may cover before a star on it smears over the polygon
+    # units one texel may cover under a star
     SMEAR = 0.3
 
 
@@ -79,7 +54,6 @@ class Tile:
     GLINTS = 7
     GLINT_SPACING = 40.0
     GLINT_SIZE = (12.0, 26.0)
-    # brightness of the haze between the stars
     HAZE = 0.1
 
 
@@ -88,7 +62,7 @@ class Line:
     NEIGHBORS = 24
     LOW, HIGH = 0.05, 0.22
     STRENGTH = 0.55
-    # color step an outlined part is set apart by
+    # color step between outlined parts
     APART = 0.5
 
 
@@ -107,11 +81,10 @@ class Art:
 class Cosmos:
     ramp: np.ndarray
     line: np.ndarray
-    # material color, white lets the paint glow where the vanilla gray dims it
     material: np.ndarray
     low: frozenset
     outline: frozenset
-    # textures whose drawing leaves no lines, like the eyes
+    # textures without lines
     plain: frozenset
     reflection: frozenset
     specular: frozenset
@@ -122,12 +95,11 @@ class Cosmos:
 
 @dataclass
 class Patch:
-    """The texels of one texture on the model, a texel may show in many places."""
 
     texel: np.ndarray
     point: np.ndarray
     size: float
-    # texels some polygon stretches so far that they stay free of stars
+    # texels that stay free of stars
     smeared: np.ndarray
 
 
@@ -152,7 +124,6 @@ def fold(points: np.ndarray) -> np.ndarray:
 
 
 def nebula(points: np.ndarray, seed: int) -> np.ndarray:
-    """Smooth clouds from 0 to 1, a sum of plane waves has no seams."""
     random = np.random.default_rng(seed)
     axes = random.normal(size=(Nebula.WAVES, points.shape[1]))
     axes /= np.linalg.norm(axes, axis=1, keepdims=True)
@@ -164,7 +135,6 @@ def nebula(points: np.ndarray, seed: int) -> np.ndarray:
 
 
 def scatter(points: np.ndarray, spacing: float, random) -> np.ndarray:
-    """Points picked at random that keep their distance from each other."""
     tree = cKDTree(points)
     free = np.ones(len(points), bool)
     found = []
@@ -176,7 +146,6 @@ def scatter(points: np.ndarray, spacing: float, random) -> np.ndarray:
 
 
 def thin(points: np.ndarray, colors: np.ndarray, cell: float) -> tuple:
-    """One mean point and color per grid cell."""
     _, owner, count = np.unique(
         np.floor(points / cell).astype(np.int64),
         axis=0,
@@ -192,7 +161,6 @@ def thin(points: np.ndarray, colors: np.ndarray, cell: float) -> tuple:
 
 
 def shine(points: np.ndarray, stars: list, texel: float) -> tuple:
-    """White light and blue halo the stars throw on each point."""
     light, halo = np.zeros(len(points)), np.zeros(len(points))
     tree = cKDTree(points)
     for center, radius, glow in stars:
@@ -207,7 +175,6 @@ def shine(points: np.ndarray, stars: list, texel: float) -> tuple:
 
 
 def glint(points: np.ndarray, center: np.ndarray, size: float, texel: float) -> tuple:
-    """A four pointed sparkle on a picture, one arm up and one across."""
     offset = points - center
     up = np.abs(offset[:, 1])
     across = np.sqrt(np.maximum((offset**2).sum(1) - up**2, 0))
@@ -229,7 +196,7 @@ def blend(base: np.ndarray, color: np.ndarray, amount: np.ndarray) -> np.ndarray
 
 
 def stretch(corners: np.ndarray, coords: np.ndarray) -> np.ndarray:
-    """Most units one texel covers in any direction, for every triangle."""
+    """Most units a texel covers per triangle."""
     edges = corners[:, 1:] - corners[:, :1]
     sides = coords[:, 1:] - coords[:, :1]
     flat = np.abs(np.linalg.det(sides)) < 1e-6
@@ -239,7 +206,7 @@ def stretch(corners: np.ndarray, coords: np.ndarray) -> np.ndarray:
 
 
 def touched(coords: np.ndarray, layer: costumepack.Layer) -> np.ndarray:
-    """Texels the filter reads along the edges of a triangle."""
+    """Texels the filter reads at triangle edges."""
     ends = np.roll(coords, 1, 0)
     steps = int(np.ceil(np.abs(coords - ends).max())) * 2 + 1
     share = np.linspace(0, 1, steps)[:, None, None]
@@ -254,7 +221,6 @@ def touched(coords: np.ndarray, layer: costumepack.Layer) -> np.ndarray:
 
 
 def patches(archive: Archive, numbers: dict) -> dict:
-    """Where every texture of the costume sits on the model, by sheet number."""
     grouped = {}
     for surface in costumepack.surfaces(archive, costumepack.meshes(archive)):
         grouped.setdefault(numbers[surface.layer.image], []).append(surface)
@@ -293,9 +259,6 @@ def patches(archive: Archive, numbers: dict) -> dict:
 
 
 class Body:
-    """The vanilla colors on the model, to find where two of them meet. Low
-    names the textures of the low poly model, outline the parts to set apart
-    from a neighbor in the same color."""
 
     def __init__(self, found: dict, pictures: dict, low: frozenset, outline: frozenset):
         self.pictures = pictures
@@ -305,8 +268,6 @@ class Body:
         self.clouds = {kind: self.cloud(kind, pictures) for kind in (False, True)}
 
     def cloud(self, low: bool, pictures: dict) -> tuple:
-        """Vanilla colors over one version of the model, the high or the low
-        poly one, to read the borders of its parts from."""
         points, colors = [np.zeros((0, 3))], [np.zeros((0, 3))]
         for number, patch in self.patches.items():
             if (number in self.low) != low:
@@ -319,8 +280,6 @@ class Body:
         return thin(np.concatenate(points), np.concatenate(colors), Stars.CELL)
 
     def lines(self, number: int, picture: np.ndarray) -> np.ndarray:
-        """How close each point is to a border between two vanilla colors, with
-        this picture in place of the texture's own."""
         points, colors = self.clouds[number in self.low]
         if picture is not self.pictures[number]:
             swapped = {**self.pictures, number: picture}
@@ -339,7 +298,6 @@ class Body:
         return ((spread - Line.LOW) / (Line.HIGH - Line.LOW)).clip(0, 1)
 
     def spread(self, number: int, amount: np.ndarray) -> np.ndarray:
-        """Mean per texel of an amount per point, 0 where no polygon shows it."""
         texel = self.patches[number].texel
         count = self.pictures[number][..., 0].size
         return np.bincount(texel, amount, count) / np.maximum(
@@ -347,8 +305,6 @@ class Body:
         )
 
     def fill(self, number: int, color: np.ndarray) -> np.ndarray:
-        """Colors per texel as a picture. Texels no polygon shows take the
-        nearest one that is seen, so no old color bleeds in at a seam."""
         shape = self.pictures[number].shape[:2]
         seen = np.bincount(self.patches[number].texel, minlength=len(color))
         hidden = (seen == 0).reshape(shape)
@@ -367,8 +323,6 @@ class Painter(Body):
         self.shines = {}
 
     def scattered(self) -> list:
-        """Stars spread evenly over the model. Parts that share a texel share
-        its star, so a new star clears the space around all its copies."""
         chosen = [n for n in self.patches if n not in self.low]
         points = fold(np.concatenate([self.patches[n].point for n in chosen]))
         first = np.cumsum([0] + [self.pictures[n][..., 0].size for n in chosen])
@@ -379,7 +333,7 @@ class Painter(Body):
         order = np.argsort(texel, kind="stable")
         ranked = texel[order]
         free = np.ones(len(points), bool)
-        # one try per cell of space, so a dense texture draws no more stars
+        # one try per cell of space
         _, tries = np.unique(
             np.floor(points / Stars.CELL).astype(np.int64), axis=0, return_index=True
         )
@@ -400,8 +354,6 @@ class Painter(Body):
         return found
 
     def lights(self, number: int, count: int) -> tuple:
-        """Light and halo per texel. One shown in several places keeps every
-        star that falls on it."""
         if number not in self.shines:
             patch = self.patches[number]
             point = fold(patch.point)
@@ -416,7 +368,6 @@ class Painter(Body):
         return self.shines[number]
 
     def paint(self, number: int, picture: np.ndarray) -> np.ndarray:
-        """The texture as colors from 0 to 1, drawn over this vanilla picture."""
         patch = self.patches[number]
         mist = self.spread(number, nebula(fold(patch.point), self.cosmos.seed))
         line = self.spread(number, self.lines(number, picture))
@@ -428,8 +379,6 @@ class Painter(Body):
 
 
 def tile(cosmos: Cosmos) -> np.ndarray:
-    """The bright stars on black, to be added to the body. Its edges meet, so
-    each star is drawn on the nine tiles around it too."""
     size = Tile.SIZE
     random = np.random.default_rng(cosmos.seed)
     ys, xs = np.mgrid[:size, :size]
@@ -478,15 +427,11 @@ def tile(cosmos: Cosmos) -> np.ndarray:
 
 
 def toned(picture: np.ndarray, ramp: np.ndarray) -> np.ndarray:
-    """A texture with no place on the model, a reflection or a highlight, drawn
-    by its brightness alone."""
     bright = picture[..., :3] / 255 @ LUMA
     return portrait.ramp_colors(bright.reshape(-1), ramp).reshape(*bright.shape, 3)
 
 
 def pictures(archive: Archive, textures) -> tuple:
-    """Every texture as pixels, and the palette of those that have one, by
-    sheet number."""
     palettes = iter(textures.palettes.items())
     looks, tables = {}, {}
     for number, (image, (width, height, texture_format)) in enumerate(
@@ -494,7 +439,7 @@ def pictures(archive: Archive, textures) -> tuple:
     ):
         colors = None
         if texture_format in costumepack.PALETTED:
-            # face frames and their palettes come in the same order
+            # face frames and palettes share an order
             lut, (tlut_format, count) = next(palettes)
             colors = costumepack.palette_colors(archive.body, lut, tlut_format, count)
             tables[number] = lut, tlut_format, count
@@ -507,7 +452,6 @@ def pictures(archive: Archive, textures) -> tuple:
 def write_pictures(
     textures, looks: dict, tables: dict, colors: dict, data: bytearray
 ) -> None:
-    """Stores new colors from 0 to 1 for every texture, its alpha stays."""
     for number, (image, (_, _, texture_format)) in enumerate(textures.images.items()):
         rgba = np.concatenate(
             [np.rint(colors[number] * 255).clip(0, 255), looks[number][..., 3:]], -1
@@ -527,8 +471,6 @@ def write_pictures(
 def write_materials(
     archive: Archive, textures, plain: np.ndarray, painted: np.ndarray, data: bytearray
 ) -> None:
-    """One material color for meshes with no texture, which show it alone, and
-    one for the rest."""
     bare = {
         costumepack.material(archive, mesh.dobj)
         for mesh in costumepack.meshes(archive)
@@ -537,24 +479,22 @@ def write_materials(
     for material in textures.materials:
         tone = plain if material in bare else painted
         shade = bytes(np.rint(tone * 255).astype(np.uint8))
-        # ambient and diffuse, each keeps its alpha
+        # ambient and diffuse with their alpha
         for offset in (material, material + 4):
             costumepack.patch(data, offset, shade)
 
 
 def face_frames(tables: dict, found: dict) -> dict:
-    """A face frame has no mesh of its own, it shows where the first one does."""
+    """A face frame shows where the first does."""
     faces = [number for number in tables if number in found]
     return {number: faces[0] for number in tables if number not in found and faces}
 
 
 def flattened(look: np.ndarray) -> np.ndarray:
-    """A texture in its own middle color, only its borders to others are left."""
     return np.broadcast_to(np.median(look, (0, 1)), look.shape)
 
 
 def paint_costume(archive: Archive, textures, cosmos: Cosmos, data: bytearray) -> None:
-    """Writes every texture of the costume and its material colors into data."""
     looks, tables = pictures(archive, textures)
     numbers = {image: number for number, image in enumerate(textures.images)}
     found = patches(archive, numbers)
@@ -587,10 +527,9 @@ def paint_costume(archive: Archive, textures, cosmos: Cosmos, data: bytearray) -
 
 
 def paint_art(rgba: np.ndarray, cosmos: Cosmos, kind: str) -> np.ndarray:
-    """The vanilla portrait or stock icon with its own folds and outlines."""
     small = kind == "stock"
     rgb = rgba[..., :3] / 255
-    # the drop shadow is black, a dark rim pixel still holds the vanilla hue
+    # the drop shadow is black
     tinged = (rgba[..., 3] > 0) & (np.ptp(rgb, axis=-1) > Art.TINGE)
     solid = portrait.figure(rgba) | tinged
     if not small:
@@ -605,7 +544,7 @@ def paint_art(rgba: np.ndarray, cosmos: Cosmos, kind: str) -> np.ndarray:
     folds = ((bright - around) / np.maximum(around, 0.15)).clip(-1, 1)[solid]
     cloud = nebula(spots / Nebula.ART_UNIT, cosmos.seed)
     if small:
-        # too few pixels for lines, his face reads by brightness alone
+        # too few pixels for lines
         color = portrait.ramp_colors(bright[solid], cosmos.ramp)
     else:
         color = portrait.ramp_colors(cloud + folds * Art.FOLDS, cosmos.ramp)

@@ -24,7 +24,7 @@ TOOLS = ROOT / "build" / "tools"
 REPORTS = ROOT / ".cache" / "stagefix"
 LOG = uitest.USER_DIR / "Logs" / "dolphin.log"
 
-# the smoke dol is built from a copy so the shared build.ninja and build/ stay put
+# the smoke dol builds from a copy
 MIRROR_DIRS = ["src", "libs", "config", "orig"]
 MIRROR_FILES = ["configure.py", "flake.lock"]
 MAGIC = b"SMOK"
@@ -118,7 +118,7 @@ def build(fault: int) -> Path:
         cwd=MIRROR,
         check=True,
     )
-    # configure.py includes generated files from build/GALE01/include whatever the build dir
+    # generated files sit in build/GALE01/include
     include = MIRROR / "build" / "GALE01"
     include.mkdir(parents=True, exist_ok=True)
     generated = ROOT / "build" / "GALE01" / "include"
@@ -146,7 +146,7 @@ def check_idle() -> None:
     sys.exit("the test dolphin already runs")
 
 
-# dolphin boots a dol from an extracted disc when sys/ sits beside files/
+# sys/ sits beside files/
 def prepare_game(dol: Path, first: int) -> Path:
     sys_dir = GAME / "sys"
     sys_dir.mkdir(parents=True, exist_ok=True)
@@ -257,7 +257,7 @@ def note(row: Row, line: str) -> None:
         row.lines.append(line)
 
 
-# one dolphin session, returns the stage it hung on or None when the list ended
+# the stage it hung on or None
 def session(dol: Path, rows: dict[int, Row], options: Options) -> int | None:
     tail = Tail()
     process = launch(dol, options.mmu)

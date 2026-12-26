@@ -1,16 +1,16 @@
-# ness in a pink cap, stripes, shorts and shoes
+# ness in pink
 character = "Ness"
 base = "Nr"
 name = "Pink"
 
-# cap, shirt collar and shoes, his cheek blush shares the hue so the model names textures
+# cap and shirt collar and shoes
 [[swap]]
 from = "#c42c24"
 to = "#c84586"
 range = 15
 textures = [2, 9, 15]
 
-# blue stripes and the shorts hem, the yellow stripes stay
+# blue stripes and the shorts hem
 [[swap]]
 from = "#413f8d"
 to = "#b03a78"
@@ -19,7 +19,7 @@ value = [0.2, 1.0]
 textures = [0, 21, 26]
 art = false
 
-# the blue on the stock icon, boxed clear of his eyes
+# the blue on the stock icon
 [[swap]]
 from = "#413f8d"
 to = "#b03a78"

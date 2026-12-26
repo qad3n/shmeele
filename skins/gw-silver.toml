@@ -1,0 +1,21 @@
+character = "Mr. Game & Watch"
+base = "Gr"
+name = "Silver"
+
+# body
+[[swap]]
+from = "#006e00"
+to = "#a0a4ac"
+range = 40
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#399408"
+to = "#a0a4ac"
+range = 40
+textures = []
+
+[parts]
+body = "#a0a4ac"
+outline = "#d4d6dc"

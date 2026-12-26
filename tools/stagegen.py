@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
 
-"""Design, model and build stages from vanilla stage parts on a vanilla base.
-
-setup, new, layout, model, build, diff, preview, all, dump and locate. design.toml in
-stages/<slug>/ is the one source of truth.
-"""
-
 import argparse
 import sys
 
@@ -29,7 +23,7 @@ import stagepack  # noqa: E402
 def stage_toml(name: str, base: str) -> str:
     return (
         f"name = {design.toml_value(name)}\n"
-        f"# stage the archive is built on: {stagepack.BASE_BY_CODE[base][3]}\n"
+        f"# built on {stagepack.BASE_BY_CODE[base][3]}\n"
         f'base = "{base}"\n'
         f"# true keeps that stage's hazards\n"
         f"hazards = false\n"
@@ -39,7 +33,6 @@ def stage_toml(name: str, base: str) -> str:
 
 
 def write_stage_toml(stage: design.Design) -> None:
-    """Keeps the pack's base in step with the design."""
     if stage.base not in stagepack.BASE_BY_CODE:
         raise build.BuildError(f"stagepack has no base stage {stage.base}")
     (stage.folder / "stage.toml").write_text(

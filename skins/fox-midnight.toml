@@ -9,7 +9,7 @@ to = "#1c2448"
 range = 30
 stock = []
 
-# white jacket, its green shading turns cool to sit with the navy
+# white jacket
 [[swap]]
 from = "#cbddb0"
 to = "#c9d0e2"
@@ -22,7 +22,7 @@ from = "#742d12"
 to = "#6e6e78"
 range = 30
 
-# cream ears, muzzle and tail tip turn white with the silver fur
+# cream ears and muzzle and tail tip
 [[swap]]
 from = "#f4ecb8"
 to = "#eeeef2"

@@ -1,0 +1,21 @@
+character = "Mr. Game & Watch"
+base = "Gr"
+name = "Indigo"
+
+# body
+[[swap]]
+from = "#006e00"
+to = "#4420b8"
+range = 40
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#399408"
+to = "#4420b8"
+range = 40
+textures = []
+
+[parts]
+body = "#4420b8"
+outline = "#8c74dc"

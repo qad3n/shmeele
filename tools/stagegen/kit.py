@@ -1,5 +1,3 @@
-"""Kit parts: vanilla meshes and joints placed by design.toml, as nodes for hsdgen."""
-
 import math
 import re
 from dataclasses import dataclass, replace
@@ -11,7 +9,7 @@ from .design import DesignError, require
 
 REFERENCE = re.compile(r"^(\w+):(\d+):(\d+)(?:#(\d+))?$")
 MATERIAL = re.compile(r"^(\w+):(\d+):(\d+):(\d+)$")
-# origin keeps a piece where its own archive has it
+# origin keeps the archive's own place
 ANCHORS = ("top", "bottom", "center", "origin")
 AXES = 3
 WHITE = "#FFFFFF"
@@ -20,7 +18,7 @@ IDENTITY = [0.0, 0.0, 0.0]
 
 @dataclass
 class Reference:
-    """A vanilla joint, or one connected piece of its meshes."""
+    """A vanilla joint or one connected piece."""
 
     code: str
     gobj: int
@@ -64,7 +62,6 @@ def vector(value, where: str) -> list:
 
 
 def selected(entry, where: str) -> list:
-    """The meshes of one from entry: a reference, or a table with a piece and a move in its archive units."""
     move = np.zeros(AXES, dtype=np.float32)
     if isinstance(entry, dict):
         move = np.array(vector(entry.get("move", 0.0), where), dtype=np.float32)
@@ -117,7 +114,6 @@ def mesh_json(
 
 
 def bob(table: dict, rest: float, scale: float, where: str) -> dict:
-    """A slow rise and fall about the rest height, eased at both ends."""
     height = float(require(table, "height", where)) / scale
     frames = float(require(table, "frames", where))
     low, high = rest - height, rest + height
@@ -128,7 +124,6 @@ def bob(table: dict, rest: float, scale: float, where: str) -> dict:
 
 
 def node(table: dict, base_scale: float) -> dict:
-    """One part of design.toml as a joint for hsdgen, positions in base archive units."""
     name = require(table, "name", "design.toml [[part]]")
     where = f"design.toml [[part]] {name}"
     place = vector(require(table, "at", where), where)
@@ -145,7 +140,7 @@ def node(table: dict, base_scale: float) -> dict:
         ratio = source.stage_scale(item.code) / base_scale
         result["scale"] = [value * ratio for value in size]
         result["graft"] = item.graft
-        # a grafted joint keeps its vertices, so the node moves its anchor to the place
+        # the node moves its anchor
         meshes = list(source.meshes(item.code, item.gobj, item.joint))
         offset = anchor_point(meshes, anchor(table, where)) * result["scale"]
         swung = [
@@ -182,7 +177,6 @@ def anchor(table: dict, where: str) -> str:
 
 
 def flipped(values: np.ndarray | None, sign: np.ndarray | None = None):
-    """Corner data of a mirrored mesh: second and third corners swap to keep the winding."""
     if values is None:
         return None
     swapped = values.reshape(-1, source.CORNERS, values.shape[1])[:, ::-1]
@@ -213,7 +207,6 @@ def part_meshes(table: dict, meshes: list, where: str) -> list:
 
 
 def sources(nodes: list) -> list:
-    """Stage codes the nodes take materials or joints from."""
     codes = set()
     for item in nodes:
         codes.update(mesh["material"]["source"] for mesh in item.get("meshes", []))

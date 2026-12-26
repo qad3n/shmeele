@@ -1,4 +1,4 @@
-# an ice king: frozen blue shell, pale slate scales, white mane
+# an ice king
 character = "Bowser"
 base = "Nr"
 name = "Glacier"
@@ -27,7 +27,7 @@ textures = [18, 25, 31, 43]
 art = false
 paint = true
 
-# spikes, horns and claws stay
+# spikes and horns and claws stay
 [[swap]]
 from = "#cabd78"
 to = "#cabd78"
@@ -35,7 +35,7 @@ range = 60
 textures = [3, 6, 27, 28]
 art = false
 
-# gold beside the green on the neck and around the eyes
+# gold on the neck and around the eyes
 [[swap]]
 from = "#6f5717"
 to = "#6d8398"

@@ -20,7 +20,7 @@ namespace HsdGen.Build
 
 		public static short[] shorts(JsonElement parent, string name, int count) => Scene.sized(Scene.shorts(parent.GetProperty(name)), name, count);
 
-		// little endian float32 values as base64, null when the mesh has none
+		// little endian float32 base64 or null
 		public static float[] packed(JsonElement parent, string name)
 		{
 			if (!parent.TryGetProperty(name, out JsonElement text) || text.ValueKind != JsonValueKind.String)

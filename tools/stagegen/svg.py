@@ -1,5 +1,3 @@
-"""Side view of a layout, Battlefield's outline drawn behind it for scale."""
-
 from . import layout
 from .design import Layout
 

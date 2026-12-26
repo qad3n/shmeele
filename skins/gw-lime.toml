@@ -1,0 +1,21 @@
+character = "Mr. Game & Watch"
+base = "Gr"
+name = "Lime"
+
+# body
+[[swap]]
+from = "#006e00"
+to = "#8cd010"
+range = 40
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#399408"
+to = "#8cd010"
+range = 40
+textures = []
+
+[parts]
+body = "#8cd010"
+outline = "#c8f084"

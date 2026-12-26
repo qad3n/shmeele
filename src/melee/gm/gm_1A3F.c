@@ -24,12 +24,12 @@
 #include <sysdolphin/baselib/video.h>
 
 #ifndef MUST_MATCH
-#include <mod/core/label.h>
-#include <mod/core/recover.h>
-#include <mod/costumes/art.h>
-#include <mod/costumes/costume.h>
-#include <mod/rules/order.h>
-#include <mod/stages/smoke.h>
+#include <mod/hooks/art.h>
+#include <mod/hooks/costume.h>
+#include <mod/hooks/label.h>
+#include <mod/hooks/order.h>
+#include <mod/hooks/recover.h>
+#include <mod/hooks/smoke.h>
 #endif
 
 struct routingInfo {
@@ -91,7 +91,7 @@ void preloadState(GameModeState* state)
 
     lbDvd_80018CF4(state->preload);
 #ifndef MUST_MATCH
-    if (!modLabelOpen(state->info.scene_kind))
+    if (!label_open(state->info.scene_kind))
 #endif
     switch (state->info.scene_kind) {
     case GS_STAFFROLL:
@@ -201,8 +201,8 @@ void gm_801A4014(GameMode* mode)
     }
     gm_801A4D34(scene->on_frame, info);
 #else
-    modRecoverRun(scene, info);
-    modArtClose();
+    recover_run(scene, info);
+    art_close();
 #endif
     if (!gmMainLib_8046B0F0.resetting && scene->on_exit != NULL) {
         scene->on_exit(info->exit_data);
@@ -221,7 +221,7 @@ void gm_801A4014(GameMode* mode)
             sm->routing.curr_state_id = nextState(mode->states);
         }
 #ifndef MUST_MATCH
-        sm->routing.curr_state_id = modOrderRoute(
+        sm->routing.curr_state_id = order_route(
             mode->kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
 #endif
     }
@@ -360,9 +360,9 @@ u8 runGameMode(u8 mode_kind)
         mode->on_load();
     }
 #ifndef MUST_MATCH
-    sm->routing.curr_state_id = modOrderRoute(
+    sm->routing.curr_state_id = order_route(
         mode_kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
-    modCostumeSync(mode_kind);
+    costume_sync(mode_kind);
 #endif
     while (!sm->pending_mode_change) {
         if (state_machine.get_override != NULL &&
@@ -417,7 +417,7 @@ void gm_801A4510(void)
         u8 next_mode = runGameMode(state_machine.routing.curr_mode);
 #ifndef MUST_MATCH
 #ifdef MOD_STAGE_SMOKE
-        next_mode = modSmokeMode(next_mode);
+        next_mode = smoke_mode(next_mode);
 #endif
 #endif
         if (gmMainLib_8046B0F0.resetting) {

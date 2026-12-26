@@ -1,5 +1,3 @@
-# portrait for the imported Bowser - White pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Bowser"
 base = "Nr"
 name = "White"

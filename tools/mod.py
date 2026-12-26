@@ -25,7 +25,7 @@ GAME_DOL = GAME_DIR / "sys" / "main.dol"
 VANILLA_DOL = GAME_DIR / "sys" / "main.vanilla.dol"
 BUILT_DOL = ROOT / "build" / "GALE01" / "main.dol"
 DIST_DIR = ROOT / "dist"
-# dolphin can drop broken config files where it starts, so not in the repo
+# dolphin drops config files where it starts
 CACHE_DIR = ROOT / ".cache"
 
 LOG_OVERRIDES = [
@@ -33,10 +33,10 @@ LOG_OVERRIDES = [
     "Logger.Logs.OSREPORT_HLE=True",
     "Logger.Options.WriteToFile=True",
 ]
-# the run command prints the log itself, in color
+# the run command prints the log itself
 QUIET_OVERRIDE = "Logger.Options.WriteToConsole=False"
 FOLLOW_POLL = 0.2
-# any other configure such as matching smoke or debug builds a different dol
+# other configures build a different dol
 MOD_CONFIGURE = "configure_args = --non-matching"
 DOLPHIN_NAMES = ("dolphin-emu", "dolphin")
 WINDOWS_PROCESSES = """
@@ -44,7 +44,6 @@ WINDOWS_PROCESSES = """
 Get-CimInstance Win32_Process -Filter "Name='Dolphin.exe'" |
     ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
 """
-# seconds an old dolphin gets to quit on its own before it is killed
 CLOSE_TIMEOUT = 5.0
 CLOSE_POLL = 0.1
 
@@ -61,7 +60,7 @@ def find_dolphin() -> dolphin.Dolphin:
     return found
 
 
-# a pip ninja sits in the venv, which need not be active
+# a pip ninja sits in the venv
 def find_ninja() -> str:
     folders = [str(Path(sys.executable).parent), os.environ.get("PATH", "")]
     ninja = shutil.which("ninja", path=os.pathsep.join(folders))
@@ -123,7 +122,7 @@ def costumes() -> None:
         sys.exit(f"costumepack: {error}")
 
 
-# a failed banner or logo only costs that art, the game keeps its own
+# a failed banner or logo is skipped
 def banners() -> None:
     try:
         banner.build()
@@ -145,7 +144,6 @@ def restore() -> None:
 
 
 def processes() -> list[tuple[int, str]]:
-    """Id and command line of the running programs, on Windows only of Dolphin."""
     command = ["ps", "-axww", "-o", "pid=,args="]
     if dolphin.WINDOWS:
         command = ["powershell", "-NoProfile", "-Command", WINDOWS_PROCESSES]
@@ -156,7 +154,7 @@ def processes() -> list[tuple[int, str]]:
     return [(int(row[0]), row[1]) for row in rows if len(row) == 2]
 
 
-# the uitest harness boots the same dol with its own -u user dir and is left alone
+# the uitest dolphin is left alone
 def instances() -> list[int]:
     pids: list[int] = []
     for pid, line in processes():
@@ -197,7 +195,7 @@ def close() -> None:
     print(f"closed old dolphin {' '.join(map(str, pids))}")
 
 
-# prints the whole lines past offset and returns where they end
+# whole lines past offset and their end
 def follow(path: Path, offset: int) -> int:
     if not path.exists():
         return 0
@@ -239,7 +237,7 @@ def log() -> None:
             print(modlog.paint(line))
 
 
-# file in the bundle, its source and whether it must stay executable
+# bundle name and source and executable flag
 PACKAGE_FILES = [
     ("README.txt", ROOT / "tools" / "dist_readme.txt", False),
     ("setup.bat", ROOT / "tools" / "dist_setup.bat", False),
@@ -251,7 +249,7 @@ PACKAGE_FILES = [
     ("setup/meelemod.patch", DIST_DIR / "meelemod.patch", False),
 ]
 PACKAGE_FOLDER = "meelemod"
-# mod files go beside the disc files, see tools/dist_setup.py
+# see tools/dist_setup.py
 PACKAGE_FILES_DIR = "files"
 EXECUTABLE_MODE = 0o755
 FILE_MODE = 0o644

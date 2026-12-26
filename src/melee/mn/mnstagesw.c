@@ -21,8 +21,8 @@
 #include <sysdolphin/baselib/sislib.h>
 
 #ifndef MUST_MATCH
-#include <mod/rules/picker.h>
-#include <mod/stages/switch.h>
+#include <mod/hooks/picker.h>
+#include <mod/hooks/toggle.h>
 #endif
 
 #define NUM_STAGES 29
@@ -63,10 +63,10 @@ static u8 mnStageSw_stageIcons[NUM_STAGES] = {
 
 #ifndef MUST_MATCH
 /* stage queries below go through the hazards list */
-#define gm_80164430 modPickerSelectable
-#define gm_IsStageUnlocked modPickerOn
-#define gm_801641E4 modPickerSet
-#define gm_801641CC modSwitchKind
+#define gm_80164430 picker_selectable
+#define gm_IsStageUnlocked picker_on
+#define gm_801641E4 picker_set
+#define gm_801641CC toggle_kind
 #endif
 
 static f32 mnStageSw_804D4BB8[2] = { 0.0F, 1.0F };
@@ -134,9 +134,8 @@ static void mnStageSw_802359C8(MnStageSwData* data)
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
 #ifndef MUST_MATCH
-            modPickerLock(
-                text, mnStageSw_803ED4C4[i],
-                mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
+            picker_lock(text, mnStageSw_803ED4C4[i],
+                        mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
 #else
             HSD_SisLib_803A6368(text, 0x25);
 #endif
@@ -157,9 +156,8 @@ static void mnStageSw_802359C8(MnStageSwData* data)
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
 #ifndef MUST_MATCH
-            modPickerLock(
-                text, mnStageSw_803ED4C4[i],
-                mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
+            picker_lock(text, mnStageSw_803ED4C4[i],
+                        mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
 #else
             HSD_SisLib_803A6368(text, 0x25);
 #endif
@@ -249,8 +247,8 @@ static void mnStageSw_80235DC8(const u8* user_data, s32 buttons)
 
     idx = mn_804A04F0.hovered_selection;
 #ifndef MUST_MATCH
-    if (modSwitchFlip(mnStageSw_804D6BF0->user_data, buttons,
-                            mnStageSw_803ED4C4))
+    if (toggle_flip(mnStageSw_804D6BF0->user_data, buttons,
+                    mnStageSw_803ED4C4))
     {
         return;
     }
@@ -358,9 +356,7 @@ static void fn_80235F80(HSD_GObj* gobj)
                     user_data = mnStageSw_804D6BF0->user_data;
                     count = mnStageSw_CountEnabled(user_data);
 #ifndef MUST_MATCH
-                    if (count > 1 || modPickerOpened() ||
-                        modSwitchModded())
-                    {
+                    if (count > 1 || picker_opened() || toggle_modded()) {
 #else
                     if (count > 1) {
 #endif
@@ -631,7 +627,7 @@ static void fn_80236998(HSD_GObj* gobj)
             case 2:
             case 4:
 #ifndef MUST_MATCH
-                modSwitchClose();
+                toggle_close();
 #endif
                 mnStageSw_FreeTexts(data);
                 HSD_GObjFree(gobj);
@@ -815,9 +811,8 @@ void mnStageSw_80237410(void)
     HSD_GObjProc* proc;
 
 #ifndef MUST_MATCH
-    modPickerSetOpened(mn_804A04F0.hovered_selection ==
-                          RULEPLUS_STAGE_HAZARDS);
-    modSwitchOpen();
+    picker_open(mn_804A04F0.hovered_selection == RULEPLUS_HAZARDS);
+    toggle_open();
 #endif
     mn_804A04F0.prev_menu = mn_804A04F0.cur_menu;
     mn_804A04F0.cur_menu = 0x11;

@@ -1,5 +1,3 @@
-# metal mario, cast in one piece of the game's own gray metal like a fighter
-# who took a metal box, with the letter cut into his cap
 character = "Mario"
 base = "Nr"
 name = "Metal"
@@ -7,9 +5,9 @@ name = "Metal"
 [metal]
 # darkest reflection to brightest light
 ramp = ["#000000", "#ffffff"]
-# the letter on the cap, cut into the metal as lines
+# the letter on the cap
 engrave = [10]
-# his eyes and brows with every blink, kept as tones of the metal
+# eyes and brows with every blink
 face = [9, 31, 32, 33, 34, 35, 36]
-# mustache and hair, a darker tone
+# mustache and hair
 hair = [11, 18, 22]

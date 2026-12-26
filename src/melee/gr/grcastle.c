@@ -1,7 +1,7 @@
 #include "grcastle.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <placeholder.h>
@@ -712,7 +712,7 @@ void grCastle_801CE19C(Ground_GObj* gobj)
     PAD_STACK(4);
     if (gp->u.castle3.xDE_b0
 #ifndef MUST_MATCH
-        && modHazardsActive(St_Kind_Castle)
+        && hazards_active(St_Kind_Castle)
 #endif
     )
     {

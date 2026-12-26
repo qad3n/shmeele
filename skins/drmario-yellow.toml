@@ -1,5 +1,3 @@
-# portrait for the imported Dr. Mario - Yellow pack, drawn from the
-# Nr costume art, its own stock icon stays
 character = "Dr. Mario"
 base = "Nr"
 name = "Yellow"

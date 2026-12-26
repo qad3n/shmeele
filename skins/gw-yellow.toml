@@ -1,0 +1,21 @@
+character = "Mr. Game & Watch"
+base = "Gr"
+name = "Yellow"
+
+# body
+[[swap]]
+from = "#006e00"
+to = "#ecd010"
+range = 40
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#399408"
+to = "#ecd010"
+range = 40
+textures = []
+
+[parts]
+body = "#ecd010"
+outline = "#fcf094"

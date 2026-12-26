@@ -1,42 +1,48 @@
 #ifndef MOD_RULES_LETTERS_H
 #define MOD_RULES_LETTERS_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
 
 #include <sysdolphin/baselib/forward.h>
+}
 
-#define kLetterPieces 8
-
-// values index the image table of the rules menus
-typedef enum Letters
+namespace letters
 {
-	LettersHandicap = 3,
-	LettersSelection = 5,
-	LettersFriendly = 9,
-	LettersDestructs = 12,
-	LettersRandom = 13,
-	LettersCount,
-	LettersDrawn = LettersCount,
-} Letters;
+	const s32 kPieces = 8;
 
-typedef struct LetterPiece
-{
-	u8 sheet;
-	u8 x;
+	// indexes the rules menu image table
+	enum Sheet
+	{
+		Handicap = 3,
+		Selection = 5,
+		Friendly = 9,
+		Destructs = 12,
+		Random = 13,
+		Count,
+		Drawn = Count,
+	};
 
-	// zero ends the list
-	u8 width;
-	u8 gap;
-} LetterPiece;
+	struct Piece
+	{
+		u8 sheet;
+		u8 x;
 
-// art wider than the vanilla 152 is squeezed onto the same quad
-typedef struct LetterArt
-{
-	// has to be a multiple of 8
-	u16 width;
-	LetterPiece pieces[kLetterPieces];
-} LetterArt;
+		// zero ends the list
+		u8 width;
+		u8 gap;
+	};
 
-bool modLettersApply(s32 slot, const LetterArt* art, HSD_JObj* jobj);
+	// art wider than 152 is squeezed
+	struct Word
+	{
+		// multiple of 8
+		u16 width;
+		Piece pieces[kPieces];
+	};
+
+	bool apply(s32 slot, const Word& art, HSD_JObj* jobj);
+}
 
 #endif

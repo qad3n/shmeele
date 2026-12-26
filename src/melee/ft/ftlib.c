@@ -33,7 +33,7 @@
 #include <sysdolphin/baselib/rumble.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/voice.h>
+#include <mod/hooks/voice.h>
 #endif
 
 s32 ftLib_CountFighters(void)
@@ -956,8 +956,7 @@ s32 ftLib_8008746C(HSD_GObj* gobj)
     }
 
 #ifndef MUST_MATCH
-    return modVoiceMark(
-        fp, modVoiceMap(fp, fp->ft_data->x4C_sfx->x34));
+    return voice_mark(fp, voice_map(fp, fp->ft_data->x4C_sfx->x34));
 #else
     return fp->ft_data->x4C_sfx->x34;
 #endif

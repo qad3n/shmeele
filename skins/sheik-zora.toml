@@ -1,9 +1,8 @@
-# sheik in deep teal to pair with zelda zora
 character = "Sheik"
 base = "Nr"
 name = "Zora"
 
-# the head wrap on the stock icon turns with the suit
+# suit and stock icon head wrap
 [[swap]]
 from = "#638494"
 to = "#5c9490"

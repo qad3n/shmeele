@@ -1,7 +1,7 @@
 #include "grzebes.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -852,7 +852,7 @@ void grZebes_801D99E0(HSD_GObj* gobj)
         break;
     case 1: {
 #ifndef MUST_MATCH
-        if (!modHazardsActive(St_Kind_Zebes)) {
+        if (!hazards_active(St_Kind_Zebes)) {
             break;
         }
 #endif

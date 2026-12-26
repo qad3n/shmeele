@@ -18,7 +18,6 @@ PIPES_DIR = USER_DIR / "Pipes"
 PAD_PIPE = PIPES_DIR / "pad"
 PID_FILE = USER_DIR / "dolphin.pid"
 
-# hidden virtual monitor far from the real screens so the test window never shows up
 HEADLESS_OUTPUT = "MELEETEST"
 HEADLESS_MODE = "1280x1056@60"
 HEADLESS_POSITION = "20000x20000"
@@ -69,7 +68,7 @@ def prepare() -> None:
     config_dir.mkdir(parents=True, exist_ok=True)
     PIPES_DIR.mkdir(parents=True, exist_ok=True)
     (config_dir / "GCPadNew.ini").write_text(pad_ini())
-    # pipe input is dropped while the render window is unfocused unless this is set in the ini
+    # keeps pipe input while unfocused
     (config_dir / "Dolphin.ini").write_text("[Input]\nBackgroundInput = True\n")
     if not PAD_PIPE.exists():
         os.mkfifo(PAD_PIPE)
@@ -114,7 +113,7 @@ def start() -> None:
     PID_FILE.unlink(missing_ok=True)
     options = ["-u", str(USER_DIR), "-b", *config_args(LAUNCH_OVERRIDES)]
     dolphin = shlex.join(["dolphin-emu", *options, "-e", str(GAME_DOL)])
-    # exec keeps the shell pid so the workspace rule and the pid file both match dolphin
+    # exec keeps the shell pid
     command = f"sh -c {shlex.quote(f'echo $$ > {shlex.quote(str(PID_FILE))}; exec {dolphin}')}"
     workspace = headless_workspace()
     hypr(

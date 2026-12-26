@@ -1,9 +1,15 @@
 #ifndef MOD_CORE_VERSUS_H
 #define MOD_CORE_VERSUS_H
 
+extern "C"
+{
 #include <Runtime/platform.h>
+}
 
-bool modVersusApplies(u8 mode);
-bool modVersusMatch(u8 mode);
+namespace versus
+{
+	bool applies(u8 mode);
+	bool match(u8 mode);
+}
 
 #endif

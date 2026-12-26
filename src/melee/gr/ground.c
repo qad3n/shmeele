@@ -121,13 +121,13 @@
 #include <sysdolphin/baselib/wobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/stages/loader.h>
+#include <mod/hooks/loader.h>
 
-/* stage archive names below go through the mod stage loader */
+/* archive names below go through the mod loader */
 #define lbDvd_800178E8(a, name, c, d, e, f, g, h, i)                          \
-    lbDvd_800178E8(a, modLoaderPreloadFile(name), c, d, e, f, g, h, i)
+    lbDvd_800178E8(a, loader_redirect(name), c, d, e, f, g, h, i)
 #define grDatFiles_801C6038(name, a, b)                                       \
-    grDatFiles_801C6038(modLoaderFile(name), a, b)
+    grDatFiles_801C6038(loader_file(name), a, b)
 #endif
 
 /* 1BFFA8 */ static void Ground_OnStart(void);
@@ -2455,7 +2455,7 @@ s32 Ground_801C4210(void)
     enum_t count = 0;
     enum_t i;
 #ifndef MUST_MATCH
-    if (!modLoaderSpawns()) {
+    if (!loader_spawns()) {
         return 0;
     }
 #endif
@@ -2477,7 +2477,7 @@ void Ground_801C42AC(void)
     HSD_JObj* jobj;
     int i;
 #ifndef MUST_MATCH
-    if (!modLoaderSpawns()) {
+    if (!loader_spawns()) {
         return;
     }
 #endif

@@ -26,7 +26,7 @@
 #include <melee/lb/lbsnap.h>
 #include <melee/lb/lbtime.h>
 #ifndef MUST_MATCH
-#include <mod/costumes/costume.h>
+#include <mod/hooks/costume.h>
 #endif
 #include <sysdolphin/baselib/controller.h>
 #include <sysdolphin/baselib/debug.h>
@@ -147,7 +147,7 @@ int main(void)
         OSAllocFromArenaHi(0x01800000, 4);
     }
 #ifndef MUST_MATCH
-    modCostumeBoot();
+    costume_boot();
 #endif
     arena_size = (intptr_t) OSGetArenaHi() - (intptr_t) OSGetArenaLo();
     HSD_SetInitParameter(HSD_INIT_XFB_MAX_NUM, 2);

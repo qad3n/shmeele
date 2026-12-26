@@ -1,7 +1,7 @@
 #include "grkongo.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <melee/mp/forward.h>
@@ -1256,7 +1256,7 @@ void grKongo_801D7BBC(Ground_GObj* gobj)
     switch (event_kind) {
     case 1:
 #ifndef MUST_MATCH
-        if (!modHazardsActive(St_Kind_Kongo)) {
+        if (!hazards_active(St_Kind_Kongo)) {
             break;
         }
 #endif

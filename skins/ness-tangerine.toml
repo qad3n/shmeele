@@ -1,9 +1,9 @@
-# orange cap and shoes, teal and cream stripes, teal shorts
+# orange cap and shoes with teal stripes
 character = "Ness"
 base = "Nr"
 name = "Tangerine"
 
-# cap, collar and shoes
+# cap and collar and shoes
 [[swap]]
 from = "#c42c24"
 to = "#d8701c"

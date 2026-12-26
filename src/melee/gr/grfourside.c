@@ -1,7 +1,7 @@
 #include "grfourside.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -510,7 +510,7 @@ static inline void grFourside_801F3894_inline(Ground_GObj* gobj, Ground* gp,
             }
             if (prob != 0 && HSD_Randi(prob) == 0
 #ifndef MUST_MATCH
-                && modHazardsActive(St_Kind_Fourside)
+                && hazards_active(St_Kind_Fourside)
 #endif
             )
             {

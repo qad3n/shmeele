@@ -1,5 +1,3 @@
-"""Value for value diff of everything gameplay reads between a built stage and its vanilla layout archive."""
-
 import json
 
 from . import paths, source, toolchain
@@ -7,9 +5,9 @@ from .design import Design
 
 # layout a stage copies when design.toml names none
 DEFAULT_LAYOUT = "NBa"
-# dump keys of grGroundParam that hold every value of the struct
+# dump keys of grGroundParam values
 PARAM_KEYS = ("raw", "rows")
-# byte size of the struct as the archive writer padded it, not a value the game reads
+# padded byte size of the struct
 COLLISION_SKIPPED = ("struct_size",)
 
 
@@ -20,7 +18,6 @@ def dump(archive, folder, name: str) -> dict:
 
 
 def flatten(value, where: str, out: dict) -> None:
-    """Every leaf value of a dump subtree under a readable path."""
     if isinstance(value, dict):
         for key, item in value.items():
             flatten(item, f"{where}.{key}", out)
@@ -33,7 +30,6 @@ def flatten(value, where: str, out: dict) -> None:
 
 
 def gameplay(data: dict) -> dict:
-    """The values a stage's collision, points and ground param carry, by path."""
     out = {}
     collision = {
         key: value
@@ -57,7 +53,6 @@ def layout_code(design: Design) -> str:
 
 
 def differences(design: Design) -> list:
-    """One line per gameplay value that differs from the vanilla layout archive."""
     code = layout_code(design)
     archive = design.folder / paths.archive_name(design.base)
     design.src.mkdir(parents=True, exist_ok=True)

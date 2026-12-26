@@ -21,9 +21,8 @@
 #include <sysdolphin/baselib/util.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/dress.h>
-#include <mod/costumes/drift.h>
-#include <mod/costumes/costume.h>
+#include <mod/hooks/dress.h>
+#include <mod/hooks/drift.h>
 #endif
 
 /// .bss
@@ -557,7 +556,7 @@ void ftParts_800749CC(Fighter_GObj* gobj)
     int i;
 
 #ifndef MUST_MATCH
-    modDressInit(fp);
+    dress_init(fp);
 #else
     ftParts_8007487C(&fp->ft_data->x8->x0, &fp->x5AC, fp->costume_id,
                      &fp->dobj_list, &fp->x203C);
@@ -746,7 +745,7 @@ u32 ftParts_8007506C(enum FighterKind ftkind, int part)
 void ftParts_800750C8(Fighter* fp, enum_t arg1, bool arg2)
 {
 #ifndef MUST_MATCH
-    modDressToggle(fp, arg1, arg2);
+    dress_toggle(fp, arg1, arg2);
 #endif
     if (arg1 == 2) {
         if (arg2) {
@@ -801,7 +800,7 @@ HSD_TObj* ftParts_80075240(DObjList* arg0, int n)
                         break;
                     }
 #ifndef MUST_MATCH
-                    if (modDriftLayer(tobj)) {
+                    if (drift_layer(tobj)) {
                         break;
                     }
 #endif

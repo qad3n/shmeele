@@ -29,7 +29,7 @@
 #include <sysdolphin/baselib/sislib.h>
 
 #ifndef MUST_MATCH
-#include <mod/rules/rules.h>
+#include <mod/hooks/rules.h>
 #endif
 
 extern StaticModelDesc MenMainConRl_Top;
@@ -119,7 +119,7 @@ static inline void mnRulePlus_SaveRules(void)
     gmMainLib_GetGameRules()->score_display = data->rule_values.x0.score;
     gmMainLib_GetGameRules()->unk_xc = data->rule_values.x0.sd_penalty;
 #ifndef MUST_MATCH
-    modRulesSave(data);
+    rules_save(data);
 #endif
 }
 
@@ -157,8 +157,8 @@ void fn_8023201C(HSD_GObj* gobj)
     if (buttons & 0x200) {
         /// A button: confirm stage select (option 5 only)
 #ifndef MUST_MATCH
-        if (modRulesOpens(mn_804A04F0.hovered_selection,
-                                     mn_804A04F0.confirmed_selection))
+        if (rules_opens(mn_804A04F0.hovered_selection,
+                        mn_804A04F0.confirmed_selection))
         {
 #else
         if (mn_804A04F0.hovered_selection == 5) {
@@ -171,7 +171,7 @@ void fn_8023201C(HSD_GObj* gobj)
             HSD_GObjFree(gobj);
         }
 #ifndef MUST_MATCH
-        else if (mn_804A04F0.hovered_selection == RULEPLUS_STAGE_HAZARDS)
+        else if (mn_804A04F0.hovered_selection == RULEPLUS_HAZARDS)
         {
             lbAudioAx_80024030(3);
         }
@@ -237,8 +237,7 @@ void fn_8023201C(HSD_GObj* gobj)
         /// D-Pad Left/Right: adjust value for non-stage options
 #ifndef MUST_MATCH
         u8* bounds =
-            mn_803ED2E8
-                .stat[modRulesTemplate(mn_804A04F0.hovered_selection)];
+            mn_803ED2E8.stat[rules_source(mn_804A04F0.hovered_selection)];
 #else
         u8* bounds = mn_803ED2E8.stat[mn_804A04F0.hovered_selection];
 #endif
@@ -269,7 +268,7 @@ AnimLoopSettings* mn_80232458(u8 option, u8 value, u8 direction)
     u8 count;
 
 #ifndef MUST_MATCH
-    option = modRulesTemplate(option);
+    option = rules_source(option);
 #endif
     if (option != 1 && option != 2 && option != 3 && option != 4) {
         return NULL;
@@ -356,7 +355,7 @@ void mn_80232660(HSD_GObj* gobj, HSD_JObj* jobj, u8 option)
     PAD_STACK(8);
 
 #ifndef MUST_MATCH
-    option = modRulesTemplate(option);
+    option = rules_source(option);
 #endif
     switch (option) {
     case 1:
@@ -434,7 +433,7 @@ static inline void mn_802327A4_InitOptionRoots(HSD_JObj** option_roots,
                 }
             }
 #ifndef MUST_MATCH
-            root = modRulesSlot(data, visible);
+            root = rules_slot(data, visible);
 #else
             root = data->xC[rule_data->x0[(u8) visible]];
 #endif
@@ -461,7 +460,7 @@ static inline void mn_802327A4_UpdateOption(MenuRulesPlusData* data,
             u8 confirmed = mn_804A04F0.confirmed_selection;
             HSD_JObj* tree = data->x34[hovered][0];
 #ifndef MUST_MATCH
-            switch ((s32) modRulesTemplate(hovered_u8)) {
+            switch ((s32) rules_source(hovered_u8)) {
 #else
             switch ((s32) hovered_u8) {
 #endif
@@ -545,8 +544,7 @@ void mn_802327A4(HSD_GObj* gobj, u32 arg1, u32 arg2)
 #ifndef MUST_MATCH
             HSD_JObjReqAnim(
                 part,
-                rule_data->text_start_frames[modRulesTemplate(selected) *
-                                                 2]);
+                rule_data->text_start_frames[rules_source(selected) * 2]);
 #else
             HSD_JObjReqAnim(part,
                             rule_data->text_start_frames[selected * 2]);
@@ -580,8 +578,7 @@ void mn_802327A4(HSD_GObj* gobj, u32 arg1, u32 arg2)
 #ifndef MUST_MATCH
             HSD_JObjReqAnim(
                 part,
-                rule_data->text_start_frames[modRulesTemplate(new_sel) *
-                                                 2 + 1]);
+                rule_data->text_start_frames[rules_source(new_sel) * 2 + 1]);
 #else
             HSD_JObjReqAnim(part,
                             rule_data->text_start_frames[new_sel * 2 + 1]);
@@ -670,7 +667,7 @@ void mn_80232D4C(HSD_GObj* gobj, u32 arg1, u32 arg2)
             confirmed = mn_804A04F0.confirmed_selection;
             SisLib_ClearText(&data->description);
 #ifndef MUST_MATCH
-            data->description = modRulesDesc(selection, confirmed);
+            data->description = rules_desc(selection, confirmed);
             if (data->description != NULL) {
                 return;
             }
@@ -691,7 +688,7 @@ void mn_80232D4C(HSD_GObj* gobj, u32 arg1, u32 arg2)
             confirmed = mn_804A04F0.confirmed_selection;
             SisLib_ClearText(&data->description);
 #ifndef MUST_MATCH
-            data->description = modRulesDesc(selection, confirmed);
+            data->description = rules_desc(selection, confirmed);
             if (data->description != NULL) {
                 break;
             }
@@ -808,7 +805,7 @@ void fn_80232F44(HSD_GObj* gobj)
     mn_802327A4(gobj, selection_changed, value_changed);
     mn_80232D4C(gobj, selection_changed, value_changed);
 #ifndef MUST_MATCH
-    modRulesUpdate(gobj, selection_changed);
+    rules_update(gobj, selection_changed);
 #endif
     if (menu_changed != 0) {
         data->menu_kind = (u8) mn_804A04F0.cur_menu;
@@ -918,7 +915,7 @@ HSD_GObj* mn_80233218(MenuState state)
     rules = gmMainLib_GetGameRules();
     user_data->rule_values.x0.sd_penalty = rules->unk_xc;
 #ifndef MUST_MATCH
-    modRulesLoad(user_data);
+    rules_load(user_data);
 #endif
     user_data->state = (u8) state;
     user_data->description = NULL;
@@ -928,7 +925,7 @@ HSD_GObj* mn_80233218(MenuState state)
     }
 #ifndef MUST_MATCH
     mnRulePlus_CountAllVisible(RULEPLUS_COUNT, &vis_total);
-    modRulesExtend(user_data, vis_total);
+    rules_extend(user_data, vis_total);
 #endif
 
     mn_804A04F0.confirmed_selection =
@@ -954,9 +951,9 @@ HSD_GObj* mn_80233218(MenuState state)
     for (i = 0; i < (s32) num_options; i++) {
         vis_before = mnRulePlus_CountVisibleBefore((u8) i);
 #ifndef MUST_MATCH
-        option_jobj = modRulesSlot(user_data, vis_before);
+        option_jobj = rules_slot(user_data, vis_before);
         mnRulePlus_CountAllVisible(RULEPLUS_COUNT, &vis_total);
-        vis_total = modRulesClamp(vis_total);
+        vis_total = rules_clamp(vis_total);
 #else
         option_jobj = user_data->xC[mn_803ED1D0.x0[(u8) vis_before]];
         mnRulePlus_CountAllVisible(6, &vis_total);
@@ -998,10 +995,10 @@ HSD_GObj* mn_80233218(MenuState state)
                  * cast keeps the row pointer as a loop induction variable
                  * (a [6][2] struct member compiles differently). */
 #ifndef MUST_MATCH
-                HSD_JObjReqAnim(text_jobj,
-                                ((f32(*)[2]) mn_803ED1D0.text_start_frames)
-                                    [modRulesTemplate(i)]
-                                    [selected == i]);
+                HSD_JObjReqAnim(
+                    text_jobj,
+                    ((f32(*)[2]) mn_803ED1D0
+                         .text_start_frames)[rules_source(i)][selected == i]);
 #else
                 HSD_JObjReqAnim(text_jobj,
                                 ((f32(*)[2]) mn_803ED1D0
@@ -1009,8 +1006,8 @@ HSD_GObj* mn_80233218(MenuState state)
 #endif
                 HSD_JObjAnim(text_jobj);
 #ifndef MUST_MATCH
-                if (modRulesOwns(i)) {
-                    modRulesLabel(user_data, i, text_jobj);
+                if (rules_owns(i)) {
+                    rules_label(user_data, i, text_jobj);
                 }
 #endif
             }
@@ -1043,7 +1040,7 @@ HSD_GObj* mn_80233218(MenuState state)
 
             if (i != 5) {
 #ifndef MUST_MATCH
-                switch (modRulesTemplate(i)) {
+                switch (rules_source(i)) {
 #else
                 switch (i) {
 #endif
@@ -1071,8 +1068,7 @@ HSD_GObj* mn_80233218(MenuState state)
                 HSD_JObjAnimAll(value_jobj);
 
 #ifndef MUST_MATCH
-                for (j = 0; j < sub_count_ptr[modRulesTemplate(i)]; j++)
-                {
+                for (j = 0; j < sub_count_ptr[rules_source(i)]; j++) {
 #else
                 for (j = 0; j < sub_count_ptr[i]; j++) {
 #endif
@@ -1080,7 +1076,7 @@ HSD_GObj* mn_80233218(MenuState state)
                 }
 
 #ifndef MUST_MATCH
-                switch (modRulesTemplate(i)) {
+                switch (rules_source(i)) {
 #else
                 switch (i) {
 #endif
@@ -1111,15 +1107,14 @@ HSD_GObj* mn_80233218(MenuState state)
                     if ((u8) i != 1 && (u8) i != 2 && (u8) i != 3 &&
                         (u8) i != 4
 #ifndef MUST_MATCH
-                        && !modRulesOwns(i)
+                        && !rules_owns(i)
 #endif
                     )
                     {
                         val_als = NULL;
                     } else {
 #ifndef MUST_MATCH
-                        default_val =
-                            mn_803ED2E8.stat[modRulesTemplate(i)][1];
+                        default_val = mn_803ED2E8.stat[rules_source(i)][1];
 #else
                         default_val = mn_803ED2E8.stat[(u8) i][1];
 #endif
@@ -1140,7 +1135,7 @@ HSD_GObj* mn_80233218(MenuState state)
         }
     }
 #ifndef MUST_MATCH
-    modRulesSpread(user_data);
+    rules_spread(user_data);
 #endif
 
     {
@@ -1149,7 +1144,7 @@ HSD_GObj* mn_80233218(MenuState state)
         confirmed = mn_804A04F0.confirmed_selection;
         SisLib_ClearText(&user_data->description);
 #ifndef MUST_MATCH
-        user_data->description = modRulesDesc(selected, confirmed);
+        user_data->description = rules_desc(selected, confirmed);
         if (user_data->description != NULL) {
             return gobj;
         }
@@ -1177,7 +1172,7 @@ void mn_802339FC(void)
         mn_804A04F0.cur_menu = MENU_KIND_RULES_EXTRA;
         state = MENU_STATE_EXIT_TO;
 #ifndef MUST_MATCH
-        mn_804A04F0.hovered_selection = modRulesOrigin();
+        mn_804A04F0.hovered_selection = rules_origin();
 #else
         mn_804A04F0.hovered_selection = 5;
 #endif

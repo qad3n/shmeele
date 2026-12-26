@@ -1,7 +1,7 @@
 #include "grgarden.h"
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazards.h>
+#include <mod/hooks/hazards.h>
 #endif
 
 #include <Runtime/platform.h>
@@ -303,7 +303,7 @@ void grGarden_80203250(Ground_GObj* gobj)
     switch (gp->u.garden2.xc8) {
     case 0:
 #ifndef MUST_MATCH
-        if (!modHazardsActive(St_Kind_Garden)) {
+        if (!hazards_active(St_Kind_Garden)) {
             break;
         }
 #endif

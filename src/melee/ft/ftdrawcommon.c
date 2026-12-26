@@ -24,7 +24,7 @@
 #include <sysdolphin/baselib/state.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/dress.h>
+#include <mod/hooks/dress.h>
 #endif
 
 static U8Vec4 ftDrawCommon_804D3A88 = { 0xFF, 0xFF, 0xFF, 0x80 };
@@ -256,7 +256,7 @@ void ftDrawCommon_800805C8(HSD_GObj* gobj, s32 arg1, bool arg2)
             ftData_UnkMtxFunc0[fighter->kind](gobj, arg1, mtx);
         }
 #ifndef MUST_MATCH
-        modDressDraw(gobj, arg1, mtx);
+        dress_draw(gobj, arg1, mtx);
 #endif
         ftCo_800C8AF0(fighter);
         ftCo_8009F7F8(fighter);
@@ -305,7 +305,7 @@ void ftDrawCommon_80080C28(HSD_GObj* gobj, intptr_t flag_index)
                 ftData_UnkMtxFunc0[fighter->kind](gobj, flag_index, vmtx);
             }
 #ifndef MUST_MATCH
-            modDressDraw(gobj, flag_index, vmtx);
+            dress_draw(gobj, flag_index, vmtx);
 #endif
             ftCo_800C8AF0(fighter);
             ftCo_8009F7F8(fighter);

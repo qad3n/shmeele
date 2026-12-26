@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
 
-"""Build the mod's end of match banners in the look of the vanilla Game! banner.
-
-Game! in IfAll is one CI8 texture: heavy letters with a streaked gradient fill,
-a white ring, a dropped black outline and a soft shadow. Every banner here cuts
-its letters out of the vanilla banners, is layered with the measurements of
-Game!, borrows the fill and the palette of a vanilla banner and is written to
-game/files for src/mod/match/banner.c. Nothing from the disc is stored in the
-repo.
-"""
-
 import argparse
 import struct
 import sys
@@ -25,9 +15,9 @@ import stagepack
 SOURCE_FILE = stagepack.FILES_DIR / "IfAll.usd"
 MODELS_SYMBOL = "ScInfCnt_scene_models"
 
-# names shared with src/mod/match/banner.c
+# names shared with src/mod/match/banner.cpp
 ART_FILE = "IfMod.dat"
-ART_SYMBOL = "modBannerArt"
+ART_SYMBOL = "bannerArt"
 
 
 class Model:
@@ -45,27 +35,23 @@ class Banner:
     source: int  # vanilla banner whose fill and palette it borrows
 
 
-# order mirrors Kind in src/mod/match/banner.c
+# order mirrors Kind in src/mod/match/banner.cpp
 BANNERS = [Banner("Nice!", Model.TIME)]
 
 
 @dataclass(frozen=True)
 class Glyph:
-    """A letter cut from a vanilla banner, or drawn when none has it.
-
-    Boxes are the outer edge of the white ring in texture pixels.
-    """
 
     bottom: int  # row under the letter on the new banner
     sharp: bool  # the outline keeps square corners
     model: int = Model.GAME
-    box: tuple = ()  # top, bottom, left, right in that banner
-    scale: tuple = (1.0, 1.0)  # rows then columns, brings its e to the size of Game!
+    box: tuple = ()  # top and bottom and left and right
+    scale: tuple = (1.0, 1.0)  # rows and columns that match the Game! size
     shape: tuple = ()  # column and row corners of a drawn letter
-    slit: bool = False  # its own ring shows a slit a redrawn one would close
+    slit: bool = False  # its own ring shows a slit
 
 
-FLAT = 121  # Game! sets flat letters one row under round ones
+FLAT = 121  # flat letters sit one row lower
 ROUND = 120
 CAP = FLAT - 8
 
@@ -94,14 +80,13 @@ GLYPHS = {
 
 
 class Gap:
-    """Closest distance between two rings in texture pixels, between Time! and Game!."""
 
     LETTER = 10.0
     BANG = 16.0
 
 
 class Layer:
-    """Distances in texture pixels from the outer edge of the white ring."""
+    """Distances in texture pixels from the ring."""
 
     RING = 4.5  # inward
     OUTLINE = 10.0
@@ -138,14 +123,14 @@ LUT_SIZE = 256
 WHITE_MIN = 200  # channel floor of the white ring
 HOLE_AREA = 300  # counters are smaller than any letter body
 HOLE_REACH = 8
-STREAK_REACH = 60  # farthest pixel a streak is followed
-STREAK_BLEND = 0.7  # pixels mixed across a streak
-STREAK_FALLOFF = 3  # power of the distance a followed pixel loses weight by
-RAMP_SMOOTH = 5  # rows averaged into one gradient step
-EDGE_MARGIN = 2  # fill pixels this close to the ring carry its anti aliasing
-TINT_WEIGHT = 4  # how fast a tinted highlight stops counting as ring white
+STREAK_REACH = 60
+STREAK_BLEND = 0.7
+STREAK_FALLOFF = 3
+RAMP_SMOOTH = 5
+EDGE_MARGIN = 2  # distance from the ring with anti aliased fill
+TINT_WEIGHT = 4  # how fast tinted highlights stop being ring
 DARK_FLOOR = 24.0  # keeps streaks from lighting up the black rows
-GLYPH_PAD = 2  # clear pixels around a cut letter
+GLYPH_PAD = 2
 OPAQUE = 255
 ROW_SIZE = 8
 IMAGE_DESC_SIZE = stagepack.IMAGE_DESC_SIZE
@@ -243,7 +228,6 @@ def texture(archive: Archive, model: int) -> Texture:
 
 
 def fill_body(rgba: np.ndarray) -> np.ndarray:
-    """Pixels of a vanilla banner inside its rings, without the counters."""
     opaque = rgba[..., 3] == OPAQUE
     white = opaque & (rgba[..., :3].min(-1) > WHITE_MIN)
     labels, _ = ndimage.label(~white)
@@ -259,7 +243,6 @@ def fill_body(rgba: np.ndarray) -> np.ndarray:
 
 
 def ramp(color: np.ndarray, known: np.ndarray) -> np.ndarray:
-    """Mean fill colour of every row, the vertical gradient under the streaks."""
     counts = known.sum(1)
     filled = counts > 0
     sums = (color * known[..., None]).sum(1)
@@ -272,18 +255,16 @@ def ramp(color: np.ndarray, known: np.ndarray) -> np.ndarray:
 
 
 def streak(detail: np.ndarray, known: np.ndarray) -> tuple:
-    """One pixel step along the streaks, from the structure tensor of the fill."""
     light = detail.mean(-1)
     across = np.gradient(light, axis=1)[known]
     down = np.gradient(light, axis=0)[known]
     tensor = (across**2).sum() - (down**2).sum(), 2 * (across * down).sum()
-    # the light changes fastest across the streaks so they run at a right angle
+    # right angle to the streaks
     angle = np.arctan2(tensor[1], tensor[0]) / 2 + np.pi / 2
     return np.sin(angle), np.cos(angle)
 
 
 def slide(values: np.ndarray, cols: int) -> np.ndarray:
-    """Columns moved to the right, the ones that open up are empty."""
     out = np.zeros_like(values)
     width = values.shape[1]
     out[:, max(cols, 0) : width + min(cols, 0)] = values[
@@ -295,7 +276,6 @@ def slide(values: np.ndarray, cols: int) -> np.ndarray:
 def follow(
     detail: np.ndarray, known: np.ndarray, step: tuple, spots: tuple
 ) -> np.ndarray:
-    """Detail carried along the streaks to some pixels, near ones outweigh far ones."""
     blend = (STREAK_BLEND, STREAK_BLEND, 0)
     layers = np.dstack([detail * known[..., None], known]).astype(np.float32)
     layers = np.moveaxis(ndimage.gaussian_filter(layers, blend), -1, 0)
@@ -312,7 +292,6 @@ def follow(
 
 
 def best_slide(light: np.ndarray, mask: np.ndarray) -> int:
-    """Columns to move the fill by so its bright rows cover most of the mask."""
     scores = sum(
         np.correlate(wanted.astype(light.dtype), row, "full")
         for wanted, row in zip(mask, light)
@@ -321,12 +300,6 @@ def best_slide(light: np.ndarray, mask: np.ndarray) -> int:
 
 
 def plate(rgba: np.ndarray, need: np.ndarray) -> np.ndarray:
-    """The vanilla fill under every new letter.
-
-    Each letter takes the stretch of vanilla fill that covers most of its bright
-    rows, on the same rows. What is left takes the gradient of its row and the
-    streaks that run into it.
-    """
     known = ndimage.binary_erosion(fill_body(rgba), iterations=EDGE_MARGIN)
     color = rgba[..., :3]
     gradient = ramp(color, known)[:, None, :]
@@ -349,13 +322,11 @@ def plate(rgba: np.ndarray, need: np.ndarray) -> np.ndarray:
 
 
 def inside(letter: np.ndarray, reach: float) -> np.ndarray:
-    """The part of a supersampled letter deeper than reach texture pixels."""
     depth = ndimage.distance_transform_edt(np.pad(letter, 1))[1:-1, 1:-1]
     return depth > reach * SUPERSAMPLE
 
 
 def cut(look: Glyph, vanilla: Archive) -> tuple:
-    """Supersampled masks of a vanilla letter out to its ring, and of its white."""
     top, bottom, left, right = look.box
     rgba = texture(vanilla, look.model).rgba()
     solid = rgba[..., :3] * (rgba[..., 3:] == OPAQUE)
@@ -373,7 +344,6 @@ def cut(look: Glyph, vanilla: Archive) -> tuple:
 
 
 def draw(look: Glyph) -> np.ndarray:
-    """Supersampled mask of a letter no vanilla banner has."""
     corners = [(col * SUPERSAMPLE, row * SUPERSAMPLE) for col, row in look.shape]
     size = tuple(max(axis) for axis in zip(*corners))
     image = Image.new("L", size)
@@ -382,13 +352,12 @@ def draw(look: Glyph) -> np.ndarray:
 
 
 def glyph(letter: str, vanilla: Archive) -> tuple:
-    """Supersampled masks of a letter out to its ring, and of its fill."""
     look = GLYPHS[letter]
     if look.shape:
         outer = draw(look)
     else:
         outer, white = cut(look, vanilla)
-    # a redrawn ring keeps its width on a scaled letter
+    # a redrawn ring keeps its width
     fill = outer & ~white if look.slit else inside(outer, Layer.RING)
     rows, cols = np.nonzero(outer.any(1))[0], np.nonzero(outer.any(0))[0]
     box = slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1)
@@ -401,7 +370,6 @@ def place(field: np.ndarray, mask: np.ndarray, top: int, left: int) -> float:
 
 
 def layout(word: str, size: tuple, vanilla: Archive) -> tuple:
-    """Supersampled masks of the round letters, the sharp ones and their fill."""
     height, width = size[0] * SUPERSAMPLE, size[1] * SUPERSAMPLE
     wide = width * 2
     canvas, rounded, sharp, fill = np.zeros((4, height, wide), bool)
@@ -448,14 +416,12 @@ def coverage(mask: np.ndarray) -> np.ndarray:
 
 
 def over(below: np.ndarray, color: np.ndarray, alpha: np.ndarray) -> np.ndarray:
-    """Premultiplied rgba with a layer of one colour laid on top."""
     alpha = alpha[..., None]
     layer = np.concatenate([color * alpha, alpha * OPAQUE], -1)
     return layer + below * (1 - alpha)
 
 
 def grow(rounded: np.ndarray, sharp: np.ndarray) -> np.ndarray:
-    """Outline around the letters, square at the corners of the sharp ones."""
     reach = round(Layer.OUTLINE * SUPERSAMPLE)
     around = ndimage.distance_transform_edt(~rounded) <= reach
     return around | ndimage.maximum_filter(sharp, reach * 2 + 1)
@@ -464,7 +430,6 @@ def grow(rounded: np.ndarray, sharp: np.ndarray) -> np.ndarray:
 def compose(
     rounded: np.ndarray, sharp: np.ndarray, fill: np.ndarray, plate: np.ndarray
 ) -> np.ndarray:
-    """Straight rgba banner from its supersampled letter masks and fill plate."""
     letters = rounded | sharp
     solid = letters | shift(grow(rounded, sharp), Layer.DROP, 0)
     black = np.zeros(3, np.float32)
@@ -486,7 +451,7 @@ def compose(
 
 
 def quantize(rgba: np.ndarray, colors: np.ndarray) -> np.ndarray:
-    """Nearest palette entry, compared premultiplied so clear pixels match."""
+    """Nearest palette entry compared premultiplied."""
 
     def premultiply(values: np.ndarray) -> np.ndarray:
         return np.concatenate(
@@ -507,7 +472,6 @@ def encode(indices: np.ndarray) -> bytes:
 
 
 def render(banner: Banner, vanilla: Archive) -> tuple:
-    """Banner indices on the borrowed palette, plus that palette."""
     source = texture(vanilla, banner.source)
     size = texture(vanilla, Model.GAME).indices.shape
     rgba = source.rgba()
@@ -520,7 +484,7 @@ def render(banner: Banner, vanilla: Archive) -> tuple:
 
 
 def write_art(path: Path, banners: list) -> None:
-    """Archive layout mirrors Art in src/mod/match/banner.c."""
+    """Archive layout mirrors Art in src/mod/match/banner.cpp."""
     descs = ROW_SIZE * len(banners)
     data = stagepack.align(descs + IMAGE_DESC_SIZE * len(banners), IMAGE_ALIGN)
     body = bytearray(data)

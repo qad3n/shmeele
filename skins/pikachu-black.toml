@@ -1,5 +1,3 @@
-# portrait for the imported Pikachu - Black pack, drawn from the
-# Gr costume art, its own stock icon stays
 character = "Pikachu"
 base = "Gr"
 name = "Black"

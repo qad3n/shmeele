@@ -10,7 +10,7 @@
 #include <dolphin/dvd.h>
 #include <dolphin/os.h>
 #ifndef MUST_MATCH
-#include <mod/costumes/voice.h>
+#include <mod/hooks/voice.h>
 #endif
 
 static HSD_SM AXDriver_804C45A0[0x60];
@@ -593,7 +593,7 @@ int HSD_AudioSFXStartParam(int sound_id, u8 volume, u8 pan, int track,
     int bank_mem;
     bool enabled;
 #ifndef MUST_MATCH
-    u16 clip = modVoiceSample(&sound_id);
+    u16 clip = voice_sample(&sound_id);
 #endif
 
     bank_idx = sound_id / 10000;

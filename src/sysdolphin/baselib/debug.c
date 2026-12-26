@@ -5,7 +5,7 @@
 #include <dolphin/os.h>
 
 #ifndef MUST_MATCH
-#include <mod/core/recover.h>
+#include <mod/hooks/recover.h>
 #endif
 
 struct DebugContext {
@@ -49,7 +49,7 @@ void __assert(const char* str, u32 arg1, const char* arg2)
 void HSD_Panic(const char* arg0, u32 line, const char* arg2)
 {
 #ifndef MUST_MATCH
-    modRecoverPanic(arg0, line);
+    recover_panic(arg0, line);
 #endif
     if (panicCallback != NULL) {
         OSSaveContext(&HSD_Debug_804C2608.context);

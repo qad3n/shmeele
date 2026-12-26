@@ -29,8 +29,8 @@
 #include <sysdolphin/baselib/random.h>
 
 #ifndef MUST_MATCH
-#include <mod/stages/music.h>
-#include <mod/stages/page.h>
+#include <mod/hooks/music.h>
+#include <mod/hooks/page.h>
 #endif
 
 #define MAX_ITER 100000
@@ -120,7 +120,7 @@ int mnStageSel_802599EC(void)
     int i;
 
 #ifndef MUST_MATCH
-    modPageHold(mnStageSel_803F06D0);
+    page_hold(mnStageSel_803F06D0);
 #endif
     for (i = 0; i < NUM_STAGES; i++) {
         if (mnStageSel_803F06D0[i].x4 >= 0 &&
@@ -172,7 +172,7 @@ int mnStageSel_802599EC(void)
         }
     }
 #ifndef MUST_MATCH
-    modPageDrawn(mnStageSel_803F06D0[i].stkind);
+    page_drawn(mnStageSel_803F06D0[i].stkind);
 #endif
     return i;
 }
@@ -210,7 +210,7 @@ void mnStageSel_80259C28(void)
         return;
     }
 #ifndef MUST_MATCH
-    if (modPageRandom(&mnStageSel_804D6CAE)) {
+    if (page_random(&mnStageSel_804D6CAE)) {
         goto skip_randomize;
     }
 #endif
@@ -308,7 +308,7 @@ void mnStageSel_80259ED8(int id)
         do_anim(jobj, 20.0F * mnStageSel_803F06D0[id].x9);
     }
 #ifndef MUST_MATCH
-    modPageName(jobj, id);
+    page_name(jobj, id);
 #endif
 }
 
@@ -330,7 +330,7 @@ void fn_8025A090(HSD_GObj* gobj)
         var_r3 = 0x1E;
     }
 #ifndef MUST_MATCH
-    var_r3 = modPagePreview(var_r3);
+    var_r3 = page_preview(var_r3);
 #endif
     if (temp_r30->x0 != var_r3) {
         temp_r30->x0 = var_r3;
@@ -838,8 +838,8 @@ void mnStageSel_Scene_OnEnter(void* arg0)
 
         lbAudioAx_80023F28(gmMainLib_8015ECB0());
 #ifndef MUST_MATCH
-        modPageCreate(mnStageSel_803F06D0);
-        modMusicCreate(mnStageSel_804D6C9C);
+        page_create(mnStageSel_803F06D0);
+        music_create(mnStageSel_804D6C9C);
 #endif
     }
 }
@@ -909,11 +909,11 @@ void mnStageSel_Scene_OnFrame(void)
         return;
     }
 #ifndef MUST_MATCH
-    modMusicThink(&mnStageSel_804D6CA0, &mnStageSel_804D6CAC,
-                        &mnStageSel_804D6CAD, mnStageSel_804D50A0,
-                        mnStageSel_804D6CAF != 0, mnStageSel_804D6CAE);
-    modPageThink(mnStageSel_804D6CA0, mnStageSel_804D6CAF != 0,
-                       &mnStageSel_804D6CAE);
+    music_think(&mnStageSel_804D6CA0, &mnStageSel_804D6CAC,
+                &mnStageSel_804D6CAD, mnStageSel_804D50A0,
+                mnStageSel_804D6CAF != 0, mnStageSel_804D6CAE);
+    page_think(mnStageSel_804D6CA0, mnStageSel_804D6CAF != 0,
+               &mnStageSel_804D6CAE);
 #endif
     if (sss_data->x1 == 0 && (mnStageSel_804D6CA0 & 0x200) &&
         mnStageSel_804D6CAF == 0)
@@ -938,8 +938,8 @@ void mnStageSel_Scene_OnExit(UNUSED void* exit_data)
         SSSData* sss = sss_data;
         sss->start_game = mnStageSel_804D6CAF == 2 ? true : false;
 #ifndef MUST_MATCH
-        modMusicClose(sss->start_game, mnStageSel_804D6CAE);
-        modPageClose(sss, mnStageSel_804D6CAE);
+        music_close(sss->start_game, mnStageSel_804D6CAE);
+        page_close(sss, mnStageSel_804D6CAE);
 #endif
         if (sss->start_game) {
             PreloadedGameModeState* cache = lbDvd_GetPreloadCacheScene();
@@ -952,7 +952,7 @@ void mnStageSel_Scene_OnExit(UNUSED void* exit_data)
 int mnSelStageRandom(void)
 {
 #ifndef MUST_MATCH
-    int kind = modPageForce(mnStageSel_803F06D0);
+    int kind = page_force(mnStageSel_803F06D0);
 
     if (kind >= 0) {
         return kind;

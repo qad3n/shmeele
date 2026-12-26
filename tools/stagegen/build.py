@@ -1,5 +1,3 @@
-"""Scene assembly, hsdgen build and the checks on the built archive."""
-
 import fnmatch
 import json
 import sys
@@ -106,7 +104,6 @@ def check_textures(gobjs: list, report: checks.Report) -> None:
 
 
 def check_model(design: Design, dump: dict, report: checks.Report) -> None:
-    """The stage gobj holds every node of the kit and draws triangles."""
     index = int(require(design.section("kit"), "stage_gobj", "design.toml [kit]"))
     gobj = dump["map_head"]["gobjs"][index]
     wanted = json.loads((design.src / "kit.json").read_text(encoding="utf-8"))["gobjs"][
@@ -130,7 +127,7 @@ def check_model(design: Design, dump: dict, report: checks.Report) -> None:
 def check_archive(design: Design, archive: Path, expected: dict) -> checks.Report:
     report = checks.Report()
     size = archive.stat().st_size
-    # the game loads every stage archive into one heap, so the largest vanilla one bounds what fits
+    # the largest vanilla archive is the limit
     vanilla = (
         path
         for path in paths.GAME_FILES.glob("Gr*.dat")
