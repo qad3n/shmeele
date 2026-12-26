@@ -12,7 +12,7 @@
 #include <sysdolphin/baselib/random.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumevoice.h>
+#include <mod/costumes/voice.h>
 #endif
 
 #define TEST(expr) (expr) ? true : false
@@ -312,7 +312,7 @@ s32 ft_80087D0C(Fighter* fighter, s32 sfx_id)
 #ifdef MUST_MATCH
     enum_t sfx = lbAudioAx_800233EC(sfx_id);
 #else
-    enum_t sfx = lbAudioAx_800233EC(modCostumeVoiceMap(fighter, sfx_id));
+    enum_t sfx = lbAudioAx_800233EC(modVoiceMap(fighter, sfx_id));
 #endif
     enum_t ssm_id = lbAudioAx_80023130(sfx);
 
@@ -429,7 +429,7 @@ s32 ft_80087D0C(Fighter* fighter, s32 sfx_id)
     }
 
 #ifndef MUST_MATCH
-    return modCostumeVoiceMark(fighter, sfx);
+    return modVoiceMark(fighter, sfx);
 #else
     return sfx;
 #endif

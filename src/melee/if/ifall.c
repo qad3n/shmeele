@@ -23,7 +23,7 @@
 #include <sysdolphin/baselib/lobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumeart.h>
+#include <mod/costumes/art.h>
 #include <mod/match/banner.h>
 #include <mod/stages/smoke.h>
 #include <mod/training/hud.h>
@@ -251,7 +251,7 @@ void ifAll_802F390C(void)
 #ifndef MUST_MATCH
     modHudCreate();
     modBannerLoad();
-    modCostumeArtLoadStocks();
+    modArtLoad();
 #ifdef MOD_STAGE_SMOKE
     modSmokeWatch();
 #endif
@@ -276,7 +276,7 @@ void ifAll_802F3A64(void)
     ifStatus_802F7220();
 #ifndef MUST_MATCH
     modBannerUnload();
-    modCostumeArtUnloadStocks();
+    modArtUnload();
 #endif
 
     data = &ifAll_804A0FD8;

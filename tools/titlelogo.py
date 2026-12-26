@@ -3,9 +3,9 @@
 """Build the title screen's "ShMelee" logo word from the game's own art.
 
 The word under SUPER SMASH BROS. is three textures: the letters, the same
-letters with lit edges and a soft glow. Each one is widened by an S and an h cut
-from the vanilla Success! and Sudden Death banners and finished like the letters
-beside them, which stay as they are. Written to game/files for src/mod/title/titlelogo.c. Nothing from the
+letters with lit edges and a soft glow. Each one is widened by a drawn S and an h
+cut from the vanilla Sudden Death banner, finished like the letters beside them,
+which stay as they are. Written to game/files for src/mod/title/logo.c. Nothing from the
 disc is stored in the repo.
 """
 
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 import banner
@@ -28,7 +28,7 @@ SOURCE_FILE = stagepack.FILES_DIR / "GmTtAll.usd"
 JOINT_SYMBOL = "TtlMoji_Top_joint"
 MATANIM_SYMBOL = "TtlMoji_Top_matanim_joint"
 
-# names shared with src/mod/title/titlelogo.c
+# names shared with src/mod/title/logo.c
 ART_FILE = "GmTtMod.dat"
 ART_SYMBOL = "modTitleLogoArt"
 
@@ -57,8 +57,35 @@ class Letter:
     width: int
 
 
+@dataclass(frozen=True)
+class DrawnLetter:
+    """A round letter that reads the same upside down, in texture pixels."""
+
+    notch: tuple  # corners of the upper opening as column and row
+    curve: float  # superellipse power of the outline, 2 is an ellipse
+    width: int
+
+
+# the strokes of the Success! banner's S are thinner than the smear
+DRAWN_S = DrawnLetter(
+    notch=(
+        (14, 6.5),
+        (21, 6.5),
+        (21, 8.5),
+        (36, 8.5),
+        (36, 17),
+        (33, 15.5),
+        (28, 14.4),
+        (21, 13.4),
+        (16, 12.6),
+        (14, 11),
+    ),
+    curve=2.8,
+    width=36,
+)
+
 # left to right in front of the M
-LETTERS = [Letter(banner.Model.SUCCESS, 0, 36), Letter(banner.Model.DEATH, -1, 36)]
+LETTERS = [DRAWN_S, Letter(banner.Model.DEATH, -1, 36)]
 
 
 class Row:
@@ -144,6 +171,26 @@ def cut(look: Letter, ringed: bool) -> np.ndarray:
     return mask[rows.min() : rows.max() + 1, cols.min() : cols.max() + 1]
 
 
+def draw(look: DrawnLetter, size: tuple) -> np.ndarray:
+    """Supersampled mask of a drawn letter, size is columns then rows."""
+    cols, rows = (np.abs(np.linspace(-1, 1, count)) ** look.curve for count in size)
+    body = cols + rows[:, None] <= 1
+    corners = [
+        (col * banner.SUPERSAMPLE, row * banner.SUPERSAMPLE) for col, row in look.notch
+    ]
+    image = Image.new("L", size)
+    ImageDraw.Draw(image).polygon(corners, fill=banner.OPAQUE)
+    notch = np.array(image) > 0
+    return body & ~notch & ~notch[::-1, ::-1]
+
+
+def borrow(look: Letter, size: tuple, ringed: bool) -> np.ndarray:
+    """Supersampled mask of a banner letter, size is columns then rows."""
+    mask = cut(look, ringed).astype(np.uint8) * banner.OPAQUE
+    image = Image.fromarray(mask).resize(size, Image.BICUBIC)
+    return np.array(image) > banner.OPAQUE // 2
+
+
 def letters(height: int, ringed: bool) -> np.ndarray:
     """Supersampled new letters on a canvas as high as the word."""
     scale = banner.SUPERSAMPLE
@@ -151,10 +198,9 @@ def letters(height: int, ringed: bool) -> np.ndarray:
     left = 0
     for look in LETTERS:
         size = look.width * scale, (Row.BOTTOM - Row.TOP) * scale
-        mask = cut(look, ringed).astype(np.uint8) * banner.OPAQUE
-        image = Image.fromarray(mask).resize(size, Image.BICUBIC)
+        drawn = isinstance(look, DrawnLetter)
         box = slice(Row.TOP * scale, Row.BOTTOM * scale), slice(left, left + size[0])
-        canvas[box] = np.array(image) > banner.OPAQUE // 2
+        canvas[box] = draw(look, size) if drawn else borrow(look, size, ringed)
         left += size[0] + Row.GAP * scale
     return canvas
 
@@ -191,7 +237,7 @@ def render() -> list:
 
 
 def write_art(path: Path, images: list) -> None:
-    """Archive layout mirrors Art in src/mod/title/titlelogo.c."""
+    """Archive layout mirrors Art in src/mod/title/logo.c."""
     descs = 4 * len(images)
     size = descs + stagepack.IMAGE_DESC_SIZE * len(images)
     body = bytearray(stagepack.align(size, stagepack.IMAGE_ALIGN))

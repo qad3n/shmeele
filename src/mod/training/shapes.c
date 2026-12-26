@@ -15,24 +15,24 @@
 #include <sysdolphin/baselib/tev.h>
 #include <sysdolphin/baselib/util.h>
 
-#define kStrokePoints 76
+#define kPoints 76
 #define kStrokes 16
-#define kCapSteps 6
+#define kSteps 6
 #define kLayers 128
 // how many pixels of distance fit between two layers
-#define kLayerReach 16.0f
+#define kReach 16.0f
 // fills of one shape sit this far apart so only one of them shows
-#define kFillStep 0.1f
+#define kStep 0.1f
 // the color pass sits this much in front of the distances it is checked against
 #define kBias 0.05f
-#define kMaxStops 5
+#define kStops 5
 #define kTiny 0.0001f
 // half the width of the soft step on every edge
 #define kFeather 0.35f
 // points closer than this say nothing about direction
-#define kMinGap 0.2f
+#define kGap 0.2f
 // the longest a corner may reach past its line
-#define kMitreFloor 0.2f
+#define kMitre 0.2f
 // a path that turns back on itself is cut in two there
 #define kHairpin (-0.8f)
 #define kHeadAngle 2.6f
@@ -51,8 +51,8 @@ typedef struct Outline
 // one stroke in pixels with the way each point moves when the stroke widens
 typedef struct Stroke
 {
-	Vec2 points[kStrokePoints];
-	Vec2 mitres[kStrokePoints];
+	Vec2 points[kPoints];
+	Vec2 mitres[kPoints];
 	const ShapeStyle* style;
 	f32 inset;
 	s32 count;
@@ -75,24 +75,24 @@ typedef struct Stop
 // from the middle of a line to its rim
 typedef struct Profile
 {
-	Stop stops[kMaxStops];
+	Stop stops[kStops];
 	s32 count;
 } Profile;
 
-typedef struct ArcRow
+typedef struct Tier
 {
 	f32 radius;
 	Arc arc;
-} ArcRow;
+} Tier;
 
 // bigger circles in pixels need more corners to stay round
-static const ArcRow kArcs[] = {
+static const Tier kArcs[] = {
 	{ 5.0f, { 9, 0.9396926f, 0.3420201f } },
 	{ 32.0f, { 18, 0.9848078f, 0.1736482f } },
 	{ 0.0f, { 36, 0.9961947f, 0.0871557f } },
 };
 
-static const GXColor kEdgeColor = { 0x00, 0x00, 0x00, 0xA0 };
+static const GXColor kEdge = { 0x00, 0x00, 0x00, 0xA0 };
 
 static Mtx g_view;
 static f32 g_pixel;
@@ -110,9 +110,9 @@ static GXColor clear(GXColor color)
 }
 
 // every layer is a sheet in front of the one before with room for the distances of one shape
-static void placeLayer(void)
+static void place(void)
 {
-	g_step = g_near / (kLayers * kLayerReach);
+	g_step = g_near / (kLayers * kReach);
 	g_sheet = g_near * (2.0f - (f32)g_layer / kLayers);
 }
 
@@ -134,7 +134,7 @@ static f32 project(const Vec3* point, Vec2* pixel)
 }
 
 // depth is the distance to the edge so the nearest shape owns a pixel and overlaps join into one outline
-static void putVertex(const Stroke* stroke, s32 i, f32 offset, f32 level, GXColor color)
+static void emit(const Stroke* stroke, s32 i, f32 offset, f32 level, GXColor color)
 {
 	f32 depth = g_sheet + level * g_step;
 	f32 scale = depth * g_pixel;
@@ -155,8 +155,8 @@ static void drawBand(const Stroke* stroke, const Stop* from, const Stop* to, f32
 	{
 		s32 at = i == stroke->count ? 0 : i;
 
-		putVertex(stroke, at, side * from->offset, sign * from->offset, from->color);
-		putVertex(stroke, at, side * to->offset, sign * to->offset, to->color);
+		emit(stroke, at, side * from->offset, sign * from->offset, from->color);
+		emit(stroke, at, side * to->offset, sign * to->offset, to->color);
 	}
 
 	GXEnd();
@@ -178,14 +178,14 @@ static void drawSide(const Stroke* stroke, const Profile* profile, f32 side, boo
 }
 
 // a half turn of offsets around the end point closes the line without a seam
-static void drawCap(const Stroke* stroke, const Profile* profile, bool atStart, bool colored)
+static void drawCap(const Stroke* stroke, const Profile* profile, bool first, bool colored)
 {
-	s32 end = atStart ? 0 : stroke->count - 1;
-	f32 sign = atStart ? -1.0f : 1.0f;
+	s32 end = first ? 0 : stroke->count - 1;
+	f32 sign = first ? -1.0f : 1.0f;
 	Stroke cap;
 	s32 i;
 
-	cap.count = kCapSteps + 1;
+	cap.count = kSteps + 1;
 	cap.closed = false;
 	cap.inset = 0.0f;
 	cap.points[0] = stroke->points[end];
@@ -209,7 +209,7 @@ static void drawFill(const Stroke* stroke, f32 level)
 	GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, stroke->count);
 
 	for (i = 0; i < stroke->count; i++)
-		putVertex(stroke, i, -stroke->inset, level, stroke->style->fill);
+		emit(stroke, i, -stroke->inset, level, stroke->style->fill);
 
 	GXEnd();
 }
@@ -235,9 +235,9 @@ static void buildOuter(Profile* profile, const ShapeStyle* style)
 		return;
 	}
 
-	addStop(profile, reach + kFeather, kEdgeColor);
-	addStop(profile, reach + style->edge - kFeather, kEdgeColor);
-	addStop(profile, reach + style->edge + kFeather, clear(kEdgeColor));
+	addStop(profile, reach + kFeather, kEdge);
+	addStop(profile, reach + style->edge - kFeather, kEdge);
+	addStop(profile, reach + style->edge + kFeather, clear(kEdge));
 }
 
 // the inner rim melts into the fill and ends right where the fill starts
@@ -249,7 +249,7 @@ static void buildInner(Profile* profile, const Stroke* stroke)
 	addStop(profile, stroke->inset, stroke->style->fill);
 }
 
-static void drawStrokes(bool colored)
+static void draw(bool colored)
 {
 	s32 i;
 
@@ -266,7 +266,7 @@ static void drawStrokes(bool colored)
 		{
 			buildInner(&inner, stroke);
 			drawSide(stroke, &inner, -1.0f, colored);
-			drawFill(stroke, -stroke->inset - kFillStep * (i + 1));
+			drawFill(stroke, -stroke->inset - kStep * (i + 1));
 			continue;
 		}
 
@@ -294,21 +294,21 @@ void modShapesMerge(void)
 		if (g_layer < kLayers - 1)
 			g_layer++;
 
-		placeLayer();
+		place();
 		GXSetColorUpdate(GX_FALSE);
 		GXSetZMode(GX_TRUE, GX_LESS, GX_TRUE);
-		drawStrokes(false);
+		draw(false);
 
 		GXSetColorUpdate(GX_TRUE);
 		GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
 		g_sheet -= kBias * g_step;
 	}
 
-	drawStrokes(true);
+	draw(true);
 	g_count = 0;
 }
 
-static Stroke* startStroke(const ShapeStyle* style, bool closed)
+static Stroke* begin(const ShapeStyle* style, bool closed)
 {
 	Stroke* stroke;
 
@@ -328,12 +328,12 @@ static bool apart(const Vec2* from, const Vec2* to)
 	f32 x = to->x - from->x;
 	f32 y = to->y - from->y;
 
-	return x * x + y * y > kMinGap * kMinGap;
+	return x * x + y * y > kGap * kGap;
 }
 
 static void addPoint(Stroke* stroke, const Vec2* point)
 {
-	if (stroke->count == kStrokePoints || (stroke->count > 0 && !apart(&stroke->points[stroke->count - 1], point)))
+	if (stroke->count == kPoints || (stroke->count > 0 && !apart(&stroke->points[stroke->count - 1], point)))
 		return;
 
 	stroke->points[stroke->count] = *point;
@@ -341,7 +341,7 @@ static void addPoint(Stroke* stroke, const Vec2* point)
 }
 
 // points to the outside of a shape that is walked counterclockwise
-static void normalOf(const Vec2* from, const Vec2* to, Vec2* normal)
+static void outward(const Vec2* from, const Vec2* to, Vec2* normal)
 {
 	f32 x = to->x - from->x;
 	f32 y = to->y - from->y;
@@ -352,7 +352,7 @@ static void normalOf(const Vec2* from, const Vec2* to, Vec2* normal)
 }
 
 // both segments of a corner share its points so nothing can open between them
-static void finishStroke(Stroke* stroke)
+static void finish(Stroke* stroke)
 {
 	Vec2 before;
 	Vec2 after;
@@ -365,16 +365,16 @@ static void finishStroke(Stroke* stroke)
 		return;
 
 	last = stroke->count - 1;
-	normalOf(&stroke->points[stroke->closed ? last : 0], &stroke->points[stroke->closed ? 0 : 1], &before);
+	outward(&stroke->points[stroke->closed ? last : 0], &stroke->points[stroke->closed ? 0 : 1], &before);
 
 	for (i = 0; i <= last; i++)
 	{
 		f32 stretch;
 
 		if (i < last || stroke->closed)
-			normalOf(&stroke->points[i], &stroke->points[i == last ? 0 : i + 1], &after);
+			outward(&stroke->points[i], &stroke->points[i == last ? 0 : i + 1], &after);
 
-		stretch = 1.0f / MAX(1.0f + before.x * after.x + before.y * after.y, kMitreFloor);
+		stretch = 1.0f / MAX(1.0f + before.x * after.x + before.y * after.y, kMitre);
 		stroke->mitres[i].x = (before.x + after.x) * stretch;
 		stroke->mitres[i].y = (before.y + after.y) * stretch;
 		before = after;
@@ -447,14 +447,14 @@ static bool hairpin(const Vec2* before, const Vec2* corner, const Vec2* after)
 	Vec2 in;
 	Vec2 out;
 
-	normalOf(before, corner, &in);
-	normalOf(corner, after, &out);
+	outward(before, corner, &in);
+	outward(corner, after, &out);
 	return in.x * out.x + in.y * out.y < kHairpin;
 }
 
 static void addStrip(const Vec3* points, s32 count, const ShapeStyle* style, bool closed)
 {
-	Stroke* stroke = startStroke(style, closed);
+	Stroke* stroke = begin(style, closed);
 	s32 i;
 
 	for (i = 0; i < count; i++)
@@ -468,15 +468,15 @@ static void addStrip(const Vec3* points, s32 count, const ShapeStyle* style, boo
 		if (!closed && stroke->count >= 2 && apart(&stroke->points[stroke->count - 1], &point) && hairpin(&stroke->points[stroke->count - 2], &stroke->points[stroke->count - 1], &point))
 		{
 			corner = stroke->points[stroke->count - 1];
-			finishStroke(stroke);
-			stroke = startStroke(style, false);
+			finish(stroke);
+			stroke = begin(style, false);
 			addPoint(stroke, &corner);
 		}
 
 		addPoint(stroke, &point);
 	}
 
-	finishStroke(stroke);
+	finish(stroke);
 }
 
 void modShapesBegin(void)
@@ -517,7 +517,7 @@ void modShapesBegin(void)
 	GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
 	GXLoadPosMtxImm(HSD_identityMtx, GX_PNMTX0);
 	GXSetCurrentMtx(GX_PNMTX0);
-	placeLayer();
+	place();
 }
 
 // merging leaves depth in front of everything so it is wiped before the hud draws
@@ -546,7 +546,7 @@ void modShapesCapsule(const Vec3* start, const Vec3* end, MtxPtr bone, f32 radiu
 	f32 smallest;
 	f32 length;
 	f32 largest;
-	const ArcRow* row = kArcs;
+	const Tier* row = kArcs;
 	Stroke* stroke;
 
 	if (fromScale == 0.0f || toScale == 0.0f || !measure(bone, radius, &outline))
@@ -565,11 +565,11 @@ void modShapesCapsule(const Vec3* start, const Vec3* end, MtxPtr bone, f32 radiu
 	while (row->radius != 0.0f && largest > row->radius)
 		row++;
 
-	stroke = startStroke(style, true);
+	stroke = begin(style, true);
 	stroke->inset = MIN(0.5f * style->width + kFeather, 0.8f * smallest);
 	addHalf(stroke, &to, toScale, &outline, &row->arc, &turn);
 	addHalf(stroke, &from, fromScale, &outline, &row->arc, &turn);
-	finishStroke(stroke);
+	finish(stroke);
 }
 
 void modShapesStrip(const Vec3* points, s32 count, const ShapeStyle* style) { addStrip(points, count, style, false); }

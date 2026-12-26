@@ -53,7 +53,7 @@
 #include <sysdolphin/baselib/mobj.h>
 
 #ifndef MUST_MATCH
-#include <mod/rules/hazardlist.h>
+#include <mod/rules/picker.h>
 #endif
 
 /* 22C068 */ static void mn_8022C068(HSD_LObj*, int, int);
@@ -876,7 +876,7 @@ void fn_80229BF4(HSD_GObj* gobj)
     }
     mn_8022ED6C(sp20, &mn_803EB354);
 #ifndef MUST_MATCH
-    modHazardListUpdateTitle(temp_r28, data);
+    modPickerUpdate(temp_r28, data);
 #endif
 }
 
@@ -917,7 +917,7 @@ HSD_GObj* mn_80229DC0(void)
     user_data->prev_menu = tmp;
     user_data->state = 0;
 #ifndef MUST_MATCH
-    modHazardListResetTitle(user_data);
+    modPickerReset(user_data);
 #endif
     return temp_r31;
 }

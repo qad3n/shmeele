@@ -7,7 +7,7 @@
 #include <mod/core/archive.h>
 #include <mod/core/log.h>
 #include <mod/core/model.h>
-#include <mod/core/vsrules.h>
+#include <mod/core/versus.h>
 #include <sysdolphin/baselib/archive.h>
 #include <sysdolphin/baselib/dobj.h>
 #include <sysdolphin/baselib/gobj.h>
@@ -15,7 +15,7 @@
 #include <sysdolphin/baselib/mobj.h>
 #include <sysdolphin/baselib/tobj.h>
 
-#define kNicePercent 69
+#define kNice 69
 
 // order mirrors BANNERS in tools/banner.py
 typedef enum Kind
@@ -40,7 +40,7 @@ typedef struct Banner
 static const char kFile[] = "IfMod.dat";
 static const char kSymbol[] = "modBannerArt";
 
-static bool nice(s32 slot) { return Player_GetDamage(slot) == kNicePercent; }
+static bool nice(s32 slot) { return Player_GetDamage(slot) == kNice; }
 
 static const Banner kBanners[KindCount] = {
 	{ "nice", nice },
@@ -74,7 +74,7 @@ void modBannerLoad(void)
 	g_archive = NULL;
 	g_art = NULL;
 
-	if (!modVsRulesApplies(gm_GetCurrentGameMode()))
+	if (!modVersusApplies(gm_GetCurrentGameMode()))
 		return;
 
 	g_art = modArchiveOpen(kFile, kSymbol, &g_archive);

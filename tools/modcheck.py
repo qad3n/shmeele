@@ -44,7 +44,7 @@ ALLOWED = {
     # the one logger
     "core/log.c": {"OSReport"},
     # one menu draw over vanilla and mod stages, only with a mod stage in random
-    "stages/stagepage.c": {"HSD_Randi"},
+    "stages/page.c": {"HSD_Randi"},
 }
 
 

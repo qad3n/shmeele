@@ -8,3 +8,7 @@ name = "Gold"
 ramp = ["#1e0d00", "#7a4300", "#d08a0c", "#f8c832", "#fff6c8"]
 # the letter on the cap, cut into the metal as lines
 engrave = [10]
+# his eyes and brows with every blink, kept as tones of the metal
+face = [9, 31, 32, 33, 34, 35, 36]
+# mustache and hair, a darker tone
+hair = [11, 18, 22]

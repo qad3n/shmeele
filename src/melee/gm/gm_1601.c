@@ -43,7 +43,7 @@
 #include <sysdolphin/baselib/video.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumelist.h>
+#include <mod/costumes/costume.h>
 #endif
 
 struct lbl_80473700_t {
@@ -4076,7 +4076,7 @@ f32 gm_80168B34(CharacterKind ckind, int arg1, int arg2)
 #ifndef MUST_MATCH
     /* vanilla reads base from the ckind register for kinds below zelda */
     base = ckind;
-    arg2 = modCostumeListIcon(ckind, arg1, arg2);
+    arg2 = modCostumeIcon(ckind, arg1, arg2);
 #endif
     if (ckind == CKind_GKoops) {
         return 58.0F;

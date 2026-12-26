@@ -5,8 +5,8 @@
 #include <math.h>
 #include <stdio.h>
 
-#include "debugcfg.h"
-#include "fighterstate.h"
+#include "config.h"
+#include "fighter.h"
 #include "flight.h"
 #include "hud.h"
 #include "shapes.h"
@@ -18,12 +18,12 @@
 #include <sysdolphin/baselib/gobj.h>
 
 #define kHold 90
-#define kNoMotion (-1)
+#define kNone (-1)
 // these two angles are rules the game resolves on contact and not directions
-#define kAngleSakurai 361
-#define kAngleOutward 362
-#define kArrowLength 7.0f
-#define kMarkSize 1.6f
+#define kSakurai 361
+#define kOutward 362
+#define kLength 7.0f
+#define kMark 1.6f
 
 typedef struct Slot
 {
@@ -39,14 +39,14 @@ typedef struct Slot
 	f32 hitlag;
 } Slot;
 
-static const MotionRange kCrouchStates = { ftCo_MS_Squat, ftCo_MS_SquatWait };
+static const MotionRange kCrouch = { ftCo_MS_Squat, ftCo_MS_SquatWait };
 
-static const ShapeStyle kPlainStyle = { { 0 }, { 0xB0, 0xB0, 0xB0, 0xFF }, 1.4f, 0.7f };
-static const ShapeStyle kLimitStyle = { { 0 }, { 0x60, 0xB0, 0xFF, 0xFF }, 1.4f, 0.7f };
-static const ShapeStyle kArrowStyle = { { 0 }, { 0xFF, 0xFF, 0xFF, 0xFF }, 1.8f, 1.0f };
+static const ShapeStyle kPlain = { { 0 }, { 0xB0, 0xB0, 0xB0, 0xFF }, 1.4f, 0.7f };
+static const ShapeStyle kLimit = { { 0 }, { 0x60, 0xB0, 0xFF, 0xFF }, 1.4f, 0.7f };
+static const ShapeStyle kArrow = { { 0 }, { 0xFF, 0xFF, 0xFF, 0xFF }, 1.8f, 1.0f };
 
 // rows in FlightEnd order
-static const ShapeStyle kPathStyles[] = {
+static const ShapeStyle kPaths[] = {
 	{ { 0x40, 0xFF, 0x60, 0xE0 }, { 0x40, 0xFF, 0x60, 0xFF }, 2.4f, 1.0f },
 	{ { 0xFF, 0xD8, 0x30, 0xE0 }, { 0xFF, 0xD8, 0x30, 0xFF }, 2.4f, 1.0f },
 	{ { 0xFF, 0x30, 0x30, 0xE0 }, { 0xFF, 0x30, 0x30, 0xFF }, 2.4f, 1.0f },
@@ -55,71 +55,56 @@ static const ShapeStyle kPathStyles[] = {
 static Slot g_slots[kHudPlayers];
 static Flight g_flight;
 
-static bool full(void) { return modDebugCfgValue(ModSettingLaunch) == ModLaunchFull; }
+static bool full(void) { return modConfigValue(ModSettingLaunch) == ModLaunchFull; }
 
 static void begin(Slot* slot, Fighter* fighter)
 {
 	const Vec3* launch = &fighter->x8c_kb_vel;
 
-	slot->crouched = modFighterStateInRange(&kCrouchStates, slot->motion);
-	slot->knockback = (s32)fighter->dmg.x18A8;
+	slot->crouched = modFighterWithin(&kCrouch, slot->motion);
+	// the other knockback fields are already cleared by the hit's motion change
+	slot->knockback = (s32)fighter->dmg.x18d8.kb_applied1;
 	slot->angle = (s32)MTXRadToDeg(atan2f(launch->y, ABS(launch->x)));
 	slot->di = 0;
 	slot->compared = false;
 	modLogDebug("launch P%d knockback %d angle %d", fighter->player_idx + 1, slot->knockback, slot->angle);
 }
 
-// the path follows the middle of the body instead of the feet
-static void drawPath(Flight* flight, Fighter* fighter, const ShapeStyle* style)
-{
-	f32 lift = 0.5f * (fighter->coll_data.ecb.top.y + fighter->coll_data.ecb.bottom.y);
-	Vec3 points[kFlightPoints];
-	s32 i;
-
-	for (i = 0; i < flight->count; i++)
-	{
-		points[i] = flight->points[i];
-		points[i].y += lift;
-	}
-
-	modShapesStrip(points, flight->count, style);
-}
-
 static void drawEnd(Flight* flight, Fighter* fighter)
 {
-	const ShapeStyle* style = &kPathStyles[flight->end];
-	Vec3 mark = flight->points[flight->count - 1];
+	const ShapeStyle* style = &kPaths[flight->end];
+	Vec3 mark;
 
-	mark.y += 0.5f * (fighter->coll_data.ecb.top.y + fighter->coll_data.ecb.bottom.y);
+	modFlightMiddle(flight, flight->count - 1, fighter, &mark);
 
 	if (flight->end == FlightEndDead)
-		modShapesCross(&mark, kMarkSize, style);
+		modShapesCross(&mark, kMark, style);
 	else
-		modShapesCapsule(&mark, &mark, NULL, 0.5f * kMarkSize, style);
+		modShapesCapsule(&mark, &mark, NULL, 0.5f * kMark, style);
 }
 
-static void drawFlight(Fighter* fighter)
+static void draw(Fighter* fighter)
 {
 	bool pending = modFlightPending(fighter);
 	Slot* slot = !fighter->is_sub_fighter && fighter->player_idx < kHudPlayers ? &g_slots[fighter->player_idx] : NULL;
 
 	if (pending && full())
 	{
-		modFlightPredict(fighter, modFlightDiLimit(), false, &g_flight);
-		drawPath(&g_flight, fighter, &kLimitStyle);
-		modFlightPredict(fighter, -modFlightDiLimit(), false, &g_flight);
-		drawPath(&g_flight, fighter, &kLimitStyle);
+		modFlightPredict(fighter, modFlightLimit(), false, &g_flight);
+		modFlightDraw(&g_flight, fighter, &kLimit);
+		modFlightPredict(fighter, -modFlightLimit(), false, &g_flight);
+		modFlightDraw(&g_flight, fighter, &kLimit);
 	}
 
 	if (slot != NULL && slot->compared)
-		drawPath(&slot->plain, fighter, &kPlainStyle);
+		modFlightDraw(&slot->plain, fighter, &kPlain);
 
-	modFlightPredict(fighter, pending ? modFlightDi(fighter) : 0.0f, pending, &g_flight);
-	drawPath(&g_flight, fighter, &kPathStyles[g_flight.end]);
+	modFlightHeld(fighter, &g_flight);
+	modFlightDraw(&g_flight, fighter, &kPaths[g_flight.end]);
 	drawEnd(&g_flight, fighter);
 }
 
-static Fighter* nearestTarget(Fighter* attacker)
+static Fighter* aim(Fighter* attacker)
 {
 	Fighter* found = NULL;
 	f32 nearest = 0.0f;
@@ -130,7 +115,7 @@ static Fighter* nearestTarget(Fighter* attacker)
 		Fighter* fighter = GET_FIGHTER(gobj);
 		f32 gap = ABS(fighter->cur_pos.x - attacker->cur_pos.x);
 
-		if (fighter->player_idx == attacker->player_idx || !modFighterStateTouchable(fighter))
+		if (fighter->player_idx == attacker->player_idx || !modFighterTouchable(fighter))
 			continue;
 
 		if (found == NULL || gap < nearest)
@@ -143,24 +128,24 @@ static Fighter* nearestTarget(Fighter* attacker)
 	return found;
 }
 
-static void drawArrow(HitCapsule* hit, f32 angle, bool right) { modShapesArrow(&hit->x4C, right ? angle : M_PI_F - angle, kArrowLength, &kArrowStyle); }
+static void drawArrow(HitCapsule* hit, f32 angle, bool right) { modShapesArrow(&hit->x4C, right ? angle : M_PI_F - angle, kLength, &kArrow); }
 
 // the game sends a target away from the attacker's position whichever way it faces
 static void drawAngles(Fighter* fighter)
 {
-	Fighter* target = nearestTarget(fighter);
+	Fighter* target = aim(fighter);
 	bool right = target != NULL ? target->cur_pos.x > fighter->cur_pos.x : fighter->facing_dir > 0.0f;
 	s32 i;
 
 	for (i = 0; i < ARRAY_SIZE(fighter->x914); i++)
 	{
 		HitCapsule* hit = &fighter->x914[i];
-		bool sends = hit->element != HitElement_Catch && hit->element != HitElement_Inert && hit->kb_angle != kAngleOutward;
+		bool sends = hit->element != HitElement_Catch && hit->element != HitElement_Inert && hit->kb_angle != kOutward;
 
-		if (!modFighterStateHitLive(hit) || !sends)
+		if (!modFighterLive(hit) || !sends)
 			continue;
 
-		if (hit->kb_angle != kAngleSakurai)
+		if (hit->kb_angle != kSakurai)
 		{
 			drawArrow(hit, MTXDegToRad(hit->kb_angle), right);
 			continue;
@@ -177,12 +162,12 @@ static void drawAngles(Fighter* fighter)
 	}
 }
 
-bool modLaunchOn(void) { return modDebugCfgValue(ModSettingLaunch) != ModLaunchOff; }
+bool modLaunchOn(void) { return modConfigValue(ModSettingLaunch) != ModLaunchOff; }
 
 void modLaunchUpdate(s32 player)
 {
 	Slot* slot = &g_slots[player];
-	Fighter* fighter = modFighterStateFind(player);
+	Fighter* fighter = modFighterFind(player);
 	bool stunned;
 	f32 hitlag;
 
@@ -193,7 +178,7 @@ void modLaunchUpdate(s32 player)
 		return;
 	}
 
-	stunned = modFighterStateHitstunLeft(fighter) != kFighterNoFrames;
+	stunned = modFighterHitstun(fighter) != kFighterNone;
 	hitlag = fighter->dmg.x195c_hitlag_frames;
 
 	// fresh hitlag marks every hit of a combo and a throw has none
@@ -248,14 +233,14 @@ void modLaunchDraw(void)
 	{
 		Fighter* fighter = GET_FIGHTER(gobj);
 
-		if (!modFighterStateTouchable(fighter))
+		if (!modFighterTouchable(fighter))
 			continue;
 
 		if (full())
 			drawAngles(fighter);
 
 		if (modFlightLaunched(fighter))
-			drawFlight(fighter);
+			draw(fighter);
 	}
 }
 
@@ -269,7 +254,7 @@ void modLaunchCreate(void)
 
 		slot->compared = false;
 		slot->stunned = false;
-		slot->motion = kNoMotion;
+		slot->motion = kNone;
 		slot->hold = 0;
 		slot->hitlag = 0.0f;
 	}

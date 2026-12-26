@@ -44,15 +44,15 @@
 #include <sysdolphin/baselib/sislib_font.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumeart.h>
-#include <mod/costumes/costumelist.h>
-#include <mod/css/randomchar.h>
+#include <mod/costumes/art.h>
+#include <mod/costumes/costume.h>
+#include <mod/css/random.h>
 
-#define gm_GetNumCostumesForCKind modCostumeListColors
+#define gm_GetNumCostumesForCKind modCostumeColors
 
-static bool mnCharSel_IsRandomHidden(int door);
-static void mnCharSel_HideRandomName(HSD_Text* text, int door);
-static void mnCharSel_RestoreRandom(s32 doors);
+static bool mnCharSel_Hidden(int door);
+static void mnCharSel_HideName(HSD_Text* text, int door);
+static void mnCharSel_Restore(s32 doors);
 #endif
 
 static u8 mnCharSel_804D50C8[4] = { 1, 2, 4, 8 };
@@ -1206,7 +1206,7 @@ void mnCharSel_8025DB34(u8 arg0)
                 (char*) gm_80160980(icons[sel_icon].char_kind));
         }
 #ifndef MUST_MATCH
-        mnCharSel_HideRandomName(mnCharSel_803F0E8C[arg0].data->text, arg0);
+        mnCharSel_HideName(mnCharSel_803F0E8C[arg0].data->text, arg0);
 #endif
     }
 
@@ -1551,7 +1551,7 @@ void mnCharSel_8025DB34(u8 arg0)
                 mnCharSel_804D6CB0->vs.start.players[port].color = color;
             }
 #ifndef MUST_MATCH
-            hud_idx += modCostumeArtDoor(
+            hud_idx += modArtDoor(
                            arg0, mnCharSel_803F0DFC.doors[arg0].costume_joint,
                            icons[final_icon].char_kind, color) *
                        0x1E;
@@ -1560,7 +1560,7 @@ void mnCharSel_8025DB34(u8 arg0)
 #endif
 #ifndef MUST_MATCH
             mnCharSel_8025D5AC((int) arg0, hud_idx,
-                               mnCharSel_IsRandomHidden(arg0));
+                               mnCharSel_Hidden(arg0));
 #else
             mnCharSel_8025D5AC((int) arg0, hud_idx, 0);
 #endif
@@ -1640,36 +1640,36 @@ static struct CSSCharModel {
 
 #ifndef MUST_MATCH
 /* a random pick resting on the card keeps its roll secret until the match */
-static bool mnCharSel_IsRandomHidden(int door)
+static bool mnCharSel_Hidden(int door)
 {
-    return modRandomCharDoor(door) && mnCharSel_804A0BD0[door]->x5 == 0;
+    return modRandomDoor(door) && mnCharSel_804A0BD0[door]->x5 == 0;
 }
 
-static void mnCharSel_HideRandomName(HSD_Text* text, int door)
+static void mnCharSel_HideName(HSD_Text* text, int door)
 {
-    if (mnCharSel_IsRandomHidden(door)) {
-        HSD_SisLib_803A70A0(text, 0, (char*) modRandomCharName);
+    if (mnCharSel_Hidden(door)) {
+        HSD_SisLib_803A70A0(text, 0, (char*) modRandomName);
     }
 }
 
 /* coming back to the css rolls again so every match gets a fresh pick */
-static void mnCharSel_RestoreRandom(s32 doors)
+static void mnCharSel_Restore(s32 doors)
 {
     s32 door;
 
     for (door = 0; door < doors; door++) {
         struct CSSCharModel* token = mnCharSel_804A0BD0[door];
 
-        if (!modRandomCharDoor(door) ||
+        if (!modRandomDoor(door) ||
             mnCharSel_803F0DFC.doors[door].p_kind == 3)
         {
             continue;
         }
         if (mnCharSel_803F0DFC.doors[door].sel_icon >= 0x19) {
-            modRandomCharSetDoor(door, false);
+            modRandomSet(door, false);
             continue;
         }
-        modRandomCharPlaceToken(&token->x8, &token->xC);
+        modRandomPlace(&token->x8, &token->xC);
         token->x10 = token->x8;
         token->x14 = token->xC;
         mnCharSel_8025FB50(door, 0);
@@ -2075,7 +2075,7 @@ void mnCharSel_8025FB50(u8 door, s32 arg1)
     s32 icon_offset;
     HSD_JObj* icon_jobj;
 #ifndef MUST_MATCH
-    bool hidden = modRandomCharOnCard(mnCharSel_804A0BD0[door]->x8,
+    bool hidden = modRandomInside(mnCharSel_804A0BD0[door]->x8,
                                          mnCharSel_804A0BD0[door]->xC);
 #endif
 
@@ -2117,7 +2117,7 @@ void mnCharSel_8025FB50(u8 door, s32 arg1)
     HSD_GObjGXLink_803909D8(mnCharSel_804A0BD0[door]->gobj,
                             mnCharSel_804A0BC0[mnCharSel_804D6CF5 - 1]->gobj);
 #ifndef MUST_MATCH
-    modRandomCharSetDoor(door, hidden);
+    modRandomSet(door, hidden);
     if (hidden) {
         return;
     }
@@ -2151,7 +2151,7 @@ s32 mnCharSel_8025FDEC(u8 door)
     s8 c_kind;
     int icon_idx;
 #ifndef MUST_MATCH
-    bool hidden = modRandomCharDoor(door);
+    bool hidden = modRandomDoor(door);
 #endif
 
     if (mnCharSel_804D6CF5 == 1) {
@@ -2188,7 +2188,7 @@ s32 mnCharSel_8025FDEC(u8 door)
         mnCharSel_804A0BD0[door]->xC = -3.0f + icons[icon_idx].bound_u;
 #ifndef MUST_MATCH
         if (hidden) {
-            modRandomCharPlaceToken(&mnCharSel_804A0BD0[door]->x8,
+            modRandomPlace(&mnCharSel_804A0BD0[door]->x8,
                                      &mnCharSel_804A0BD0[door]->xC);
         }
 #endif
@@ -2242,7 +2242,7 @@ void mnCharSel_CostumeChange(int door, u32 input)
     u8 prev_costume = mnCharSel_803F0DFC.doors[door].costume;
 
 #ifndef MUST_MATCH
-    if (mnCharSel_IsRandomHidden(door)) {
+    if (mnCharSel_Hidden(door)) {
         return;
     }
 #endif
@@ -2661,7 +2661,7 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                         .ckind = ChKind_None;
                                 }
 #ifndef MUST_MATCH
-                                modRandomCharSetDoor(door, false);
+                                modRandomSet(door, false);
 #endif
                             }
                             mnCharSel_8025DB34(door);
@@ -2685,7 +2685,7 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                     }
 #ifndef MUST_MATCH
                                     if (icon_count == 0x19 ||
-                                        modRandomCharOnCard(m->x8, m->xC))
+                                        modRandomInside(m->x8, m->xC))
 #else
                                     if (icon_count == 0x19)
 #endif
@@ -2748,7 +2748,7 @@ void mnCharSel_CursorThink(HSD_GObj* gobj)
                                                                .sel_icon]
                                                     .char_kind;
 #ifndef MUST_MATCH
-                                            modRandomCharSetDoor(door, false);
+                                            modRandomSet(door, false);
 #endif
                                             if (mnCharSel_804D6CF5 == 1) {
                                                 lb_80011E24(
@@ -3665,8 +3665,8 @@ void fn_80262648(HSD_GObj* gobj)
                 }
 
 #ifndef MUST_MATCH
-                if (mnCharSel_IsRandomHidden(model->x4)) {
-                    modRandomCharClampToken(&model->x8, &model->xC);
+                if (mnCharSel_Hidden(model->x4)) {
+                    modRandomClamp(&model->x8, &model->xC);
                 } else
 #endif
                 {
@@ -4025,7 +4025,7 @@ void fn_802633B0(HSD_GObj* gobj)
                             .char_kind));
             }
 #ifndef MUST_MATCH
-            mnCharSel_HideRandomName(tag->name_ls, tag->port);
+            mnCharSel_HideName(tag->name_ls, tag->port);
 #endif
         } else {
             HSD_SisLib_803A70A0(tag->name_ls, 0,
@@ -4184,7 +4184,7 @@ void fn_802633B0(HSD_GObj* gobj)
                                 .char_kind));
                 }
 #ifndef MUST_MATCH
-                mnCharSel_HideRandomName(tag->text, tag->port);
+                mnCharSel_HideName(tag->text, tag->port);
 #endif
                 tag->text->default_kerning = 1;
                 if (mnCharSel_803F0DFC.doors[tag->port].sel_icon < 0x19U) {
@@ -4466,7 +4466,7 @@ s32 mnCharSel_802640A0(void)
     HSD_JObjAnimAll(jobj);
 
 #ifndef MUST_MATCH
-    modCostumeArtOpenCss();
+    modArtOpen();
 #endif
     mnCharSel_804D6CBC = GObj_Create(4, 5, 0x80);
     if (mnCharSel_804D6CF5 == 1) {
@@ -4487,7 +4487,7 @@ s32 mnCharSel_802640A0(void)
                                 mnCharSel_804D6CC0);
     }
 #ifndef MUST_MATCH
-    GObj_SetupGXLink(mnCharSel_804D6CBC, modCostumeArtDrawCss, 1, 0x80);
+    GObj_SetupGXLink(mnCharSel_804D6CBC, modArtDraw, 1, 0x80);
 #else
     GObj_SetupGXLink(mnCharSel_804D6CBC, HSD_GObj_JObjCallback, 1, 0x80);
 #endif
@@ -4564,7 +4564,7 @@ s32 mnCharSel_802640A0(void)
     }
 
 #ifndef MUST_MATCH
-    modRandomCharCreate(
+    modRandomCreate(
         mnCharSel_804D6CC0,
         mnCharSel_804D6CF5 == 1 ? &css_models->regend_menu : &css_models->menu,
         icons, mnCharSel_804D6CF5 == 1, ctx, mnCharSel_804D6CB0->match_type);
@@ -4725,7 +4725,7 @@ s32 mnCharSel_802640A0(void)
     }
 
 #ifndef MUST_MATCH
-    mnCharSel_RestoreRandom(num_players);
+    mnCharSel_Restore(num_players);
 #endif
 
     spE8 = mnCharSel_804DC580;
@@ -5435,7 +5435,7 @@ s32 mnCharSel_802640A0(void)
 
     mnCharSel_8025EE8C(mnCharSel_804D6CB0->match_type);
 #ifndef MUST_MATCH
-    modCostumeArtReadyCss();
+    modArtReady();
 #endif
     PAD_STACK(0x1C);
     return lbAudioAx_80023F28(gmMainLib_8015ECB0());

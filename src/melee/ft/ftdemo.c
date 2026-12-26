@@ -38,7 +38,7 @@
 #include <sysdolphin/baselib/objalloc.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumeacc.h>
+#include <mod/costumes/dress.h>
 #endif
 
 static HSD_GObjEvent on_create_fighter[16] = {
@@ -114,7 +114,7 @@ Fighter_GObj* ftDemo_CreateFighter(plAllocInfo2* alloc_info)
         }
         ftColl_8007B320(gobj);
 #ifndef MUST_MATCH
-        modCostumeAccCreate(gobj);
+        modDressCreate(gobj);
 #endif
         fp->x890_cameraBox = Camera_80029020();
         lbShadow_8000ED54(&fp->x20A4, gobj->hsd_obj);

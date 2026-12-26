@@ -401,7 +401,7 @@ def name_bytes(text: str) -> bytes:
 
 
 def write_list(path: Path, stages: list) -> None:
-    """Archive layout mirrors Table in src/mod/stages/stagelist.c."""
+    """Archive layout mirrors Table in src/mod/stages/stages.c."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(stages))
     struct.pack_into(">iIi", body, 0, len(stages), TABLE_SIZE, 1)
     struct.pack_into(f"{NAME_SIZE}s", body, TABLE_HEAD, name_bytes(PAGE_NAME))
@@ -423,7 +423,7 @@ def write_list(path: Path, stages: list) -> None:
 
 
 def write_art(path: Path, stages: list) -> None:
-    """Archive layout mirrors Art in src/mod/stages/stagelist.c."""
+    """Archive layout mirrors Art in src/mod/stages/stages.c."""
     descs = ART_SIZE * len(stages)
     images = align(descs + IMAGE_DESC_SIZE * 2 * len(stages), IMAGE_ALIGN)
     body = bytearray(images)

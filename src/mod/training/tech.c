@@ -4,20 +4,20 @@
 
 #include <stdio.h>
 
-#include "debugcfg.h"
-#include "fighterstate.h"
+#include "config.h"
+#include "fighter.h"
 #include "flight.h"
 #include "hud.h"
 #include <melee/ft/fighter.h>
 #include <melee/ft/types.h>
 
 #define kHold 60
-#define kNoMotion (-1)
+#define kNone (-1)
 // a press this many frames off still counts as an attempt
 #define kEarly 20
 #define kLate 15
 // the game stamps both stick timers with this when it takes an sdi input
-#define kStickSpent 254
+#define kSpent 254
 
 typedef enum Attempt
 {
@@ -35,7 +35,7 @@ typedef struct Slot
 	f32 hitlag;
 	Vec3 pos;
 	s32 hold;
-	char note[kHudLineChars];
+	char note[kHudChars];
 } Slot;
 
 static const MotionRange kAerials = { ftCo_MS_AttackAirN, ftCo_MS_AttackAirLw };
@@ -58,7 +58,7 @@ static bool within(const MotionRange* ranges, s32 count, s32 motion)
 
 	for (i = 0; i < count; i++)
 	{
-		if (modFighterStateInRange(&ranges[i], motion))
+		if (modFighterWithin(&ranges[i], motion))
 			return true;
 	}
 
@@ -109,7 +109,7 @@ static void judgeTech(Slot* slot, Fighter* fighter)
 }
 
 // a press right after the landing turns the miss into a late one
-static void waitLate(Slot* slot, Fighter* fighter)
+static void wait(Slot* slot, Fighter* fighter)
 {
 	bool cancel = slot->attempt == AttemptCancel;
 	s32 pressed = cancel ? fighter->x67F : fighter->x680;
@@ -130,14 +130,14 @@ static void trackMotion(Slot* slot, Fighter* fighter)
 {
 	s32 motion = fighter->motion_id;
 
-	waitLate(slot, fighter);
+	wait(slot, fighter);
 
 	if (motion == slot->motion)
 		return;
 
-	if (modFighterStateInRange(&kAerials, slot->motion) && modFighterStateInRange(&kAerialLandings, motion))
+	if (modFighterWithin(&kAerials, slot->motion) && modFighterWithin(&kAerialLandings, motion))
 		judgeCancel(slot, fighter);
-	else if (modFighterStateInRange(&kAerials, slot->motion) && modFighterStateInRange(&kLanding, motion))
+	else if (modFighterWithin(&kAerials, slot->motion) && modFighterWithin(&kLanding, motion))
 		note(slot, "AUTO CANCEL", 0);
 	else if (tumbling(slot->motion) && within(kKnockdowns, ARRAY_SIZE(kKnockdowns), motion))
 		judgeTech(slot, fighter);
@@ -150,7 +150,7 @@ static void trackNudges(Slot* slot, Fighter* fighter)
 {
 	f32 hitlag = fighter->dmg.x195c_hitlag_frames;
 	bool moved = fighter->cur_pos.x != slot->pos.x || fighter->cur_pos.y != slot->pos.y;
-	bool spent = fighter->active_timer.lstick.x == kStickSpent && fighter->active_timer.lstick.y == kStickSpent;
+	bool spent = fighter->active_timer.lstick.x == kSpent && fighter->active_timer.lstick.y == kSpent;
 
 	if (hitlag > slot->hitlag)
 		slot->nudges = 0;
@@ -186,7 +186,7 @@ static bool writeMeteor(Fighter* fighter, char* str)
 {
 	const struct ftCommon_MotionVars_damage* damage = &fighter->mv.co.damage;
 
-	if (modFighterStateHitstunLeft(fighter) == kFighterNoFrames || !damage->x1A || fighter->x8c_kb_vel.y >= 0.0f)
+	if (modFighterHitstun(fighter) == kFighterNone || !damage->x1A || fighter->x8c_kb_vel.y >= 0.0f)
 		return false;
 
 	if (damage->x1B != 0)
@@ -197,12 +197,12 @@ static bool writeMeteor(Fighter* fighter, char* str)
 	return true;
 }
 
-bool modTechOn(void) { return modDebugCfgValue(ModSettingTech) != ModTechOff; }
+bool modTechOn(void) { return modConfigValue(ModSettingTech) != ModTechOff; }
 
 void modTechUpdate(s32 player)
 {
 	Slot* slot = &g_slots[player];
-	Fighter* fighter = modFighterStateFind(player);
+	Fighter* fighter = modFighterFind(player);
 
 	if (fighter == NULL)
 		return;
@@ -217,7 +217,7 @@ void modTechUpdate(s32 player)
 bool modTechStatus(s32 player, char* str)
 {
 	Slot* slot = &g_slots[player];
-	Fighter* fighter = modFighterStateFind(player);
+	Fighter* fighter = modFighterFind(player);
 
 	if (fighter == NULL)
 		return false;
@@ -238,7 +238,7 @@ void modTechCreate(void)
 	{
 		Slot* slot = &g_slots[i];
 
-		slot->motion = kNoMotion;
+		slot->motion = kNone;
 		slot->attempt = AttemptNone;
 		slot->nudges = 0;
 		slot->hitlag = 0.0f;

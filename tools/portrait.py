@@ -102,8 +102,8 @@ def figure(art: np.ndarray) -> np.ndarray:
     return (art[..., 3] >= FIGURE_ALPHA) | drawn
 
 
-def load_eyes(path: Path, code: str) -> dict:
-    """The brows and eyes of a character, as portrait outlines and stock boxes."""
+def load_shapes(path: Path, code: str) -> dict:
+    """A character's shapes by name, as portrait outlines or stock boxes."""
     return tomllib.loads(path.read_text(encoding="utf-8")).get(code, {})
 
 

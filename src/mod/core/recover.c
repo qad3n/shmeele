@@ -12,15 +12,15 @@
 #include <melee/gm/gmmain_lib.h>
 #include <melee/gm/gmscene.h>
 #include <melee/gm/types.h>
-#include <mod/stages/stageload.h>
+#include <mod/stages/loader.h>
 #include <sysdolphin/baselib/perf.h>
 
 // a load gets 15 seconds before the first match frame and a match gets 5 per frame
 static const struct
 {
-	s32 tickMs;
-	u32 loadTicks;
-	u32 frameTicks;
+	s32 period;
+	u32 load;
+	u32 frame;
 } kLimits = { 250, 60, 20 };
 
 typedef enum Phase
@@ -30,14 +30,14 @@ typedef enum Phase
 	PhaseFrames,
 } Phase;
 
-typedef struct ErrorRow
+typedef struct Fault
 {
 	OSError error;
 	const char* name;
 	OSErrorHandler chain;
-} ErrorRow;
+} Fault;
 
-static ErrorRow g_errors[] = {
+static Fault g_errors[] = {
 	{ OS_ERROR_DSI, "DSI", NULL },
 	{ OS_ERROR_ISI, "ISI", NULL },
 	{ OS_ERROR_ALIGNMENT, "alignment", NULL },
@@ -111,7 +111,7 @@ static void redirect(OSContext* context)
 	context->srr1 = g_jump.srr1;
 }
 
-static ErrorRow* findRow(OSError error)
+static Fault* find(OSError error)
 {
 	s32 i;
 
@@ -126,7 +126,7 @@ static ErrorRow* findRow(OSError error)
 
 static void exception(OSError error, OSContext* context, ...)
 {
-	ErrorRow* row = findRow(error);
+	Fault* row = find(error);
 	va_list args;
 	u32 dsisr;
 	u32 dar;
@@ -158,7 +158,7 @@ static void exception(OSError error, OSContext* context, ...)
 static void watch(OSAlarm* alarm, OSContext* context)
 {
 	u32 frame = gm_801A4BA8();
-	u32 limit = g_phase == PhaseEnter ? kLimits.loadTicks : kLimits.frameTicks;
+	u32 limit = g_phase == PhaseEnter ? kLimits.load : kLimits.frame;
 
 	if (frame != g_frame)
 	{
@@ -204,7 +204,7 @@ static void disarm(void)
 // the game's own reset path tears the scene down and boots to title
 static void back(void)
 {
-	char* stage = modStageLoadFile(NULL);
+	char* stage = modLoaderFile(NULL);
 	const char* phase = kPhases[g_catch.phase];
 
 	disarm();
@@ -259,7 +259,7 @@ void modRecoverArm(void)
 	OSTime period;
 	s32 i;
 
-	if (g_armed || g_phase != PhaseEnter || modStageLoadIndex() == kStageNone)
+	if (g_armed || g_phase != PhaseEnter || modLoaderIndex() == kStageNone)
 		return;
 
 	g_armed = true;
@@ -269,10 +269,10 @@ void modRecoverArm(void)
 	for (i = 0; i < (s32)ARRAY_SIZE(g_errors); i++)
 		g_errors[i].chain = OSSetErrorHandler(g_errors[i].error, exception);
 
-	period = OSMillisecondsToTicks((OSTime)kLimits.tickMs);
+	period = OSMillisecondsToTicks((OSTime)kLimits.period);
 	OSCreateAlarm(&g_alarm);
 	OSSetPeriodicAlarm(&g_alarm, OSGetTime() + period, period, watch);
-	modLogDebug("recover armed for %s", modStageLoadFile(NULL));
+	modLogDebug("recover armed for %s", modLoaderFile(NULL));
 }
 
 // only returns when it cannot back out

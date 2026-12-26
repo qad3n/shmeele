@@ -12,6 +12,7 @@ a name the mod owns. No vanilla file is replaced.
 
 import argparse
 import bisect
+import math
 import re
 import shutil
 import struct
@@ -46,7 +47,16 @@ TINT_NAME = "tint.txt"
 OUTLINE_NAME = "outline.txt"
 VOICE_NAME = "voice.txt"
 # sound bank a voice.txt names for a fighter, rows in kPairs
-VOICES = {("Dr", "Luigi"): 17, ("Fx", "Wolf"): 55}
+VOICES = {
+    ("Dr", "Luigi"): 17,
+    ("Fx", "Wolf"): 55,
+    ("Ms", "Lucina"): 56,
+    ("Pe", "Daisy"): 57,
+    ("Ns", "Lucas"): 58,
+    ("Mt", "Shadow Mewtwo"): 59,
+    ("Kp", "Blastoise"): 60,
+    ("Pk", "Raichu"): 61,
+}
 # the sound bank a voice with clips of its own is cut from
 VOICE_BANK = "voice.ssm"
 # stars that hang in the world and slide over the costume, see add_layer
@@ -222,6 +232,7 @@ class Offset:
 
 
 JOINT_SIZE = 0x40
+DOBJ_SIZE = 0x10
 SRT_SIZE = 0x24
 MTX_SIZE = 0x30
 VTX_SIZE = 0x18
@@ -294,7 +305,7 @@ TWIN_SLOT_BONUS = 0.05
 
 
 # an m-ex costume's extras under its mexCostume root: its own body parts
-# table and accessory models drawn on a bone, mirrored in costumeacc.c
+# table and accessory models drawn on a bone, mirrored in dress.c
 class Dress:
     ROOT = "mexCostume"
     PARTS = 0x00
@@ -323,7 +334,7 @@ class Dress:
 class Extra:
     # matches no texture animation and no texture of a costume
     ID = 7
-    # mirrors kLayerFlag in costumedrift.c, the game numbers a costume's
+    # mirrors kLayer in drift.c, the game numbers a costume's
     # textures to find the animated ones and must not count this one
     MARK = 1 << 30
     DESC = ">4I9f2I2B2xIfI4I"
@@ -356,7 +367,7 @@ DRIFT_TILE = 14.0
 DRIFT_DEPTH = 1e5
 OVERLAYS = (
     # projected from the world position of each vertex, added over the lit color
-    # and moved a little every frame by costumedrift.c
+    # and moved a little every frame by drift.c
     Overlay(
         DRIFT_NAME,
         3 | 1 << 7 | 7 << 16,
@@ -415,6 +426,7 @@ class Tone:
     ramp: tuple  # brightness and color rows, dark to light
     box: tuple = ()  # left, top, right, bottom in texels, empty takes all
     vivid: tuple = (0.0, 1.0)  # saturation the texels must have
+    light: tuple = (0, 255)  # brightness the texels must have
 
 
 @dataclass(frozen=True)
@@ -423,10 +435,16 @@ class Rig:
     Mesh numbers are the pack's own."""
 
     bones: tuple  # base bone each pack bone's vertices ride
-    order: tuple  # mesh order that puts the eyes on the base's texture numbers
-    high: tuple
-    low: tuple
-    kept: tuple  # stays visible over the metal model
+    # mesh order that puts the eyes on the base's texture numbers, empty finds it
+    order: tuple = ()
+    # empty for a pack that kept the base's mesh numbers, it takes the base's
+    # table, otherwise a mesh in no row is left out
+    high: tuple = ()
+    low: tuple = ()
+    kept: tuple = ()  # stays visible over the metal model
+    # pack meshes with the textures the base animates, in the order it lists them,
+    # empty when they already have the base's texture numbers
+    eyes: tuple = ()
     # pack bone whose shift onto the base's bone each pack bone's vertices take,
     # for a pack built to other proportions, empty leaves the model as drawn
     fit: tuple = ()
@@ -504,6 +522,12 @@ WOLF_SHINES = (
     ("#40414a", (*range(13, 21), 31, 32, 33, 50, 51)),
     ("#a09a78", (52,)),
 )
+# bowser's moves bare the openings of the shell and the pack paints those black
+BLASTOISE_TONES = tuple(
+    Tone(7, ((0, "#3a82b8"),), box, light=(0, 45))
+    for box in ((100, 0, 119, 34), (214, 0, 250, 40))
+)
+
 # dr. mario's moves never turn bones 21, 24 and 45, luigi's cuffs and head top,
 # so those ride the hands and the head like dr. mario's own
 RIGS = {
@@ -543,6 +567,45 @@ RIGS = {
         fit=(*range(47), 41, 41, 41, *range(50, 71), 22, 0, 0),
         tones=WOLF_TONES,
         shines=WOLF_SHINES,
+    ),
+    # these three were built on the base's own bones and mesh numbers
+    ("Ca", "PlyBloodFalcon5K_Share_joint"): Rig(bones=tuple(range(63)), metal=False),
+    ("Ms", "PlyLucina5K_Share_joint"): Rig(bones=tuple(range(90)), metal=False),
+    ("Pe", "PlyDaisy5K_Share_joint"): Rig(bones=tuple(range(114)), metal=False),
+    # lucas has a hair bone, 29, its tip and two neck marks ness lacks, and no
+    # backpack bone
+    ("Ns", "PlyLucas5K_Share_joint"): Rig(
+        bones=(*range(29), 24, 24, *range(29, 46), 5, 5, *range(47, 63)),
+        eyes=(7, 6),
+        high=tuple(range(32)),
+        low=tuple(range(32, 61)),
+        metal=False,
+        fit=(*range(29), 24, 24, *range(31, 48), 5, 5, *range(50, 66)),
+    ),
+    # meshes 26 to 37 are the armor of his mega form
+    ("Mt", "PlyShadowMewtwo5K_Share_joint"): Rig(
+        bones=tuple(range(68)),
+        eyes=(1, 10, 0, 11),
+        high=tuple(range(26)),
+        low=tuple(range(38, 58)),
+        metal=False,
+        fit=tuple(range(68)),
+    ),
+    # the lower jaw, 54, stays on the head or the mouth would tear
+    ("Kp", "PlyBlastoise5K_Share_joint"): Rig(
+        bones=tuple(range(76)),
+        metal=False,
+        fit=(*range(54), 48, *range(55, 76)),
+        tones=BLASTOISE_TONES,
+    ),
+    # the ears, 17, 18, 20 and 21, stay where raichu's head has them
+    ("Pk", "PlyRaichu5K_Share_joint"): Rig(
+        bones=tuple(range(53)),
+        eyes=(2, 3),
+        high=tuple(range(10)),
+        low=tuple(range(10, 17)),
+        metal=False,
+        fit=(*range(17), 14, 14, 19, 14, 14, *range(22, 53)),
     ),
 }
 
@@ -1080,6 +1143,14 @@ def inverse_bind(archive: Archive, joint: int) -> np.ndarray:
             3, 4
         )
     return matrix
+
+
+def unposed(archive: Archive, joint: int) -> np.ndarray:
+    """Takes the pose a model was skinned in to a bone's own space, shipped
+    models have bones that moved since."""
+    if archive.pointer(joint + Offset.JOINT_MTX):
+        return inverse_bind(archive, joint)
+    return np.linalg.inv(archive.worlds()[joint])
 
 
 def points(archive: Archive, mesh: Mesh) -> np.ndarray:
@@ -1945,10 +2016,11 @@ def shade(original: np.ndarray, painted: np.ndarray, tone: Tone) -> None:
     source = original[top:bottom, left:right, :3].astype(np.float64)
     high, low = source.max(-1), source.min(-1)
     saturation = (high - low) / np.maximum(high, 1)
+    light = source.mean(-1)
     reach = (saturation >= tone.vivid[0]) & (saturation <= tone.vivid[1])
+    reach &= (light >= tone.light[0]) & (light <= tone.light[1])
     levels = [level for level, _ in tone.ramp]
     colors = np.array([list(bytes.fromhex(color[1:])) for _, color in tone.ramp])
-    light = source.mean(-1)
     ramp = np.stack([np.interp(light, levels, row) for row in colors.T], -1)
     target = painted[top:bottom, left:right, :3]
     target[reach] = np.rint(ramp[reach]).astype(np.uint8)
@@ -1957,33 +2029,74 @@ def shade(original: np.ndarray, painted: np.ndarray, tone: Tone) -> None:
 class Rigger:
     """Puts a pack's own model on the base costume's exact skeleton."""
 
-    def __init__(self, rig: Rig, base: Path, pack: Path):
+    # an empty mesh in the order, it only takes up a texture number
+    FILLER: ClassVar[None] = None
+
+    def __init__(self, rig: Rig, base: Path, pack: Path, data: Path):
         self.rig = rig
+        self.data = Archive(data)
         self.vanilla = Archive(base)
         self.costume = Archive(pack)
         self.out = stagepack.Archive(pack)
         self.bones = self.vanilla.joints(self.vanilla.roots[self.vanilla.joint()], [])
         self.sources = self.costume.joints(self.costume.roots[self.costume.joint()], [])
         self.meshes = meshes(self.costume)
-        if len(self.sources) != len(rig.bones) or len(self.meshes) != len(rig.order):
+        if len(self.sources) != len(rig.bones):
             raise PackError(f"{pack.name}: model does not fit its rig")
+        self.order = rig.order or self.arrange()
+        if rig.order and len(self.meshes) != len(rig.order):
+            raise PackError(f"{pack.name}: model does not fit its rig")
+        if not rig.high and len(self.meshes) != len(meshes(self.vanilla)):
+            raise PackError(f"{pack.name}: model does not have the base's meshes")
         self.index = {offset: i for i, offset in enumerate(self.sources)}
         self.shifts = self.shift()
         self.lists = set()
 
+    def arrange(self) -> tuple:
+        """The pack's own mesh order with its eyes moved to the texture numbers
+        the base animates."""
+        worn = {*self.rig.high, *self.rig.low, *self.rig.kept}
+        rest = [i for i in range(len(self.meshes)) if not worn or i in worn]
+        if not self.rig.eyes:
+            return tuple(rest)
+        eyes = dict(zip(animated_textures(self.data), self.rig.eyes, strict=True))
+        rest = [i for i in rest if i not in self.rig.eyes]
+        found = []
+        texture = 0
+        while eyes or rest:
+            if texture in eyes:
+                number = eyes.pop(texture)
+            else:
+                room = min(eyes, default=math.inf) - texture
+                fits = (i for i in rest if len(self.meshes[i].layers) <= room)
+                number = next(fits, self.FILLER)
+                if number is not self.FILLER:
+                    rest.remove(number)
+            found.append(number)
+            filled = number is not self.FILLER
+            texture += len(self.meshes[number].layers) if filled else 1
+        return tuple(found)
+
     def shift(self) -> list:
-        """What moves each pack bone's vertices from the pack's bind pose to the
-        base's."""
+        """What moves each pack bone's vertices from the pose the pack was
+        skinned in to the one the base was."""
         if not self.rig.fit:
             return [np.eye(4)] * len(self.sources)
-        worlds = self.costume.worlds()
         found = []
         for source in self.rig.fit:
-            bone = self.vanilla.worlds()[self.bones[self.rig.bones[source]]]
-            found.append(bone @ np.linalg.inv(worlds[self.sources[source]]))
+            bone = self.bones[self.rig.bones[source]]
+            own = unposed(self.costume, self.sources[source])
+            found.append(np.linalg.inv(unposed(self.vanilla, bone)) @ own)
         return found
 
-    def build(self, data: Archive) -> bytes:
+    def fitted(self, source: int) -> np.ndarray:
+        """Where a pack bone sits once its vertices ride the base's."""
+        bone = self.bones[self.rig.bones[source]]
+        posed = self.vanilla.worlds()[bone] @ unposed(self.vanilla, bone)
+        own = np.linalg.inv(unposed(self.costume, self.sources[source]))
+        return posed @ self.shifts[source] @ own
+
+    def build(self) -> bytes:
         joints = [
             self.out.append(self.vanilla.raw(bone, JOINT_SIZE)) for bone in self.bones
         ]
@@ -2002,15 +2115,14 @@ class Rigger:
                 self.put(color, int(shine[1:] + "ff", 16))
         self.paint()
         self.attach(joints)
-        roots = {
-            self.vanilla.joint(): joints[0],
-            matanim_root(self.vanilla): self.matanims(),
-            Dress.ROOT: self.dress(data),
-        }
+        roots = {self.vanilla.joint(): joints[0]}
+        if matanim_root(self.vanilla) is not None:
+            roots[matanim_root(self.vanilla)] = self.matanims()
+        roots[Dress.ROOT] = self.dress()
         with tempfile.TemporaryDirectory() as scratch:
             target = Path(scratch) / "rigged.dat"
             self.save(target, roots)
-            self.check(Archive(target), data)
+            self.check(Archive(target))
             return target.read_bytes()
 
     def paint(self) -> None:
@@ -2080,6 +2192,7 @@ class Rigger:
             if table:
                 raise PackError("a mesh skinned to one bone is not supported by a rig")
             return
+        root = self.costume.word(mesh.joint + Offset.JOINT_FLAGS) & JOINT_SKELETON_ROOT
         spaces = []
         while self.costume.pointer(table):
             weight = self.costume.pointer(table)
@@ -2095,7 +2208,7 @@ class Rigger:
                 self.out.point(weight, joints[self.rig.bones[source]])
                 weight += WEIGHT_SIZE
             space /= total
-            if share >= WHOLE_WEIGHT:
+            if root and share >= WHOLE_WEIGHT:
                 # these vertices sit in the bone's own space, the bind matrices
                 # keep them in line with the blended ones
                 source = self.index[joint]
@@ -2183,15 +2296,28 @@ class Rigger:
     def attach(self, joints: list) -> None:
         """Chains the meshes of each bone in the rig's order."""
         last = {}
-        for number in self.rig.order:
-            mesh = self.meshes[number]
-            bone = self.rig.bones[mesh.place[0]]
-            self.clear(mesh.dobj + Offset.DOBJ_NEXT)
+        bone = 0
+        for number in self.order:
+            if number is self.FILLER:
+                dobj = self.filler()
+            else:
+                mesh = self.meshes[number]
+                bone = self.rig.bones[mesh.place[0]]
+                dobj = mesh.dobj
+                self.clear(dobj + Offset.DOBJ_NEXT)
             slot = last.get(bone, joints[bone] + Offset.JOINT_DOBJ)
-            self.out.point(slot, mesh.dobj)
-            last[bone] = mesh.dobj + Offset.DOBJ_NEXT
+            self.out.point(slot, dobj)
+            last[bone] = dobj + Offset.DOBJ_NEXT
         if list(last) != sorted(last):
             raise PackError("the rig's mesh order leaves the bone order")
+
+    def filler(self) -> int:
+        """A mesh with no polygon and the material of one that has one texture."""
+        mesh = next(mesh for mesh in self.meshes if len(mesh.layers) == 1)
+        dobj = self.out.append(bytes(DOBJ_SIZE))
+        mobj = self.costume.pointer(mesh.dobj + Offset.DOBJ_MOBJ)
+        self.out.point(dobj + Offset.DOBJ_MOBJ, mobj)
+        return dobj
 
     def matanims(self) -> int:
         """Material anims of the root's meshes, the only ones that carry any."""
@@ -2203,11 +2329,15 @@ class Rigger:
             entry = self.costume.pointer(entry)
         root = self.out.append(struct.pack(MATANIM_JOINT, 0, 0, 0))
         slot = root + MATANIM_JOINT_LIST
-        for number in self.rig.order:
-            if self.meshes[number].place[0]:
+        for number in self.order:
+            filled = number is not self.FILLER
+            if filled and self.meshes[number].place[0]:
                 continue
             entry = self.out.append(bytes(MATANIM_SIZE))
-            for field in MATANIM_LINKS if number < len(found) else ():
+            # the base's moves only drive the eyes, any other would run by itself
+            moves = filled and number < len(found)
+            moves = moves and (not self.rig.eyes or number in self.rig.eyes)
+            for field in MATANIM_LINKS if moves else ():
                 target = self.costume.pointer(found[number] + field)
                 if target:
                     self.out.point(entry + field, target)
@@ -2215,34 +2345,51 @@ class Rigger:
             slot = entry
         return root
 
-    def dress(self, data: Archive) -> int:
+    def dress(self) -> int:
         """A mexCostume root with only a parts table, high poly, low poly,
         the base's metal model and what stays over it."""
-        place = {number: i for i, number in enumerate(self.rig.order)}
-        # a fighter wears group 0, meshes in a later one stay hidden
-        metal = [metal_meshes(data)]
-        lookups = [
-            [bytes(place[number] for number in self.rig.high)],
-            [bytes(place[number] for number in self.rig.low)],
-            metal if self.rig.metal else [b"", *metal],
-            [bytes(place[number] for number in self.rig.kept)],
-        ]
+        place = {number: i for i, number in enumerate(self.order)}
+        count = self.data.word(fighter_model(self.data))
+
+        # a fighter wears group 0 of a model unless a move switches it
+        def shown(numbers: tuple) -> list:
+            groups = [bytes(place[number] for number in numbers)]
+            return [groups, *([] for _ in range(count - 1))]
+
+        high = shown(self.rig.high) if self.rig.high else parts(self.data, 0)
+        low = shown(self.rig.low) if self.rig.high else parts(self.data, 1)
+        metal = parts(self.data, FighterData.METAL_LOOKUP)
+        kept = shown(self.rig.kept)
+        if not self.rig.metal:
+            # meshes in a group no move picks stay hidden
+            unused = b"".join(shown for groups in metal for shown in groups)
+            metal = [[*(b"" for _ in high[0]), unused], *([] for _ in high[1:])]
+            kept = high if not self.rig.kept else kept
+        lookups = [high, low, metal, kept]
         row = self.out.append(bytes(4 * Dress.LOOKUPS))
-        for i, groups in enumerate(lookups):
-            indices = [self.out.append(shown) for shown in groups]
-            table = self.out.append(
-                b"".join(struct.pack(">II", len(shown), 0) for shown in groups)
+        for i, models in enumerate(lookups):
+            lookup = self.out.append(
+                b"".join(struct.pack(">II", len(groups), 0) for groups in models)
             )
-            for group, target in enumerate(indices):
-                self.out.point(table + group * Dress.LOOKUP_SIZE + 4, target)
-            lookup = self.out.append(struct.pack(">II", len(groups), 0))
-            self.out.point(lookup + 4, table)
             self.out.point(row + i * 4, lookup)
-        parts = self.out.append(struct.pack(">II", 1, 0))
-        self.out.point(parts + 4, row)
+            for model, groups in enumerate(models):
+                if groups:
+                    slot = lookup + model * Dress.LOOKUP_SIZE + 4
+                    self.out.point(slot, self.groups(groups))
+        desc = self.out.append(struct.pack(">II", count, 0))
+        self.out.point(desc + 4, row)
         root = self.out.append(bytes(Dress.ACCESSORIES + 4))
-        self.out.point(root + Dress.PARTS, parts)
+        self.out.point(root + Dress.PARTS, desc)
         return root
+
+    def groups(self, groups: list) -> int:
+        indices = [self.out.append(shown) for shown in groups]
+        table = self.out.append(
+            b"".join(struct.pack(">II", len(shown), 0) for shown in groups)
+        )
+        for group, target in enumerate(indices):
+            self.out.point(table + group * Dress.LOOKUP_SIZE + 4, target)
+        return table
 
     def save(self, target: Path, roots: dict) -> None:
         nodes = names = b""
@@ -2255,23 +2402,26 @@ class Rigger:
         self.out.header = bytes(header)
         self.out.save(target)
 
-    def check(self, rigged: Archive, data: Archive) -> None:
+    def check(self, rigged: Archive) -> None:
         """In bind pose every vertex must stay where the pack drew it, or where
         its bones' shifts put it, and the texture numbers the fighter animates
         must be the pack's animated ones."""
         worlds = self.costume.worlds()
-        for source, joint in enumerate(self.sources):
-            worlds[joint] = self.shifts[source] @ worlds[joint]
+        for source, joint in enumerate(self.sources if self.rig.fit else ()):
+            worlds[joint] = self.fitted(source)
         found = meshes(rigged)
         drift = 0.0
-        for mesh, number in zip(found, self.rig.order, strict=True):
+        for mesh, number in zip(found, self.order, strict=True):
+            if number is self.FILLER:
+                continue
             pairs = zip(
                 corners(rigged, mesh), corners(self.costume, self.meshes[number])
             )
             drift = max([drift, *(abs(a - b).max() for a, b in pairs)])
         if drift > RIG_DRIFT:
             raise PackError(f"rigged model is {drift:.4f} off the pack's")
-        entry = rigged.pointer(rigged.roots[matanim_root(rigged)] + MATANIM_JOINT_LIST)
+        anims = rigged.roots.get(matanim_root(rigged), 0)
+        entry = rigged.pointer(anims + MATANIM_JOINT_LIST) if anims else 0
         animated = []
         for mesh in found:
             textures = [False] * len(mesh.layers)
@@ -2279,7 +2429,7 @@ class Rigger:
                 textures[0] = bool(rigged.pointer(entry + MATANIM_LINKS[1]))
             animated += textures
             entry = rigged.pointer(entry) if entry else 0
-        if not all(animated[number] for number in animated_textures(data)):
+        if not all(animated[number] for number in animated_textures(self.data)):
             raise PackError("the fighter animates a texture the pack holds still")
         print(f"   rigged {len(found)} meshes, vertices at most {drift:.4f} off")
 
@@ -2307,8 +2457,9 @@ def vertex_offsets(archive: Archive, pobj: int, size: int) -> list:
     return found
 
 
-def matanim_root(archive: Archive) -> str:
-    return next(name for name in archive.roots if name.endswith("_matanim_joint"))
+def matanim_root(archive: Archive) -> str | None:
+    names = (name for name in archive.roots if name.endswith("_matanim_joint"))
+    return next(names, None)
 
 
 def fighter_model(data: Archive) -> int:
@@ -2316,11 +2467,22 @@ def fighter_model(data: Archive) -> int:
     return data.pointer(root + FighterData.MODEL)
 
 
-def metal_meshes(data: Archive) -> bytes:
-    row = data.pointer(fighter_model(data) + FighterData.PARTS)
-    lookup = data.pointer(row + FighterData.METAL_LOOKUP * 4)
-    group = data.pointer(lookup + 4)
-    return data.raw(data.pointer(group + 4), data.word(group))
+def parts(data: Archive, lookup: int) -> list:
+    """Meshes of one row of the parts table, by model and group."""
+    model = fighter_model(data)
+    row = data.pointer(model + FighterData.PARTS)
+    table = data.pointer(row + lookup * 4)
+    step = Dress.LOOKUP_SIZE
+    found = []
+    for entry in range(table, table + data.word(model) * step, step):
+        groups = data.pointer(entry + 4)
+        found.append(
+            [
+                data.raw(data.pointer(group + 4), data.word(group))
+                for group in range(groups, groups + data.word(entry) * step, step)
+            ]
+        )
+    return found
 
 
 def animated_textures(data: Archive) -> tuple:
@@ -2653,11 +2815,13 @@ class VoiceFile:
 
     name: str
     # places in the pack's bank, their order is the one of the ranges in
-    # src/mod/costumes/costumevoice.c
+    # src/mod/costumes/voice.c
     clips: tuple
 
-    # mirrors kClipFirst in src/mod/costumes/costumevoice.c
+    # mirror kFirst, kSpan and BankCount in src/mod/costumes/voice.c
     FIRST: ClassVar[int] = 0x1000
+    SPAN: ClassVar[int] = 0x40
+    BANKS: ClassVar[int] = 55
     HEADER: ClassVar[struct.Struct] = struct.Struct(">4I")
     SOUND: ClassVar[struct.Struct] = struct.Struct(">2I")
     # loop flag, format, loop start, end and start in nibbles, decoder state
@@ -2665,16 +2829,16 @@ class VoiceFile:
     FRAME: ClassVar[int] = 8
     ALIGN: ClassVar[int] = 32
 
-    def build(self, source: Path) -> bytes:
+    def build(self, source: Path, voice: int) -> bytes:
         if not source.is_file():
             raise PackError(f"{source}: the voice needs this sound bank")
         bank = source.read_bytes()
         try:
-            return self.cut(bank)
+            return self.cut(bank, self.FIRST + self.SPAN * (voice - self.BANKS))
         except (struct.error, IndexError) as error:
             raise PackError(f"{source}: not a usable sound bank, {error}") from error
 
-    def cut(self, bank: bytes) -> bytes:
+    def cut(self, bank: bytes, start: int) -> bytes:
         size, _, count, _ = self.HEADER.unpack_from(bank)
         sounds = []
         offset = self.HEADER.size
@@ -2698,7 +2862,7 @@ class VoiceFile:
                 moved = [mark + (len(data) - first) * 2 for mark in marks]
                 table += self.CHANNEL.pack(loop, form, *moved, state)
                 data += pad(sound, self.ALIGN)
-        header = self.HEADER.pack(len(table), len(data), len(self.clips), self.FIRST)
+        header = self.HEADER.pack(len(table), len(data), len(self.clips), start)
         return pad(header + bytes(table), self.ALIGN) + bytes(data)
 
 
@@ -2706,7 +2870,13 @@ VOICE_FILES = {
     55: VoiceFile(
         "mdwolf.ssm",
         (0, *range(5, 7), *range(8, 17), 18, *range(20, 25), 33, 34),
-    )
+    ),
+    56: VoiceFile("mdlucina.ssm", (0, *range(7, 16), *range(17, 32))),
+    57: VoiceFile("mddaisy.ssm", (*range(0, 11), 13, *range(15, 19))),
+    58: VoiceFile("mdlucas.ssm", (*range(0, 16), *range(17, 20))),
+    59: VoiceFile("mdshadow.ssm", tuple(range(7, 26))),
+    60: VoiceFile("mdblastoise.ssm", (0, *range(4, 10), *range(11, 16))),
+    61: VoiceFile("mdraichu.ssm", (0, 4, *range(6, 26), 27)),
 }
 
 
@@ -2719,7 +2889,7 @@ def write_voices(costumes: list) -> None:
         target = AUDIO_DIR / file.name
         banks = [costume.bank for costume in costumes if costume.voice == voice]
         if banks:
-            target.write_bytes(file.build(banks[0]))
+            target.write_bytes(file.build(banks[0], voice))
         else:
             target.unlink(missing_ok=True)
 
@@ -2861,7 +3031,7 @@ def encode(path: Path, art: Art, mark: bool = False) -> tuple:
 
 
 def write_list(path: Path, costumes: list) -> None:
-    """Archive layout mirrors Table in src/mod/costumes/costumelist.c."""
+    """Archive layout mirrors Table in src/mod/costumes/costume.c."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(costumes))
     struct.pack_into(">iI", body, 0, len(costumes), TABLE_SIZE)
     for index, costume in enumerate(costumes):
@@ -2884,7 +3054,7 @@ def write_list(path: Path, costumes: list) -> None:
 
 def write_art(path: Path, costumes: list, art: Art, mark: bool = False) -> None:
     """Fixed size records the game reads one at a time, layout mirrors Sheet
-    in src/mod/costumes/costumeart.c."""
+    in src/mod/costumes/art.c."""
     body = bytearray()
     for costume in costumes:
         pixels, table = encode(costume.folder / art.name, art, mark)
@@ -2965,8 +3135,8 @@ def pick(archives: list) -> tuple:
     if rig is not None:
         base = vanilla_file(costume.character, costume.base)
         print(f"   rigging {model.joint()} onto {base.name}")
-        data = Archive(FILES_DIR / f"Pl{costume.character.code}.dat")
-        return costume, Rigger(rig, base, costume.archive).build(data)
+        data = FILES_DIR / f"Pl{costume.character.code}.dat"
+        return costume, Rigger(rig, base, costume.archive, data).build()
     if Dress.ROOT in model.roots:
         raise PackError(f"{errors[0]}, a dressed costume cannot be baked")
     base = vanilla_file(costume.character, costume.base)

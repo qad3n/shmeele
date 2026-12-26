@@ -10,7 +10,7 @@
 #define kHeap 0x6000
 
 // the text library stops the game when its heap is full
-bool modLabelOpenHeap(u8 scene)
+bool modLabelOpen(u8 scene)
 {
 	switch (scene)
 	{
@@ -25,45 +25,47 @@ bool modLabelOpenHeap(u8 scene)
 	}
 }
 
-HSD_Text* modLabelCreateBlank(s32 font, s32 canvas, f32 fontWidth, f32 fontHeight)
+HSD_Text* modLabelBlank(s32 font, s32 canvas, f32 width, f32 height)
 {
 	HSD_Text* text = HSD_SisLib_803A6754(font, canvas);
 
-	text->font_size.x = fontWidth;
-	text->font_size.y = fontHeight;
+	text->font_size.x = width;
+	text->font_size.y = height;
 	text->default_kerning = true;
 	return text;
 }
 
-HSD_Text* modLabelCreate(const char* str, f32 fontWidth, f32 fontHeight)
+HSD_Text* modLabelCreate(const char* str, f32 width, f32 height)
 {
-	HSD_Text* text = modLabelCreateBlank(kLabelMenuFont, kCanvas, fontWidth, fontHeight);
+	HSD_Text* text = modLabelBlank(kLabelMenu, kCanvas, width, height);
 
 	HSD_SisLib_803A6B98(text, 0.0f, 0.0f, "%s", str);
 	return text;
 }
 
 // matches the box of the game's menu description texts
-HSD_Text* modLabelCreateDesc(f32 y, const char* first, const char* second)
+HSD_Text* modLabelDesc(f32 y, const char* first, const char* second)
 {
 	const f32 x = -9.5f;
 	const f32 z = 17.0f;
-	const f32 width = 364.68332f;
-	const f32 height = 76.77544f;
-	const f32 fontWidth = 0.031f;
-	const f32 fontHeight = 0.042f;
-	const f32 lineHeight = 34.0f;
-	HSD_Text* text = modLabelCreateBlank(kLabelMenuFont, kCanvas, fontWidth, fontHeight);
+	const f32 boxWidth = 364.68332f;
+	const f32 boxHeight = 76.77544f;
+	const f32 width = 0.031f;
+	const f32 height = 0.042f;
+	const f32 pitch = 34.0f;
+	// two lines start higher to stay inside the frame
+	const f32 top = second != NULL ? -7.0f : 0.0f;
+	HSD_Text* text = modLabelBlank(kLabelMenu, kCanvas, width, height);
 
 	text->pos_x = x;
 	text->pos_y = y;
 	text->pos_z = z;
-	text->box_size_x = width;
-	text->box_size_y = height;
-	HSD_SisLib_803A6B98(text, 0.0f, 0.0f, "%s", first);
+	text->box_size_x = boxWidth;
+	text->box_size_y = boxHeight;
+	HSD_SisLib_803A6B98(text, 0.0f, top, "%s", first);
 
 	if (second != NULL)
-		HSD_SisLib_803A6B98(text, 0.0f, lineHeight, "%s", second);
+		HSD_SisLib_803A6B98(text, 0.0f, top + pitch, "%s", second);
 
 	return text;
 }
@@ -81,7 +83,7 @@ void modLabelPlace(HSD_Text* text, const Vec3* pos)
 {
 	// glyphs hang below the text origin so lift by half a glyph
 	text->pos_x = pos->x;
-	text->pos_y = -pos->y - text->font_size.y * kLabelGlyphHeight / 2;
+	text->pos_y = -pos->y - text->font_size.y * kLabelGlyph / 2;
 	text->pos_z = pos->z;
 }
 

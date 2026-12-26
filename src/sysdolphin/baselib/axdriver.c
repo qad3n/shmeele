@@ -10,7 +10,7 @@
 #include <dolphin/dvd.h>
 #include <dolphin/os.h>
 #ifndef MUST_MATCH
-#include <mod/costumes/costumevoice.h>
+#include <mod/costumes/voice.h>
 #endif
 
 static HSD_SM AXDriver_804C45A0[0x60];
@@ -386,7 +386,7 @@ void AXDriverInterp(HSD_SM* v)
         case 1:
             v->flags |= 1;
 #ifndef MUST_MATCH
-            v->fid = (v->flags & kCostumeVoiceFlag) ? v->x16 : *v->cmd_stream;
+            v->fid = (v->flags & kVoiceFlag) ? v->x16 : *v->cmd_stream;
 #else
             v->fid = *v->cmd_stream;
 #endif
@@ -593,7 +593,7 @@ int HSD_AudioSFXStartParam(int sound_id, u8 volume, u8 pan, int track,
     int bank_mem;
     bool enabled;
 #ifndef MUST_MATCH
-    u16 clip = modCostumeVoiceSample(&sound_id);
+    u16 clip = modVoiceSample(&sound_id);
 #endif
 
     bank_idx = sound_id / 10000;
@@ -652,7 +652,7 @@ int HSD_AudioSFXStartParam(int sound_id, u8 volume, u8 pan, int track,
 #ifndef MUST_MATCH
     if (clip != 0) {
         v->x16 = clip;
-        v->flags |= kCostumeVoiceFlag;
+        v->flags |= kVoiceFlag;
     }
 #endif
 

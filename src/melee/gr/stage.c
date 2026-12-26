@@ -11,8 +11,8 @@
 
 #ifndef MUST_MATCH
 #include <mod/core/recover.h>
-#include <mod/stages/stageload.h>
-#include <mod/stages/stagemusic.h>
+#include <mod/stages/loader.h>
+#include <mod/stages/music.h>
 #endif
 
 /// One #stage_id_map entry: the #GrKind for a #StKind.
@@ -332,7 +332,7 @@ s32 Stage_80225074(s32 arg0)
 
     tmp = Ground_801C28AC(selected_stage.stkind, r31, &spC);
 #ifndef MUST_MATCH
-    spC = modStageMusicStart(spC);
+    spC = modMusicStart(spC);
 #endif
     lbAudioAx_80023F28(spC);
     Ground_801C5A84(spC);
@@ -495,7 +495,7 @@ struct StageIdMapEntry stage_id_map[] = {
 GrKind Stage_8022519C(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modStageLoadBase(stkind);
+    stkind = modLoaderBase(stkind);
 #endif
     return stage_id_map[stkind].grkind;
 }
@@ -503,7 +503,7 @@ GrKind Stage_8022519C(StKind stkind)
 void Stage_802251B4(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modStageLoadPreload(stkind);
+    stkind = modLoaderPreload(stkind);
 #endif
     Ground_801C06B8(stage_id_map[stkind].grkind);
 }
@@ -513,7 +513,7 @@ void Stage_802251E8(StKind stkind, s32* _)
     StageIdPair local_data;
 
 #ifndef MUST_MATCH
-    stkind = modStageLoadEnter(stkind);
+    stkind = modLoaderEnter(stkind);
     modRecoverArm();
 #endif
     selected_stage.stkind = stkind;

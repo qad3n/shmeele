@@ -4,7 +4,7 @@
 
 #include <melee/gm/forward.h>
 
-#include "stagelist.h"
+#include "stages.h"
 #include <melee/gm/gm_1A3F.h>
 #include <melee/gm/gmvs.h>
 #include <melee/mn/types.h>
@@ -16,19 +16,19 @@
 #define kMagic 0x534D4F4B
 #define kIdle (-1)
 // the vs state of gm_Mode_DebugVs_States
-#define kVsState 1
+#define kVersus 1
 // values of MOD_STAGE_SMOKE_FAULT
 #define kFaultAssert 1
 #define kFaultRead 2
 #define kFaultLoop 3
 // the same class and link as the match gobj in hud.c
-#define kGobjClass 0xE
-#define kGobjLink 0xF
+#define kClass 0xE
+#define kLink 0xF
 
 static const struct
 {
-	u32 holdFrames;
-	u8 procPrio;
+	u32 hold;
+	u8 prio;
 } kLimits = { 300, 17 };
 
 // tools/smoke.py finds the magic in the dol and patches the first stage
@@ -77,11 +77,11 @@ static void think(HSD_GObj* gobj)
 #endif
 	}
 
-	if (++g_frames != kLimits.holdFrames)
+	if (++g_frames != kLimits.hold)
 		return;
 
 	modLogInfo("smoke stage %d ready", g_stage);
-	gm_SetNextGameModeStateId(kVsState);
+	gm_SetNextGameModeStateId(kVersus);
 	gm_8016B328();
 }
 
@@ -104,14 +104,14 @@ u8 modSmokeMode(u8 mode)
 
 void modSmokeSetup(StartMeleeData* start)
 {
-	modStageListLoad();
+	modStagesLoad();
 
 	if (g_next == kIdle)
 		g_next = g_first[1];
 
 	g_stage = kIdle;
 
-	if (g_next >= modStageListCount())
+	if (g_next >= modStagesCount())
 	{
 		g_done = true;
 		modLogInfo("smoke done");
@@ -120,7 +120,7 @@ void modSmokeSetup(StartMeleeData* start)
 
 	g_stage = g_next;
 	g_next++;
-	start->rules.stkind = modStageListKind(g_stage);
+	start->rules.stkind = modStagesKind(g_stage);
 	modLogInfo("smoke stage %d start", g_stage);
 }
 
@@ -136,8 +136,8 @@ void modSmokeWatch(void)
 	fault(MOD_STAGE_SMOKE_FAULT);
 #endif
 	g_frames = 0;
-	gobj = GObj_Create(kGobjClass, kGobjLink, 0);
-	HSD_GObj_SetupProc(gobj, think, kLimits.procPrio);
+	gobj = GObj_Create(kClass, kLink, 0);
+	HSD_GObj_SetupProc(gobj, think, kLimits.prio);
 }
 
 #endif

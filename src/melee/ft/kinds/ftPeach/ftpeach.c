@@ -25,8 +25,8 @@
 #include <melee/lb/lbanim.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumeacc.h>
-#include <mod/costumes/costumelist.h>
+#include <mod/costumes/dress.h>
+#include <mod/costumes/costume.h>
 #endif
 
 /* 459DF0 */ UnkCostumeStruct ftPe_CostumeList[5];
@@ -424,7 +424,7 @@ void ftPe_Init_OnDeath(HSD_GObj* gobj)
     ftParts_80074A4C(gobj, 4, 0);
 
 #ifndef MUST_MATCH
-    switch (modCostumeAccPartsIndex(fp)) {
+    switch (modDressIndex(fp)) {
 #else
     switch (fp->costume_id) {
 #endif

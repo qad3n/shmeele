@@ -5,12 +5,12 @@
 
 #include <dolphin/os.h>
 
-#define kTextSize 256
+#define kSize 256
 
 // one report per line so an interrupt never splits one and tools/modlog.py reads the level back
 static void write(const char* level, const char* format, va_list args)
 {
-	char text[kTextSize];
+	char text[kSize];
 
 	vsnprintf(text, sizeof(text), format, args);
 	OSReport("mod: %s: %s\n", level, text);

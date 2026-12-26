@@ -4,8 +4,8 @@
 
 #include <stdio.h>
 
-#include "debugcfg.h"
-#include "fighterstate.h"
+#include "config.h"
+#include "fighter.h"
 #include "hud.h"
 #include <melee/ft/types.h>
 #include <melee/if/ifall.h>
@@ -16,8 +16,8 @@
 // enough slack for a follow up that lands just after the flinch ends
 #define kGrace 12
 #define kHold 90
-#define kPopFrames 8
-#define kShakeFrames 14
+#define kPop 8
+#define kShake 14
 // the digits of DmgNum in IfAll.usd reach this far under the card origin
 #define kUnder 10.6f
 #define kPad 0.3f
@@ -37,22 +37,22 @@ typedef struct Slot
 	s32 victim;
 	bool live;
 	s32 hits;
-	f32 startPercent;
+	f32 percent;
 	s32 damage;
-	s32 freeFrames;
+	s32 idle;
 	s32 hold;
 	bool grabbed;
 	bool swung;
-	u16 swingInstance;
-	u16 hitInstance;
+	u16 swing;
+	u16 hit;
 	s32 pop;
-	f32 popScale;
+	f32 scale;
 	s32 shake;
-	f32 shakeSize;
+	f32 size;
 	s32 heat;
 } Slot;
 
-static GXColor g_doneColor = { 0xF0, 0xF0, 0xF0, 0xFF };
+static GXColor g_done = { 0xF0, 0xF0, 0xF0, 0xFF };
 
 static Heat g_heats[] = {
 	{ 1, { 0xFF, 0xE0, 0x60, 0xFF } },
@@ -84,27 +84,27 @@ static const struct
 	s32 bigDamage;
 } kFeel = { 0.25f, 0.45f, 0.6f, 13, 30, 0.7f, 4, 40 };
 
-static const MotionRange kDeadStates = { ftCo_MS_DeadDown, ftCo_MS_DeadUpFallHitCameraIce };
+static const MotionRange kDead = { ftCo_MS_DeadDown, ftCo_MS_DeadUpFallHitCameraIce };
 
 static Slot g_slots[kHudPlayers];
 static f32 g_percents[kHudPlayers];
 
 // a clank also reaches the stale queue so damage is the test and throws carry no source player
-static s32 findVictim(Slot* slot, s32 attacker)
+static s32 find(Slot* slot, s32 attacker)
 {
-	s32 found = kFighterNoPlayer;
+	s32 found = kFighterNobody;
 	s32 i;
 
 	for (i = 0; i < kHudPlayers; i++)
 	{
-		Fighter* fighter = i != attacker ? modFighterStateFind(i) : NULL;
+		Fighter* fighter = i != attacker ? modFighterFind(i) : NULL;
 
 		if (fighter == NULL || fighter->dmg.x1830_percent <= g_percents[i])
 			continue;
 		if (i == slot->victim || fighter->dmg.x18c4_source_ply == attacker)
 			return i;
 
-		if (found == kFighterNoPlayer)
+		if (found == kFighterNobody)
 			found = i;
 	}
 
@@ -114,13 +114,13 @@ static s32 findVictim(Slot* slot, s32 attacker)
 static void tint(Slot* slot, GXColor* color)
 {
 	if (slot->line.text != NULL)
-		modHudLineColor(&slot->line, color);
+		modHudColor(&slot->line, color);
 }
 
 static void pop(Slot* slot, f32 scale)
 {
-	slot->pop = kPopFrames;
-	slot->popScale = scale;
+	slot->pop = kPop;
+	slot->scale = scale;
 }
 
 static void impact(Slot* slot, s32 dealt)
@@ -132,8 +132,8 @@ static void impact(Slot* slot, s32 dealt)
 	}
 
 	pop(slot, kFeel.heavyPop);
-	slot->shake = kShakeFrames;
-	slot->shakeSize = kFeel.shakeMax * MIN(dealt, kFeel.shakeDamage) / kFeel.shakeDamage;
+	slot->shake = kShake;
+	slot->size = kFeel.shakeMax * MIN(dealt, kFeel.shakeDamage) / kFeel.shakeDamage;
 }
 
 static void warm(Slot* slot)
@@ -150,20 +150,20 @@ static void warm(Slot* slot)
 	}
 }
 
-static void countDamage(Slot* slot, Fighter* target) { slot->damage = (s32)(target->dmg.x1830_percent - slot->startPercent); }
+static void tally(Slot* slot, Fighter* target) { slot->damage = (s32)(target->dmg.x1830_percent - slot->percent); }
 
 static void land(Slot* slot, Fighter* attacker, s32 victim, s32 hits)
 {
 	s32 before;
 
-	slot->hitInstance = attacker->x206C_attack_instance;
+	slot->hit = attacker->x206C_attack_instance;
 
 	if (!slot->live || victim != slot->victim)
 	{
 		slot->live = true;
 		slot->victim = victim;
 		slot->hits = 0;
-		slot->startPercent = g_percents[victim];
+		slot->percent = g_percents[victim];
 		slot->damage = 0;
 		slot->heat = 0;
 		tint(slot, &g_heats[0].color);
@@ -171,8 +171,8 @@ static void land(Slot* slot, Fighter* attacker, s32 victim, s32 hits)
 
 	before = slot->damage;
 	slot->hits += hits;
-	countDamage(slot, modFighterStateFind(victim));
-	slot->freeFrames = 0;
+	tally(slot, modFighterFind(victim));
+	slot->idle = 0;
 	impact(slot, slot->damage - before);
 	warm(slot);
 }
@@ -188,17 +188,17 @@ static void trackHits(Slot* slot, s32 attacker)
 		s32 victim;
 
 		slot->stale = (slot->stale + 1) % ARRAY_SIZE(table->StaleMoves);
-		victim = move != FtMoveId_None ? findVictim(slot, attacker) : kFighterNoPlayer;
-		if (victim != kFighterNoPlayer)
-			land(slot, modFighterStateFind(attacker), victim, 1);
+		victim = move != FtMoveId_None ? find(slot, attacker) : kFighterNobody;
+		if (victim != kFighterNobody)
+			land(slot, modFighterFind(attacker), victim, 1);
 	}
 }
 
 // a grab deals no damage so it is read off the held fighter
 static void trackGrab(Slot* slot, s32 victim)
 {
-	Fighter* fighter = modFighterStateFind(victim);
-	Fighter* grabber = fighter != NULL ? modFighterStateGrabber(fighter) : NULL;
+	Fighter* fighter = modFighterFind(victim);
+	Fighter* grabber = fighter != NULL ? modFighterGrabber(fighter) : NULL;
 	bool grabbed = grabber != NULL && grabber->player_idx < kHudPlayers;
 
 	if (grabbed && !slot->grabbed)
@@ -211,7 +211,7 @@ static void finish(Slot* slot, s32 attacker)
 {
 	slot->live = false;
 	slot->hold = kHold;
-	tint(slot, &g_doneColor);
+	tint(slot, &g_done);
 
 	if (slot->hits >= kFeel.bigHits || slot->damage >= kFeel.bigDamage)
 		pop(slot, kFeel.finishPop);
@@ -223,7 +223,7 @@ static void finish(Slot* slot, s32 attacker)
 // a swing is an attack instance that had hitboxes out and the game keeps one across a whole move
 static void trackMiss(Slot* slot, s32 attacker)
 {
-	Fighter* fighter = modFighterStateFind(attacker);
+	Fighter* fighter = modFighterFind(attacker);
 
 	if (fighter == NULL)
 	{
@@ -231,26 +231,26 @@ static void trackMiss(Slot* slot, s32 attacker)
 		return;
 	}
 
-	if (fighter->x206C_attack_instance != slot->swingInstance)
+	if (fighter->x206C_attack_instance != slot->swing)
 	{
-		bool missed = slot->swung && slot->hitInstance != slot->swingInstance && fighter->victim_gobj == NULL;
+		bool missed = slot->swung && slot->hit != slot->swing && fighter->victim_gobj == NULL;
 
-		slot->swingInstance = fighter->x206C_attack_instance;
+		slot->swing = fighter->x206C_attack_instance;
 		slot->swung = false;
 
 		if (missed && slot->live)
 			finish(slot, attacker);
 	}
 
-	if (modFighterStateHitActive(fighter))
+	if (modFighterAttacking(fighter))
 		slot->swung = true;
 }
 
 static bool cut(Slot* slot, s32 attacker, Fighter* target)
 {
-	Fighter* fighter = modFighterStateFind(attacker);
+	Fighter* fighter = modFighterFind(attacker);
 
-	return target == NULL || modFighterStateInRange(&kDeadStates, target->motion_id) || (fighter != NULL && modFighterStateInHitstun(fighter));
+	return target == NULL || modFighterWithin(&kDead, target->motion_id) || (fighter != NULL && modFighterFlinching(fighter));
 }
 
 // low percent hitstun ends before most follow ups so the reaction state is what counts
@@ -266,7 +266,7 @@ static void trackEnd(Slot* slot, s32 attacker)
 		return;
 	}
 
-	target = modFighterStateFind(slot->victim);
+	target = modFighterFind(slot->victim);
 	if (cut(slot, attacker, target))
 	{
 		finish(slot, attacker);
@@ -274,11 +274,11 @@ static void trackEnd(Slot* slot, s32 attacker)
 	}
 
 	// later hits of a multi hit move never reach the stale queue
-	countDamage(slot, target);
+	tally(slot, target);
 
-	if (modFighterStateReeling(target))
-		slot->freeFrames = 0;
-	else if (++slot->freeFrames >= kGrace)
+	if (modFighterReeling(target))
+		slot->idle = 0;
+	else if (++slot->idle >= kGrace)
 		finish(slot, attacker);
 }
 
@@ -302,11 +302,11 @@ static void build(Slot* slot, char* str)
 
 static void animate(Slot* slot, f32 x, f32 y)
 {
-	f32 swell = slot->popScale * slot->pop * slot->pop / (kPopFrames * kPopFrames);
+	f32 swell = slot->scale * slot->pop * slot->pop / (kPop * kPop);
 
 	if (slot->shake > 0)
 	{
-		f32 size = slot->shakeSize * slot->shake / kShakeFrames;
+		f32 size = slot->size * slot->shake / kShake;
 		const s8* jitter = kJitter[slot->shake % ARRAY_SIZE(kJitter)];
 
 		x += jitter[0] * size;
@@ -317,13 +317,13 @@ static void animate(Slot* slot, f32 x, f32 y)
 	if (slot->pop > 0)
 		slot->pop--;
 
-	modHudLineScale(&slot->line, 1.0f + swell);
-	modHudLinePlace(&slot->line, x, y);
+	modHudScale(&slot->line, 1.0f + swell);
+	modHudPlace(&slot->line, x, y);
 }
 
-static f32 lineY(f32 card)
+static f32 lift(f32 card)
 {
-	f32 half = modHudLineHeight() / 2;
+	f32 half = modHudHeight() / 2;
 	f32 under = card - kUnder - kGap - half;
 
 	return MAX(under, modHudBottom() + kPad + half);
@@ -331,7 +331,7 @@ static f32 lineY(f32 card)
 
 static void show(Slot* slot, s32 player)
 {
-	char str[kHudLineChars];
+	char str[kHudChars];
 	Vec3* card = ifAll_GetPlayerHUDPosition(player);
 	bool shown;
 
@@ -339,17 +339,17 @@ static void show(Slot* slot, s32 player)
 		return;
 
 	shown = modHudVisible(player) && (slot->live || slot->hold > 0);
-	modHudLineShow(&slot->line, shown);
+	modHudShow(&slot->line, shown);
 
 	if (!shown)
 		return;
 
 	build(slot, str);
-	animate(slot, card->x, lineY(card->y));
-	modHudLineSet(&slot->line, str);
+	animate(slot, card->x, lift(card->y));
+	modHudWrite(&slot->line, str);
 }
 
-bool modComboOn(void) { return modDebugCfgValue(ModSettingCombo) != ModComboOff; }
+bool modComboOn(void) { return modConfigValue(ModSettingCombo) != ModComboOff; }
 
 // waits for the last slot so every hit reads the percents from before it landed
 void modComboUpdate(s32 player)
@@ -361,7 +361,7 @@ void modComboUpdate(s32 player)
 
 	for (i = 0; i < kHudPlayers; i++)
 	{
-		if (modHudInMatch(i) && modFighterStateFind(i) != NULL)
+		if (modHudPlaying(i) && modFighterFind(i) != NULL)
 			trackHits(&g_slots[i], i);
 
 		trackGrab(&g_slots[i], i);
@@ -373,7 +373,7 @@ void modComboUpdate(s32 player)
 
 		trackMiss(&g_slots[i], i);
 		trackEnd(&g_slots[i], i);
-		fighter = modFighterStateFind(i);
+		fighter = modFighterFind(i);
 		if (fighter != NULL)
 			g_percents[i] = fighter->dmg.x1830_percent;
 	}
@@ -389,7 +389,7 @@ void modComboHide(void)
 	for (i = 0; i < kHudPlayers; i++)
 	{
 		if (g_slots[i].line.text != NULL)
-			modHudLineShow(&g_slots[i].line, false);
+			modHudShow(&g_slots[i].line, false);
 	}
 }
 
@@ -403,24 +403,24 @@ void modComboCreate(void)
 
 		slot->line.text = NULL;
 		slot->line.shadow = NULL;
-		slot->victim = kFighterNoPlayer;
+		slot->victim = kFighterNobody;
 		slot->live = false;
 		slot->hits = 0;
 		slot->hold = 0;
 		slot->grabbed = false;
 		slot->swung = false;
-		slot->swingInstance = 0;
-		slot->hitInstance = 0;
+		slot->swing = 0;
+		slot->hit = 0;
 		slot->pop = 0;
 		slot->shake = 0;
 		slot->heat = 0;
 		g_percents[i] = 0.0f;
 
-		if (!modHudInMatch(i))
+		if (!modHudPlaying(i))
 			continue;
 
 		slot->stale = Player_GetStaleMoveTableIndexPtr(i)->current_index;
-		modHudLineCreateAligned(&slot->line, &g_heats[0].color, LabelAlignCenter);
+		modHudAdd(&slot->line, &g_heats[0].color, LabelAlignCenter);
 	}
 }
 
@@ -429,5 +429,5 @@ void modComboDestroy(void)
 	s32 i;
 
 	for (i = 0; i < kHudPlayers; i++)
-		modHudLineFree(&g_slots[i].line);
+		modHudFree(&g_slots[i].line);
 }

@@ -4,12 +4,13 @@
 #include <string.h>
 
 #include "combo.h"
-#include "debugcfg.h"
-#include "fighterstate.h"
-#include "framedata.h"
-#include "inputdisplay.h"
+#include "config.h"
+#include "fighter.h"
+#include "frames.h"
+#include "inputs.h"
+#include "landing.h"
 #include "launch.h"
-#include "ledgeinfo.h"
+#include "ledge.h"
 #include "tech.h"
 #include <melee/ft/types.h>
 #include <melee/gm/gmscene.h>
@@ -26,20 +27,20 @@
 #include <sysdolphin/baselib/sislib.h>
 
 // the first pass runs before the text gobjs so quads stay under letters
-#define kDrawPass 0
+#define kPass 0
 #define kTextClass 9
 #define kTextLink 0x12
-#define kTextRenderPrio 0x13
-#define kGobjClass 0xE
-#define kGobjLink 0xF
+#define kTextPrio 0x13
+#define kClass 0xE
+#define kLink 0xF
 #define kGxLink 11
-#define kProcPrio 17
-#define kVsPause 1
-#define kStatusGap "  "
+#define kPrio 17
+#define kPause 1
+#define kGap "  "
 
 typedef struct Widget
 {
-	bool inSlot;
+	bool slotted;
 	bool (*on)(void);
 	void (*create)(void);
 	void (*destroy)(void);
@@ -58,28 +59,28 @@ typedef struct Slot
 } Slot;
 
 // the hud camera of IfAll.usd sits at z 64 with a 41.5 degree view
-#define kEyeZ 64.0f
-#define kHalfFovTan 0.3793f
+#define kEye 64.0f
+#define kView 0.3793f
 
 // in hud units of about ten pixels at 640 wide
 static const struct
 {
-	f32 inputY;
-	f32 statusY;
-	f32 lampX;
-	f32 lampRadius;
+	f32 input;
+	f32 status;
+	f32 lamp;
+	f32 radius;
 	f32 shadowX;
 	f32 shadowY;
-	f32 fontWidth;
-	f32 fontHeight;
+	f32 width;
+	f32 height;
 } kLayout = { 22.35f, 21.3f, 1.75f, 0.28f, 0.1f, -0.1f, 0.019f, 0.026f };
 
-static const f32 kSlotsVs[kHudPlayers] = { -28.0f, -17.5f, 6.0f, 16.5f, -28.0f, 6.0f };
-static const f32 kSlotsTraining[kHudPlayers] = { -8.5f, 1.5f, 11.5f, 21.5f, -8.5f, 11.5f };
+static const f32 kVersus[kHudPlayers] = { -28.0f, -17.5f, 6.0f, 16.5f, -28.0f, 6.0f };
+static const f32 kTraining[kHudPlayers] = { -8.5f, 1.5f, 11.5f, 21.5f, -8.5f, 11.5f };
 
-static GXColor g_shadowColor = { 0x00, 0x00, 0x00, 0xFF };
-static GXColor g_statusColor = { 0xF0, 0xF0, 0xF0, 0xFF };
-static GXColor g_portColors[kHudPlayers] = {
+static GXColor g_shadow = { 0x00, 0x00, 0x00, 0xFF };
+static GXColor g_status = { 0xF0, 0xF0, 0xF0, 0xFF };
+static GXColor g_ports[kHudPlayers] = {
 	{ 0xFF, 0x50, 0x50, 0xFF },
 	{ 0x60, 0x90, 0xFF, 0xFF },
 	{ 0xFF, 0xD0, 0x40, 0xFF },
@@ -90,27 +91,28 @@ static GXColor g_portColors[kHudPlayers] = {
 
 // status items show in this order
 static const Widget kWidgets[] = {
-	{ true, modInputDisplayOn, modInputDisplayCreate, modInputDisplayDestroy, modInputDisplayUpdate, NULL, modInputDisplayDraw, modInputDisplayHide },
-	{ true, modFrameDataOn, modFrameDataCreate, NULL, modFrameDataUpdate, modFrameDataStatus, NULL, NULL },
+	{ true, modInputsOn, modInputsCreate, modInputsDestroy, modInputsUpdate, NULL, modInputsDraw, modInputsHide },
+	{ true, modFramesOn, modFramesCreate, NULL, modFramesUpdate, modFramesStatus, NULL, NULL },
 	{ true, modTechOn, modTechCreate, NULL, modTechUpdate, modTechStatus, NULL, NULL },
 	{ true, modLaunchOn, modLaunchCreate, NULL, modLaunchUpdate, modLaunchStatus, NULL, NULL },
-	{ true, modLedgeInfoOn, modLedgeInfoCreate, NULL, modLedgeInfoUpdate, modLedgeInfoStatus, NULL, NULL },
+	{ true, modLedgeOn, modLedgeCreate, NULL, modLedgeUpdate, modLedgeStatus, NULL, NULL },
+	{ false, modLandingOn, modLandingCreate, NULL, modLandingUpdate, NULL, NULL, NULL },
 	{ false, modComboOn, modComboCreate, modComboDestroy, modComboUpdate, NULL, NULL, modComboHide },
 };
 
-static const ShapeStyle kFreeLamp = { { 0x40, 0xE0, 0x40, 0xFF }, { 0x40, 0xE0, 0x40, 0xFF }, 1.0f, 0.8f };
-static const ShapeStyle kBusyLamp = { { 0xFF, 0x50, 0x40, 0xFF }, { 0xFF, 0x50, 0x40, 0xFF }, 1.0f, 0.8f };
+static const ShapeStyle kFree = { { 0x40, 0xE0, 0x40, 0xFF }, { 0x40, 0xE0, 0x40, 0xFF }, 1.0f, 0.8f };
+static const ShapeStyle kBusy = { { 0xFF, 0x50, 0x40, 0xFF }, { 0xFF, 0x50, 0x40, 0xFF }, 1.0f, 0.8f };
 
 static HSD_GObj* g_gobj;
 static s32 g_canvas;
 static Slot g_slots[kHudPlayers];
-static const f32* g_slotXs;
+static const f32* g_columns;
 
 static f32 depth(void) { return ifAll_GetPlayerHUDPosition(0)->z; }
 
-static HSD_Text* createText(GXColor* color, f32 fontWidth, f32 fontHeight, LabelAlign align)
+static HSD_Text* create(GXColor* color, f32 width, f32 height, LabelAlign align)
 {
-	HSD_Text* text = modLabelCreateBlank(kLabelSpareFont, g_canvas, fontWidth, fontHeight);
+	HSD_Text* text = modLabelBlank(kLabelSpare, g_canvas, width, height);
 
 	// alignment only applies to strings added after it is set
 	text->default_alignment = align;
@@ -121,20 +123,20 @@ static HSD_Text* createText(GXColor* color, f32 fontWidth, f32 fontHeight, Label
 }
 
 // made first so the text renders over it
-static void buildLine(HudLine* line, GXColor* color, f32 fontWidth, f32 fontHeight, LabelAlign align)
+static void build(HudLine* line, GXColor* color, f32 width, f32 height, LabelAlign align)
 {
-	line->shadow = createText(&g_shadowColor, fontWidth, fontHeight, align);
-	line->text = createText(color, fontWidth, fontHeight, align);
+	line->shadow = create(&g_shadow, width, height, align);
+	line->text = create(color, width, height, align);
 	line->shown[0] = '\0';
 }
 
-static void createLine(HudLine* line, GXColor* color) { modHudLineCreateAligned(line, color, LabelAlignLeft); }
+static void add(HudLine* line, GXColor* color) { modHudAdd(line, color, LabelAlignLeft); }
 
 static void updateStatus(Slot* slot, s32 player)
 {
-	char line[kHudLineChars];
-	char first[kHudLineChars];
-	char second[kHudLineChars];
+	char line[kHudChars];
+	char first[kHudChars];
+	char second[kHudChars];
 	s32 items = 0;
 	s32 i;
 
@@ -146,23 +148,23 @@ static void updateStatus(Slot* slot, s32 player)
 
 	if (items == 0)
 	{
-		modHudLineShow(&slot->status, false);
+		modHudShow(&slot->status, false);
 		return;
 	}
 
-	if (items == 1 || strlen(first) + strlen(kStatusGap) + strlen(second) >= kHudLineChars)
+	if (items == 1 || strlen(first) + strlen(kGap) + strlen(second) >= kHudChars)
 		sprintf(line, "%s", first);
 	else
-		sprintf(line, "%s%s%s", first, kStatusGap, second);
+		sprintf(line, "%s%s%s", first, kGap, second);
 
-	modHudLinePlace(&slot->status, modHudSlotX(player), kLayout.statusY);
-	modHudLineSet(&slot->status, line);
-	modHudLineShow(&slot->status, true);
+	modHudPlace(&slot->status, modHudX(player), kLayout.status);
+	modHudWrite(&slot->status, line);
+	modHudShow(&slot->status, true);
 }
 
 static void updateSlot(Slot* slot, s32 player)
 {
-	Fighter* fighter = modFighterStateFind(player);
+	Fighter* fighter = modFighterFind(player);
 	s32 i;
 
 	// widgets also run for hidden players so their tracking stays current
@@ -176,15 +178,15 @@ static void updateSlot(Slot* slot, s32 player)
 		return;
 
 	slot->shown = fighter != NULL && modHudVisible(player);
-	modHudLineShow(&slot->tag, slot->shown);
+	modHudShow(&slot->tag, slot->shown);
 	if (!slot->shown)
 	{
-		modHudLineShow(&slot->status, false);
+		modHudShow(&slot->status, false);
 		return;
 	}
 
-	slot->actable = modFighterStateActable(fighter);
-	modHudLinePlace(&slot->tag, modHudSlotX(player), kLayout.inputY);
+	slot->actable = modFighterActable(fighter);
+	modHudPlace(&slot->tag, modHudX(player), kLayout.input);
 	updateStatus(slot, player);
 }
 
@@ -204,8 +206,8 @@ static void hide(void)
 	{
 		if (g_slots[i].tag.text != NULL)
 		{
-			modHudLineShow(&g_slots[i].tag, false);
-			modHudLineShow(&g_slots[i].status, false);
+			modHudShow(&g_slots[i].tag, false);
+			modHudShow(&g_slots[i].status, false);
 		}
 
 		g_slots[i].shown = false;
@@ -224,10 +226,10 @@ static void draw(HSD_GObj* gobj, intptr_t pass)
 	s32 i;
 	s32 j;
 
-	if (pass != kDrawPass)
+	if (pass != kPass)
 		return;
 
-	if (gm_GetDbPauseFlag(kVsPause))
+	if (gm_GetDbPauseFlag(kPause))
 	{
 		hide();
 		return;
@@ -238,7 +240,7 @@ static void draw(HSD_GObj* gobj, intptr_t pass)
 		if (!g_slots[i].shown)
 			continue;
 
-		modHudDrawDot(modHudSlotX(i) + kLayout.lampX, kLayout.inputY, kLayout.lampRadius, g_slots[i].actable ? &kFreeLamp : &kBusyLamp);
+		modHudDot(modHudX(i) + kLayout.lamp, kLayout.input, kLayout.radius, g_slots[i].actable ? &kFree : &kBusy);
 
 		for (j = 0; j < ARRAY_SIZE(kWidgets); j++)
 		{
@@ -248,47 +250,47 @@ static void draw(HSD_GObj* gobj, intptr_t pass)
 	}
 }
 
-static bool anyOn(bool inSlot)
+static bool enabled(bool slotted)
 {
 	s32 i;
 
 	for (i = 0; i < ARRAY_SIZE(kWidgets); i++)
 	{
-		if ((!inSlot || kWidgets[i].inSlot) && kWidgets[i].on())
+		if ((!slotted || kWidgets[i].slotted) && kWidgets[i].on())
 			return true;
 	}
 
 	return false;
 }
 
-f32 modHudLineHeight(void) { return kLayout.fontHeight * kLabelGlyphHeight; }
+f32 modHudHeight(void) { return kLayout.height * kLabelGlyph; }
 
-f32 modHudBottom(void) { return -(kEyeZ - depth()) * kHalfFovTan; }
+f32 modHudBottom(void) { return -(kEye - depth()) * kView; }
 
-bool modHudInMatch(s32 player) { return Player_GetPlayerSlotType(player) != Gm_PKind_NA; }
+bool modHudPlaying(s32 player) { return Player_GetPlayerSlotType(player) != Gm_PKind_NA; }
 
 bool modHudVisible(s32 player)
 {
 	IfDamageState* state = &ifStatus_GetHUDInfo()->players[player];
 
-	return state->HUD_parent_entity != NULL && !state->flags.hide_all_digits && Player_GetEntity(player) != NULL && !gm_GetDbPauseFlag(kVsPause);
+	return state->HUD_parent_entity != NULL && !state->flags.hide_all_digits && Player_GetEntity(player) != NULL && !gm_GetDbPauseFlag(kPause);
 }
 
-f32 modHudSlotX(s32 player) { return g_slotXs[player]; }
+f32 modHudX(s32 player) { return g_columns[player]; }
 
-f32 modHudInputY(void) { return kLayout.inputY; }
+f32 modHudY(void) { return kLayout.input; }
 
-void modHudLineCreateSized(HudLine* line, GXColor* color, f32 fontWidth, f32 fontHeight) { buildLine(line, color, fontWidth, fontHeight, LabelAlignLeft); }
+void modHudAddSized(HudLine* line, GXColor* color, f32 width, f32 height) { build(line, color, width, height, LabelAlignLeft); }
 
-void modHudLineCreateAligned(HudLine* line, GXColor* color, LabelAlign align) { buildLine(line, color, kLayout.fontWidth, kLayout.fontHeight, align); }
+void modHudAdd(HudLine* line, GXColor* color, LabelAlign align) { build(line, color, kLayout.width, kLayout.height, align); }
 
-void modHudLineFree(HudLine* line)
+void modHudFree(HudLine* line)
 {
 	modLabelFree(&line->text);
 	modLabelFree(&line->shadow);
 }
 
-void modHudLinePlace(HudLine* line, f32 x, f32 y)
+void modHudPlace(HudLine* line, f32 x, f32 y)
 {
 	Vec3 pos;
 
@@ -301,34 +303,34 @@ void modHudLinePlace(HudLine* line, f32 x, f32 y)
 	modLabelPlace(line->shadow, &pos);
 }
 
-void modHudLineSet(HudLine* line, const char* str)
+void modHudWrite(HudLine* line, const char* str)
 {
 	if (strcmp(line->shown, str) == 0)
 		return;
 
-	strncpy(line->shown, str, kHudLineChars - 1);
-	line->shown[kHudLineChars - 1] = '\0';
+	strncpy(line->shown, str, kHudChars - 1);
+	line->shown[kHudChars - 1] = '\0';
 	HSD_SisLib_803A70A0(line->text, 0, "%s", line->shown);
 	HSD_SisLib_803A70A0(line->shadow, 0, "%s", line->shown);
 }
 
-void modHudLineShow(HudLine* line, bool shown)
+void modHudShow(HudLine* line, bool shown)
 {
 	line->text->hidden = !shown;
 	line->shadow->hidden = !shown;
 }
 
 // glyphs are scaled at draw time so this needs no text rebuild
-void modHudLineScale(HudLine* line, f32 scale)
+void modHudScale(HudLine* line, f32 scale)
 {
-	line->text->font_size.x = kLayout.fontWidth * scale;
-	line->text->font_size.y = kLayout.fontHeight * scale;
+	line->text->font_size.x = kLayout.width * scale;
+	line->text->font_size.y = kLayout.height * scale;
 	line->shadow->font_size = line->text->font_size;
 }
 
-void modHudLineColor(HudLine* line, GXColor* color) { HSD_SisLib_803A74F0(line->text, 0, color); }
+void modHudColor(HudLine* line, GXColor* color) { HSD_SisLib_803A74F0(line->text, 0, color); }
 
-void modHudDrawDot(f32 x, f32 y, f32 radius, const ShapeStyle* style)
+void modHudDot(f32 x, f32 y, f32 radius, const ShapeStyle* style)
 {
 	Vec3 center;
 
@@ -340,7 +342,7 @@ void modHudDrawDot(f32 x, f32 y, f32 radius, const ShapeStyle* style)
 	modShapesEnd();
 }
 
-void modHudDrawRect(f32 x, f32 y, f32 width, f32 height, GXColor* color)
+void modHudRect(f32 x, f32 y, f32 width, f32 height, GXColor* color)
 {
 	Vec3 min;
 	Vec3 max;
@@ -371,32 +373,32 @@ void modHudCreate(void)
 		g_slots[i].shown = false;
 	}
 
-	if (!modDebugCfgApplies())
+	if (!modConfigApplies())
 		return;
 
-	modDebugCfgReport();
+	modConfigReport();
 
-	if (!anyOn(false))
+	if (!enabled(false))
 		return;
 
-	g_slotXs = modDebugCfgTraining() ? kSlotsTraining : kSlotsVs;
-	g_canvas = HSD_SisLib_803A611C(kLabelSpareFont, ifAll_GetHUDGObj(), kTextClass, kTextLink, 0, kGxLink, 0, kTextRenderPrio);
-	g_gobj = GObj_Create(kGobjClass, kGobjLink, 0);
+	g_columns = modConfigTraining() ? kTraining : kVersus;
+	g_canvas = HSD_SisLib_803A611C(kLabelSpare, ifAll_GetHUDGObj(), kTextClass, kTextLink, 0, kGxLink, 0, kTextPrio);
+	g_gobj = GObj_Create(kClass, kLink, 0);
 	GObj_SetupGXLink(g_gobj, draw, kGxLink, 0);
-	HSD_GObj_SetupProc(g_gobj, update, kProcPrio);
+	HSD_GObj_SetupProc(g_gobj, update, kPrio);
 
-	slots = anyOn(true);
+	slots = enabled(true);
 	for (i = 0; i < kHudPlayers && slots; i++)
 	{
-		char tag[kHudLineChars];
+		char tag[kHudChars];
 
-		if (!modHudInMatch(i))
+		if (!modHudPlaying(i))
 			continue;
 
-		createLine(&g_slots[i].tag, &g_portColors[i]);
+		add(&g_slots[i].tag, &g_ports[i]);
 		sprintf(tag, "P%d", i + 1);
-		modHudLineSet(&g_slots[i].tag, tag);
-		createLine(&g_slots[i].status, &g_statusColor);
+		modHudWrite(&g_slots[i].tag, tag);
+		add(&g_slots[i].status, &g_status);
 	}
 
 	for (i = 0; i < ARRAY_SIZE(kWidgets); i++)
@@ -418,8 +420,8 @@ void modHudDestroy(void)
 
 	for (i = 0; i < kHudPlayers; i++)
 	{
-		modHudLineFree(&g_slots[i].tag);
-		modHudLineFree(&g_slots[i].status);
+		modHudFree(&g_slots[i].tag);
+		modHudFree(&g_slots[i].status);
 	}
 
 	// a widget that was off this match holds nothing from this scene

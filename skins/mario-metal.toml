@@ -9,3 +9,7 @@ name = "Metal"
 ramp = ["#000000", "#ffffff"]
 # the letter on the cap, cut into the metal as lines
 engrave = [10]
+# his eyes and brows with every blink, kept as tones of the metal
+face = [9, 31, 32, 33, 34, 35, 36]
+# mustache and hair, a darker tone
+hair = [11, 18, 22]

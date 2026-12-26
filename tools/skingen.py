@@ -70,6 +70,7 @@ from costumepack import (
 SKINS_DIR = ROOT / "skins"
 PARTS_DIR = SKINS_DIR / "parts"
 EYES_FILE = PARTS_DIR / "eyes.toml"
+RELIEF_FILE = PARTS_DIR / "relief.toml"
 PREVIEW_DIR = SKINS_DIR / "preview"
 # a generated pack keeps its recipe name here so build only touches its own
 MARKER = ".skin"
@@ -676,37 +677,40 @@ def portrait_parts(code: str, base: int) -> tuple:
     return arts, list(strokes), portrait.segment(arts, strokes)
 
 
-def load_eyes(recipe: Recipe) -> dict:
-    """Where the art has eyes and brows. Nintendo's metal and cosmic fighters
-    are one material all over, their eyes are at most a shape in it."""
-    eyes = portrait.load_eyes(EYES_FILE, recipe.character.code)
-    if not eyes:
+def load_shapes(recipe: Recipe, path: Path) -> dict:
+    shapes = portrait.load_shapes(path, recipe.character.code)
+    if not shapes:
         raise PackError(
-            f"{recipe.path.name}: {recipe.character.name} has no eyes in"
-            f" {EYES_FILE.relative_to(ROOT)}"
+            f"{recipe.path.name}: {recipe.character.name} is not in"
+            f" {path.relative_to(ROOT)}"
         )
-    return eyes
+    return shapes
 
 
 def finish_art(rgba: np.ndarray, recipe: Recipe, kind: str) -> np.ndarray:
-    eyes = load_eyes(recipe)
+    eyes = load_shapes(recipe, EYES_FILE)
+    shape = rgba.shape[:2]
+    if recipe.painter is cosmos:
+        return cosmos.paint_art(eyeless(rgba, eyes, kind), recipe.finish, kind)
+    if kind == "stock":
+        return metal.paint_stock(rgba, recipe.finish)
+    arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
+    relief = load_shapes(recipe, RELIEF_FILE) | eyes
+    masks = {
+        name: portrait.outlined(shape, relief.get(name, []))
+        for name in (*metal.SOLIDS, *metal.SMALL_EYE)
+    }
+    return metal.paint_portrait(arts, names, labels, masks, recipe.finish)
+
+
+def eyeless(rgba: np.ndarray, eyes: dict, kind: str) -> np.ndarray:
+    """The art with skin over eyes and brows, a starry silhouette has none."""
     shape = rgba.shape[:2]
     if kind == "stock":
-        blank = portrait.closed(rgba, inside(shape, eyes["stock"]))
-        if recipe.painter is cosmos:
-            return cosmos.paint_art(blank, recipe.finish, kind)
-        return metal.paint_stock(blank, recipe.finish)
-    balls = portrait.outlined(shape, eyes["eyes"])
+        return portrait.closed(rgba, inside(shape, eyes["stock"]))
+    drawn = portrait.outlined(shape, eyes["eyes"] + eyes["brows"])
     # the soft edge around the drawing goes with it
-    hole = ndimage.binary_dilation(balls | portrait.outlined(shape, eyes["brows"]))
-    if recipe.painter is cosmos:
-        return cosmos.paint_art(portrait.closed(rgba, hole), recipe.finish, kind)
-    arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
-    unknown = [name for name in recipe.finish.cut if name not in names]
-    if unknown:
-        raise PackError(f"{recipe.path.name}: no part {unknown[0]}, use {names}")
-    face = metal.Face(hole, balls)
-    return metal.paint_portrait(arts, names, labels, face, recipe.finish)
+    return portrait.closed(rgba, ndimage.binary_dilation(drawn))
 
 
 def draw_portrait(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
@@ -1027,7 +1031,7 @@ def build(names: list = None) -> None:
                 print(f"removed {folder.relative_to(ROOT)}, its recipe is gone")
     for recipe in chosen:
         target = write_pack(recipe)
-        print(f"built {target.relative_to(ROOT)} from {recipe.path.name}")
+        print(f"built {target.name.replace(' - ', ' ')}")
 
 
 def clusters(textures: Textures) -> tuple:

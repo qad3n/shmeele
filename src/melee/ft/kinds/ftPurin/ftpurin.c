@@ -27,7 +27,7 @@
 #include <sysdolphin/baselib/objalloc.h>
 
 #ifndef MUST_MATCH
-#include <mod/costumes/costumelist.h>
+#include <mod/costumes/costume.h>
 #endif
 
 /* 45A1F8 */ UnkCostumeStruct ftPr_CostumeList[5];
@@ -468,7 +468,7 @@ void ftPr_Init_8013C360(HSD_GObj* gobj)
     Fighter* fp = GET_FIGHTER(gobj);
 
 #ifndef MUST_MATCH
-    if (ftPr_Init_803D05B4[modCostumeListBase(fp->kind, fp->costume_id)]) {
+    if (ftPr_Init_803D05B4[modCostumeBase(fp->kind, fp->costume_id)]) {
 #else
     if (ftPr_Init_803D05B4[fp->costume_id]) {
 #endif
@@ -489,7 +489,7 @@ void ftPr_Init_8013C360(HSD_GObj* gobj)
         fp->u.pr.x2240.data = HSD_ObjAlloc(&fighter_x2040_alloc_data);
         ftPartsPObjSetDefaultClass();
 #ifndef MUST_MATCH
-        fp->u.pr.x223C = HSD_JObjLoadJoint(modCostumeListHat(
+        fp->u.pr.x223C = HSD_JObjLoadJoint(modCostumeHat(
             fp->kind, fp->costume_id, ftPr_Init_803D05B4, joints));
 #else
         fp->u.pr.x223C = HSD_JObjLoadJoint(joints[fp->costume_id]);
@@ -499,7 +499,7 @@ void ftPr_Init_8013C360(HSD_GObj* gobj)
         ftParts_80075650(gobj, fp->u.pr.x223C, &fp->u.pr.x2240);
 
 #ifndef MUST_MATCH
-        ftParts_8007487C(&parts->x4, &fp->u.pr.x2248, modCostumeListBase(fp->kind, fp->costume_id),
+        ftParts_8007487C(&parts->x4, &fp->u.pr.x2248, modCostumeBase(fp->kind, fp->costume_id),
                          &fp->u.pr.x2240, &fp->u.pr.x2240);
 #else
         ftParts_8007487C(&parts->x4, &fp->u.pr.x2248, fp->costume_id,

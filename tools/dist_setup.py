@@ -36,7 +36,7 @@ OWNED = (
     "MnSlCoMd.dat",
     "IfCoMd.dat",
     "audio/md[0-9][0-9]_[0-9].hps",
-    "audio/mdwolf.ssm",
+    "audio/md*.ssm",
 )
 
 DESKTOP_ENTRY = """[Desktop Entry]

@@ -7,9 +7,9 @@
 
 bool modHazardsEnabled(void);
 void modHazardsSetEnabled(bool enabled);
-bool modHazardsStageSupported(StKind kind);
-bool modHazardsStageEnabled(StKind kind);
-void modHazardsSetStage(StKind kind, bool enabled);
+bool modHazardsSupported(StKind kind);
+bool modHazardsOn(StKind kind);
+void modHazardsSet(StKind kind, bool enabled);
 bool modHazardsActive(StKind kind);
 void modHazardsReport(StKind kind);
 
