@@ -1,0 +1,64 @@
+# popo in blackberry wine, nana in warm apricot
+character = "Popo"
+base = "Nr"
+name = "Berry"
+
+# parka
+[[swap]]
+from = "#7e5af1"
+to = "#8c2454"
+range = 22
+textures = [3, 4, 8, 12, 15, 17, 18, 20, 21]
+art = false
+
+# shine of the parka
+[[swap]]
+from = "#281e99"
+to = "#6a1c3c"
+range = 8
+stock = []
+
+# fur on the stock icon
+[[swap]]
+from = "#c6b5ef"
+to = "#e0b8c8"
+range = 30
+textures = []
+
+[partner]
+character = "Nana"
+base = "Nr"
+
+# face and mouth stay
+[[partner.swap]]
+from = "#c01c38"
+to = "#c01c38"
+range = 60
+textures = [0, 1, 13, 14]
+art = false
+
+# parka
+[[partner.swap]]
+from = "#e19bc4"
+to = "#eaa070"
+range = 30
+textures = [3, 4, 8, 12, 15, 17, 18, 20, 21]
+art = false
+
+# shine of the parka
+[[partner.swap]]
+from = "#281e99"
+to = "#8a5430"
+range = 8
+stock = []
+
+[[partner.swap]]
+from = "#994c66"
+to = "#996a48"
+range = 8
+stock = []
+
+[parts]
+popo = "#8c2454"
+nana = "#eea070"
+nana_fur = "#f0e8e0"

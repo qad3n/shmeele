@@ -1,0 +1,59 @@
+# black armor and tunic with gold trim, crimson scarf and cape
+character = "Roy"
+base = "Nr"
+name = "Obsidian"
+
+# armor, tunic and boots
+[[swap]]
+from = "#243b64"
+to = "#26262e"
+range = 28
+textures = [0, 5, 7, 11, 12, 13, 15, 19, 36, 37, 38, 39, 41, 44, 47, 48, 54]
+art = false
+
+# scarf and gloves
+[[swap]]
+from = "#4a3870"
+to = "#7a1624"
+range = 35
+textures = [32, 33, 41]
+art = false
+
+# cape
+[[swap]]
+from = "#4a3870"
+to = "#6e1624"
+textures = [45]
+art = false
+paint = true
+
+# pale blue cuffs
+[[swap]]
+from = "#b6cfe7"
+to = "#c4c4cc"
+range = 25
+textures = [32]
+art = false
+
+# cape lining
+[[swap]]
+from = "#732129"
+to = "#2a1a20"
+textures = [46]
+art = false
+paint = true
+
+# collar on the stock icon
+[[swap]]
+from = "#296394"
+to = "#34343e"
+range = 25
+textures = []
+stock = [[4, 8, 20, 12], [11, 20, 19, 24]]
+
+[parts]
+armor = "#26262e"
+scarf = "#86182a"
+tunic = "#2c2c36"
+glove = "#6a1624"
+cuff = "#c4c4cc"

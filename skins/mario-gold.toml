@@ -1,0 +1,10 @@
+# gold mario, metal mario's cast poured in polished gold
+character = "Mario"
+base = "Nr"
+name = "Gold"
+
+[metal]
+# darkest reflection to brightest light
+ramp = ["#1e0d00", "#7a4300", "#d08a0c", "#f8c832", "#fff6c8"]
+# the letter on the cap, cut into the metal as lines
+engrave = [10]

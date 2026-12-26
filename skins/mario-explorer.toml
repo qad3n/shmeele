@@ -1,0 +1,75 @@
+# mario dressed for the jungle: khaki cap and shirt, forest green
+# overalls and leather brown shoes
+character = "Mario"
+base = "Nr"
+name = "Explorer"
+
+# cap around the badge and its M
+[[swap]]
+from = "#b50003"
+to = "#b39a62"
+range = 12
+textures = [10]
+art = false
+
+# cap
+[[swap]]
+from = "#b50003"
+to = "#b39a62"
+textures = [8, 15, 16, 17, 20, 21]
+art = false
+paint = true
+
+# shirt
+[[swap]]
+from = "#9f0000"
+to = "#b39a62"
+textures = [5, 7]
+art = false
+paint = true
+
+# overalls
+[[swap]]
+from = "#1b335b"
+to = "#2f4a2e"
+textures = [0, 1, 2, 4]
+art = false
+paint = true
+
+# the far body carries shirt and overalls in one texture
+[[swap]]
+from = "#b50003"
+to = "#b39a62"
+range = 15
+textures = [29, 30]
+art = false
+
+[[swap]]
+from = "#1e3864"
+to = "#2f4a2e"
+range = 25
+textures = [29, 30]
+art = false
+
+# shoes
+[[swap]]
+from = "#39301e"
+to = "#5a3a1e"
+textures = [23, 25]
+art = false
+paint = true
+
+# cap on the stock icon
+[[swap]]
+from = "#d31118"
+to = "#b39a62"
+range = 12
+textures = []
+stock = [[2, 0, 23, 9], [12, 9, 23, 18]]
+
+[parts]
+cap = "#c0a66c"
+letter = "#a48a50"
+shirt = "#c0a66c"
+overalls = "#33502f"
+shoe = "#5a3a1e"

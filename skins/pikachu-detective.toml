@@ -1,0 +1,55 @@
+# a detective: warm yellow fur, brown felt hat with a dark red band
+character = "Pikachu"
+base = "Gr"
+name = "Detective"
+
+# hat band
+[[swap]]
+from = "#4a3ac0"
+to = "#8c1c1c"
+range = 25
+textures = [11]
+art = false
+
+[[swap]]
+from = "#dcdce8"
+to = "#a02424"
+range = 0.35
+textures = [11]
+art = false
+paint = true
+
+# hat
+[[swap]]
+from = "#298645"
+to = "#6a4626"
+textures = [10]
+art = false
+paint = true
+
+[[swap]]
+from = "#298645"
+to = "#6a4626"
+range = 25
+textures = [11]
+art = false
+
+# fur
+[[swap]]
+from = "#c6cf08"
+to = "#ecc010"
+range = 14
+stock = []
+
+# hat on the stock icon
+[[swap]]
+from = "#00c600"
+to = "#7c5430"
+range = 28
+textures = []
+stock = [[7, 2, 20, 13]]
+
+[parts]
+body = "#f0c818"
+hat = "#6e4a2a"
+band = "#8c1c1c"

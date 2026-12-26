@@ -1,0 +1,48 @@
+# a black fox: charcoal fur with pale tips, crimson jacket over black
+character = "Fox"
+base = "Nr"
+name = "Shadow"
+
+# jacket, its green shading turns with it
+[[swap]]
+from = "#cedfb2"
+to = "#8c1f28"
+textures = [20, 21, 22, 24]
+art = false
+paint = true
+
+# shirt and pants
+[[swap]]
+from = "#293917"
+to = "#1d1d24"
+range = 30
+stock = []
+
+# scarf
+[[swap]]
+from = "#9c1821"
+to = "#c9b98a"
+textures = [7]
+art = false
+paint = true
+
+# orange fur
+[[swap]]
+from = "#8f5f16"
+to = "#3a3842"
+range = 28
+
+# cream muzzle, ears and tail tip
+[[swap]]
+from = "#f4ecb8"
+to = "#d9d6de"
+range = 15
+
+[parts]
+shirt = "#9a222c"
+collar = "#7a1a22"
+scarf = "#c9b98a"
+pants = "#1d1d24"
+vest = "#1d1d24"
+fur = "#3c3a44"
+cream = "#d9d6de"

@@ -1,0 +1,22 @@
+# an amber monochrome screen
+character = "Mr. Game & Watch"
+base = "Re"
+name = "Amber"
+
+# body
+[[swap]]
+from = "#6e0000"
+to = "#a86a10"
+range = 30
+stock = []
+
+# body on the stock icon
+[[swap]]
+from = "#ce0818"
+to = "#d08a1c"
+range = 30
+textures = []
+
+[parts]
+body = "#c87c14"
+outline = "#f0c070"

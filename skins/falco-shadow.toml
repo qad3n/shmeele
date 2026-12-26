@@ -1,0 +1,76 @@
+# a black falco: charcoal feathers, crimson jacket over black, the pair of fox shadow
+character = "Falco"
+base = "Nr"
+name = "Shadow"
+
+# feathers, narrow enough to leave the teal eyes
+[[swap]]
+from = "#3a3f87"
+to = "#3e3c48"
+range = 20
+stock = []
+
+# feathers on the stock icon, boxed off the eye
+[[swap]]
+from = "#5a63c8"
+to = "#4a4854"
+range = 40
+textures = []
+stock = [[0, 0, 24, 9], [0, 9, 8, 24], [11, 9, 24, 24], [8, 12, 11, 24]]
+
+# purple seam between the red eye mark and the feathers
+[[swap]]
+from = "#4a1f63"
+to = "#3a2228"
+range = 40
+textures = [18]
+art = false
+
+# jacket, its yellow shading turns with it
+[[swap]]
+from = "#d0d18a"
+to = "#8c1f28"
+textures = [19, 20, 21]
+art = false
+paint = true
+
+# jacket collar on the stock icon
+[[swap]]
+from = "#d6cece"
+to = "#9a222c"
+range = 0.3
+textures = []
+stock = [[13, 15, 24, 24]]
+
+# shirt and pants
+[[swap]]
+from = "#8a3010"
+to = "#1d1d24"
+textures = [1, 2, 8]
+art = false
+paint = true
+
+# belt, only its orange loops
+[[swap]]
+from = "#8a3010"
+to = "#1d1d24"
+range = 20
+textures = [4]
+art = false
+
+# scarf
+[[swap]]
+from = "#9c1821"
+to = "#c9b98a"
+textures = [9]
+art = false
+paint = true
+
+[parts]
+feather = "#3c3a44"
+jacket = "#8a1f28"
+shirt = "#1d1d24"
+lining = "#1d1d24"
+pants = "#1d1d24"
+scarf = "#c9b98a"
+mark = "#c01018"

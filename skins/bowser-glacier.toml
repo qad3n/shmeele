@@ -1,0 +1,97 @@
+# an ice king: frozen blue shell, pale slate scales, white mane
+character = "Bowser"
+base = "Nr"
+name = "Glacier"
+
+# scales
+[[swap]]
+from = "#4c3400"
+to = "#6d8398"
+textures = [4, 5, 7, 11, 12, 13, 14, 15, 16, 36, 38, 41]
+art = false
+paint = true
+
+# belly and snout
+[[swap]]
+from = "#9c824a"
+to = "#cfdce4"
+textures = [8, 20, 33]
+art = false
+paint = true
+
+# mane
+[[swap]]
+from = "#8a1a18"
+to = "#d4e6f2"
+textures = [18, 25, 31, 43]
+art = false
+paint = true
+
+# spikes, horns and claws stay
+[[swap]]
+from = "#cabd78"
+to = "#cabd78"
+range = 60
+textures = [3, 6, 27, 28]
+art = false
+
+# gold beside the green on the neck and around the eyes
+[[swap]]
+from = "#6f5717"
+to = "#6d8398"
+range = 24
+textures = [10, 37]
+art = false
+paint = true
+
+# face of the far model
+[[swap]]
+from = "#a08040"
+to = "#cfdce4"
+range = 24
+textures = [35]
+art = false
+paint = true
+
+# shell and head
+[[swap]]
+from = "#243408"
+to = "#1f5c8c"
+range = 28
+stock = []
+
+# shell and head on the stock icon
+[[swap]]
+from = "#215210"
+to = "#2a6494"
+range = 24
+textures = []
+
+# snout on the stock icon
+[[swap]]
+from = "#e7f79c"
+to = "#dce8ee"
+range = 16
+textures = []
+stock = [[3, 9, 24, 24]]
+
+[[swap]]
+from = "#d8a848"
+to = "#a4b8c8"
+range = 14
+textures = []
+
+# mane on the stock icon
+[[swap]]
+from = "#e85a18"
+to = "#d4e6f2"
+range = 25
+textures = []
+stock = [[3, 0, 19, 8]]
+
+[parts]
+hair = "#d4e6f2"
+head = "#2a6494"
+shell = "#2a6a9c"
+body = "#7f95aa"
+snout = "#d4dfe6"

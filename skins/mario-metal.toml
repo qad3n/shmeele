@@ -1,15 +1,11 @@
-# metal mario, one polished chrome from cap to shoes whose reflection moves
-# over him as he turns
+# metal mario, cast in one piece of the game's own gray metal like a fighter
+# who took a metal box, with the letter cut into his cap
 character = "Mario"
 base = "Nr"
 name = "Metal"
 
 [metal]
 # darkest reflection to brightest light
-ramp = ["#05080d", "#182b3a", "#56718a", "#b6c5d8", "#ffffff"]
-# colors the studio lights throw on him
-tints = ["#4a9cff", "#c8d0dc", "#c8d0dc", "#f4e28c", "#f088b4"]
-# textures only the low poly model wears
-low = [29, 30, 31]
-# the nose has the color of the face around it
-outline = [14]
+ramp = ["#000000", "#ffffff"]
+# the letter on the cap, cut into the metal as lines
+engrave = [10]

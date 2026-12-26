@@ -1,0 +1,60 @@
+# burnt orange suit with charcoal helmet, gloves and boots, gold emblem and scarf
+character = "Captain Falcon"
+base = "Nr"
+name = "Phoenix"
+
+# suit
+[[swap]]
+from = "#40465e"
+to = "#b04a1a"
+range = 45
+textures = [6, 8, 10, 12, 14, 16, 21, 25]
+art = false
+paint = true
+
+# helmet
+[[swap]]
+from = "#841421"
+to = "#2c2c34"
+range = 20
+textures = [27, 30, 32]
+art = false
+
+# gloves
+[[swap]]
+from = "#b59e4a"
+to = "#3a3a44"
+textures = [41, 42, 43]
+art = false
+paint = true
+
+# boots
+[[swap]]
+from = "#776608"
+to = "#34343c"
+textures = [1, 3, 5]
+art = false
+paint = true
+
+# sleeves and collar
+[[swap]]
+from = "#bd7c52"
+to = "#5a2414"
+range = 20
+textures = [16, 18, 23]
+art = false
+
+# helmet on the stock icon
+[[swap]]
+from = "#b52039"
+to = "#3a3a44"
+range = 25
+textures = []
+
+[parts]
+helmet = "#2c2c34"
+glove = "#3a3a44"
+sleeve = "#5a2414"
+collar = "#5a2414"
+lapel = "#5a2414"
+suit = "#b04a1a"

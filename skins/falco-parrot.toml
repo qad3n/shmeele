@@ -1,0 +1,50 @@
+# an amazon parrot: emerald feathers, navy jacket, golden shirt
+character = "Falco"
+base = "Nr"
+name = "Parrot"
+
+# feathers
+[[swap]]
+from = "#3a3f87"
+to = "#1c7440"
+range = 25
+textures = [11, 12, 14, 15, 18, 24]
+
+# jacket
+[[swap]]
+from = "#dadd8c"
+to = "#243660"
+textures = [19, 20, 21]
+art = false
+paint = true
+
+# shirt
+[[swap]]
+from = "#6b2810"
+to = "#c8941c"
+textures = [8]
+art = false
+paint = true
+
+# trousers
+[[swap]]
+from = "#753010"
+to = "#1c2a4a"
+textures = [1, 2]
+art = false
+paint = true
+
+# belt
+[[swap]]
+from = "#8a3010"
+to = "#1c2a4a"
+range = 20
+textures = [4]
+art = false
+
+[parts]
+feather = "#20804a"
+jacket = "#223358"
+shirt = "#d09c20"
+pants = "#1c2a4a"
+lining = "#1a2440"

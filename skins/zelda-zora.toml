@@ -1,0 +1,57 @@
+# a deep teal gown with sea foam gloves and skirt, gold armor
+character = "Zelda"
+base = "Nr"
+name = "Zora"
+
+# bodice and sash
+[[swap]]
+from = "#d85d99"
+to = "#147a7c"
+textures = [13, 14, 48, 37]
+art = false
+paint = true
+
+# red hem of the skirt
+[[swap]]
+from = "#b01848"
+to = "#147a7c"
+range = 20
+textures = [47]
+art = false
+
+# skirt
+[[swap]]
+from = "#f3c3e7"
+to = "#c2e6de"
+textures = [47]
+art = false
+paint = true
+
+# gloves and the seams of the armor
+[[swap]]
+from = "#f2cbde"
+to = "#c2e6de"
+range = 30
+textures = [7, 10, 11, 12, 15, 38, 39, 41, 43]
+stock = []
+
+# tabard
+[[swap]]
+from = "#63308c"
+to = "#17506e"
+range = 25
+stock = []
+
+# dress on the stock icon
+[[swap]]
+from = "#ff94e7"
+to = "#2f9c9a"
+range = 30
+textures = []
+stock = [[10, 18, 18, 24]]
+
+[parts]
+dress = "#147a7c"
+cloth = "#b8dcd6"
+tabard = "#17506e"
+choker = "#123c48"

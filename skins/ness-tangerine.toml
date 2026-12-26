@@ -1,0 +1,59 @@
+# orange cap and shoes, teal and cream stripes, teal shorts
+character = "Ness"
+base = "Nr"
+name = "Tangerine"
+
+# cap, collar and shoes
+[[swap]]
+from = "#c42c24"
+to = "#d8701c"
+range = 15
+textures = [2, 9, 15]
+
+# brim
+[[swap]]
+from = "#8c8bba"
+to = "#2f8c8e"
+textures = [1]
+art = false
+paint = true
+
+# blue stripes
+[[swap]]
+from = "#413f8d"
+to = "#1d7074"
+range = 20
+value = [0.2, 1.0]
+textures = [0, 21, 26]
+art = false
+
+# yellow stripes
+[[swap]]
+from = "#c0a060"
+to = "#e6d6b0"
+range = 15
+textures = [0, 21]
+art = false
+
+# shorts
+[[swap]]
+from = "#454c6e"
+to = "#1c5358"
+textures = [10, 24]
+art = false
+paint = true
+
+# brim on the stock icon
+[[swap]]
+from = "#413f8d"
+to = "#2f8c8e"
+range = 20
+textures = []
+
+[parts]
+cap = "#dc7820"
+brim = "#2f8c8e"
+dark = "#1d7074"
+light = "#ecdcb4"
+shorts = "#1c5358"
+shoe = "#dc7820"

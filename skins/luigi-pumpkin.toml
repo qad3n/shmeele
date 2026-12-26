@@ -1,0 +1,40 @@
+# pumpkin orange cap and shirt over forest green overalls
+character = "Luigi"
+base = "Nr"
+name = "Pumpkin"
+
+# overalls
+[[swap]]
+from = "#212352"
+to = "#2a4430"
+textures = [0, 1, 2, 4]
+art = false
+paint = true
+
+# overalls on the far body
+[[swap]]
+from = "#21204a"
+to = "#2a4430"
+range = 25
+textures = [34, 35]
+art = false
+
+# cap and shirt
+[[swap]]
+from = "#088e18"
+to = "#d0641a"
+range = 30
+stock = []
+
+# cap on the stock icon
+[[swap]]
+from = "#18d630"
+to = "#e07a24"
+range = 30
+textures = []
+
+[parts]
+cap = "#d86c1c"
+letter = "#c85c14"
+shirt = "#d86c1c"
+overalls = "#2c4832"

@@ -1,0 +1,15 @@
+# metal luigi, cast in one piece of the game's own gray metal like a fighter
+# who took a metal box, with the letter cut into his cap
+character = "Luigi"
+base = "Nr"
+name = "Metal"
+
+[metal]
+# darkest reflection to brightest light
+ramp = ["#000000", "#ffffff"]
+# the letter on the cap, cut into the metal as lines
+engrave = [11]
+# the letter on the portrait's cap, gone in one gray without a cut
+cut = ["letter"]
+# his dark denim would turn into specks
+smooth = true

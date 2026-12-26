@@ -1,0 +1,33 @@
+# the fusion suit: cobalt armor on a gold helmet and chest
+character = "Samus"
+base = "Nr"
+name = "Fusion"
+
+# helmet and chest
+[[swap]]
+from = "#b50500"
+to = "#dc8c14"
+range = 16
+textures = [0, 3, 4, 9, 14, 27, 29]
+art = false
+paint = true
+
+# armor
+[[swap]]
+from = "#f5700a"
+to = "#2a5cbc"
+range = 40
+textures = [5, 6, 11, 13, 16, 18, 20, 21, 24, 25, 26, 28, 30, 31, 32, 35, 37, 38, 39, 40, 41, 42]
+art = false
+paint = true
+
+# helmet on the stock icon
+[[swap]]
+from = "#b50500"
+to = "#dc8c14"
+range = 9
+textures = []
+
+[parts]
+armor = "#2f64c4"
+helmet = "#e09418"

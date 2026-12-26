@@ -1,0 +1,26 @@
+# sheik in deep teal to pair with zelda zora
+character = "Sheik"
+base = "Nr"
+name = "Zora"
+
+# the head wrap on the stock icon turns with the suit
+[[swap]]
+from = "#638494"
+to = "#5c9490"
+range = 14
+textures = []
+
+# lighter panels
+[[swap]]
+from = "#423f9e"
+to = "#1f7476"
+range = 7
+paint = true
+stock = []
+
+# suit
+[[swap]]
+from = "#192144"
+to = "#124648"
+range = 30
+paint = true

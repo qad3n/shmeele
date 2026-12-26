@@ -1,0 +1,22 @@
+# grape purple with golden shoes
+character = "Yoshi"
+base = "Nr"
+name = "Grape"
+
+# shoes
+[[swap]]
+from = "#a52008"
+to = "#dc9c1c"
+textures = [2, 16]
+art = false
+paint = true
+
+# skin
+[[swap]]
+from = "#087c10"
+to = "#5e2ca4"
+range = 30
+
+[parts]
+body = "#6432ac"
+shoes = "#e0a020"

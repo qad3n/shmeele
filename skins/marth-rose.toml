@@ -1,0 +1,70 @@
+# dusty rose tunic under a wine cape, gold kept
+character = "Marth"
+base = "Nr"
+name = "Rose"
+
+# tunic
+[[swap]]
+from = "#73809c"
+to = "#a87480"
+textures = [7, 8, 16, 44]
+art = false
+paint = true
+
+# tunic with its trim
+[[swap]]
+from = "#818ba5"
+to = "#a87480"
+range = 30
+textures = [9, 50]
+art = false
+
+# cape
+[[swap]]
+from = "#313852"
+to = "#5a1c38"
+textures = [32, 33, 34, 35, 36, 46, 47]
+art = false
+paint = true
+
+# collar, gloves and armor cloth
+[[swap]]
+from = "#31385a"
+to = "#5a1c38"
+range = 40
+textures = [1, 2, 3, 6, 18, 39, 40, 45]
+art = false
+
+# cape lining
+[[swap]]
+from = "#240c11"
+to = "#2c1220"
+textures = [49]
+art = false
+paint = true
+
+# embroidery
+[[swap]]
+from = "#31345c"
+to = "#5a1c38"
+textures = [48]
+art = false
+paint = true
+
+# collar on the stock icon
+[[swap]]
+from = "#3a7cb0"
+to = "#bc8490"
+range = 20
+textures = []
+stock = [[3, 19, 9, 24]]
+
+[parts]
+cape = "#5a1c38"
+sleeve = "#b88c96"
+filigree = "#704c4c"
+cuff = "#e2d4d4"
+tunic = "#a87480"
+wrap = "#5a1c38"
+collar = "#d8c8c8"
+lining = ["#1c0a14", "#2c1220", "#441c30"]

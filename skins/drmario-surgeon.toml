@@ -1,0 +1,51 @@
+# teal scrubs over navy trousers, white gloves
+character = "Dr. Mario"
+base = "Nr"
+name = "Surgeon"
+
+# scrubs
+[[swap]]
+from = "#d6d7ec"
+to = "#2f8c90"
+textures = [0, 1, 3, 31]
+art = false
+paint = true
+
+# collar beside the neck
+[[swap]]
+from = "#bdbdbe"
+to = "#2f8c90"
+range = 0.4
+textures = [2]
+art = false
+paint = true
+
+# trousers
+[[swap]]
+from = "#393c45"
+to = "#22344e"
+textures = [27, 28, 29, 30]
+art = false
+paint = true
+
+# headband
+[[swap]]
+from = "#6c4340"
+to = "#1c5a62"
+range = 20
+textures = [35, 36]
+art = false
+
+# scrubs on the stock icon
+[[swap]]
+from = "#ffffff"
+to = "#2f8c90"
+range = 0.3
+textures = []
+paint = true
+stock = [[1, 19, 9, 24]]
+
+[parts]
+headband = "#1f626a"
+coat = "#329498"
+pants = "#329498"

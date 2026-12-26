@@ -1,0 +1,36 @@
+# mint cream fur that suits the green ribbon
+character = "Jigglypuff"
+base = "Gr"
+name = "Mint"
+
+# eyes on the stock icon stay
+[[swap]]
+from = "#008c4a"
+to = "#008c4a"
+range = 22
+textures = []
+
+# mouth and blush
+[[swap]]
+from = "#bd4163"
+to = "#bd4163"
+range = 180
+textures = [3, 6]
+art = false
+
+# fur
+[[swap]]
+from = "#fbd3cd"
+to = "#b0dcc4"
+range = 40
+stock = []
+
+# fur on the stock icon
+[[swap]]
+from = "#849c6b"
+to = "#7cbc98"
+range = 40
+textures = []
+
+[parts]
+body = "#b0dcc4"

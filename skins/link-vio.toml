@@ -1,0 +1,15 @@
+# the violet hero of the four swords
+character = "Link"
+base = "Nr"
+name = "Vio"
+
+# tunic and cap
+[[swap]]
+from = "#048205"
+to = "#5c2c9c"
+range = 30
+
+[parts]
+hat = "#5c2c9c"
+tunic = "#5c2c9c"
+skirt = "#6a38aa"

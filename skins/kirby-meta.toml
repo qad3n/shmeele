@@ -1,0 +1,58 @@
+# the colors of the masked knight: indigo body on violet feet
+character = "Kirby"
+base = "Nr"
+name = "Meta"
+
+# feet
+[[swap]]
+from = "#ec1800"
+to = "#5a2484"
+range = 12
+textures = [1, 3]
+art = false
+
+# body
+[[swap]]
+from = "#f7a6b5"
+to = "#4850a4"
+range = 14
+paint = true
+stock = []
+
+# mouth on the stock icon stays
+[[swap]]
+from = "#e81c08"
+to = "#e81c08"
+range = 12
+textures = []
+stock = [[8, 11, 16, 15]]
+
+# cheeks on the stock icon
+[[swap]]
+from = "#ff8cce"
+to = "#c04c9c"
+range = 12
+textures = []
+stock = [[2, 9, 8, 12], [16, 9, 22, 12]]
+
+# body on the stock icon
+[[swap]]
+from = "#ffc6d6"
+to = "#5660b4"
+range = 22
+textures = []
+paint = true
+
+# light skin between the eyes on the stock icon
+[[swap]]
+from = "#fff4f8"
+to = "#5e68bc"
+range = 0.3
+textures = []
+paint = true
+stock = [[11, 8, 14, 11]]
+
+[parts]
+body = "#4850a4"
+cheeks = "#c04c9c"
+feet = "#5a2484"

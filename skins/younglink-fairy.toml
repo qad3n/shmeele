@@ -1,0 +1,13 @@
+# a tunic the soft aqua of a fairy fountain
+character = "Young Link"
+base = "Nr"
+name = "Fairy"
+
+# tunic and cap
+[[swap]]
+from = "#046a02"
+to = "#349488"
+range = 30
+
+[parts]
+tunic = "#3fa296"

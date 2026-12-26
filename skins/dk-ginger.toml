@@ -1,0 +1,33 @@
+# an orangutan: ginger fur with a deep teal tie
+character = "Donkey Kong"
+base = "Nr"
+name = "Ginger"
+
+# mouth and eyelids keep their dark red
+[[swap]]
+from = "#4a1110"
+to = "#4a1110"
+range = 180
+textures = [17, 28, 29, 30, 31, 34, 35, 36]
+art = false
+
+# tie and collar
+[[swap]]
+from = "#b01810"
+to = "#167078"
+range = 20
+textures = [25, 27]
+art = false
+paint = true
+
+# fur
+[[swap]]
+from = "#320f02"
+to = "#8a3c0c"
+range = 16
+stock = [[6, 0, 21, 9]]
+
+[parts]
+tie = "#1a7a82"
+fur = "#a04a14"
+letters = ["#c89820", "#e8c040", "#f4dc78"]
