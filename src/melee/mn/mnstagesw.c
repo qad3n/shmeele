@@ -63,10 +63,10 @@ static u8 mnStageSw_stageIcons[NUM_STAGES] = {
 
 #ifndef MUST_MATCH
 /* stage queries below go through the hazards list */
-#define gm_80164430 modHazardList_IsSelectable
-#define gm_IsStageUnlocked modHazardList_IsStageOn
-#define gm_801641E4 modHazardList_SetStageOn
-#define gm_801641CC modStageSwitch_Kind
+#define gm_80164430 modHazardListSelectable
+#define gm_IsStageUnlocked modHazardListStageOn
+#define gm_801641E4 modHazardListSetStage
+#define gm_801641CC modStageSwitchKind
 #endif
 
 static f32 mnStageSw_804D4BB8[2] = { 0.0F, 1.0F };
@@ -134,7 +134,7 @@ static void mnStageSw_802359C8(MnStageSwData* data)
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
 #ifndef MUST_MATCH
-            modHazardList_SetLockedName(
+            modHazardListLockName(
                 text, mnStageSw_803ED4C4[i],
                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
 #else
@@ -157,7 +157,7 @@ static void mnStageSw_802359C8(MnStageSwData* data)
                                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
         } else {
 #ifndef MUST_MATCH
-            modHazardList_SetLockedName(
+            modHazardListLockName(
                 text, mnStageSw_803ED4C4[i],
                 mnStageSw_stageIcons[mnStageSw_803ED4C4[i]]);
 #else
@@ -249,7 +249,7 @@ static void mnStageSw_80235DC8(const u8* user_data, s32 buttons)
 
     idx = mn_804A04F0.hovered_selection;
 #ifndef MUST_MATCH
-    if (modStageSwitch_Flip(mnStageSw_804D6BF0->user_data, buttons,
+    if (modStageSwitchFlip(mnStageSw_804D6BF0->user_data, buttons,
                             mnStageSw_803ED4C4))
     {
         return;
@@ -358,8 +358,8 @@ static void fn_80235F80(HSD_GObj* gobj)
                     user_data = mnStageSw_804D6BF0->user_data;
                     count = mnStageSw_CountEnabled(user_data);
 #ifndef MUST_MATCH
-                    if (count > 1 || modHazardList_IsOpen() ||
-                        modStageSwitch_IsModPage())
+                    if (count > 1 || modHazardListOpened() ||
+                        modStageSwitchModPage())
                     {
 #else
                     if (count > 1) {
@@ -631,7 +631,7 @@ static void fn_80236998(HSD_GObj* gobj)
             case 2:
             case 4:
 #ifndef MUST_MATCH
-                modStageSwitch_Close();
+                modStageSwitchClose();
 #endif
                 mnStageSw_FreeTexts(data);
                 HSD_GObjFree(gobj);
@@ -815,9 +815,9 @@ void mnStageSw_80237410(void)
     HSD_GObjProc* proc;
 
 #ifndef MUST_MATCH
-    modHazardList_SetOpen(mn_804A04F0.hovered_selection ==
+    modHazardListSetOpened(mn_804A04F0.hovered_selection ==
                           RULEPLUS_STAGE_HAZARDS);
-    modStageSwitch_Open();
+    modStageSwitchOpen();
 #endif
     mn_804A04F0.prev_menu = mn_804A04F0.cur_menu;
     mn_804A04F0.cur_menu = 0x11;

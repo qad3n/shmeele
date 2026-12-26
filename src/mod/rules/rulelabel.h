@@ -1,37 +1,42 @@
-#ifndef MOD_RULELABEL_H
-#define MOD_RULELABEL_H
+#ifndef MOD_RULES_RULELABEL_H
+#define MOD_RULES_RULELABEL_H
 
 #include <Runtime/platform.h>
 
 #include <sysdolphin/baselib/forward.h>
 
-#define RULE_LABEL_PIECES 8
+#define kRulePieces 8
 
-/* baked row label textures of the rules menus, in image table order */
-typedef enum ModRuleSheet {
-    SHEET_HANDICAP = 3,
-    SHEET_STAGE_SELECTION = 5,
-    SHEET_FRIENDLY_FIRE = 9,
-    SHEET_SELF_DESTRUCTS = 12,
-    SHEET_RANDOM_STAGE = 13,
-    SHEET_COUNT,
-    SHEET_DRAWN_Z = SHEET_COUNT, ///< no vanilla label has a z
-} ModRuleSheet;
+// values index the image table of the rules menus
+typedef enum RuleSheet
+{
+	RuleSheetHandicap = 3,
+	RuleSheetStageSelection = 5,
+	RuleSheetFriendlyFire = 9,
+	RuleSheetSelfDestructs = 12,
+	RuleSheetRandomStage = 13,
+	RuleSheetCount,
+	RuleSheetDrawnZ = RuleSheetCount,
+} RuleSheet;
 
-/* a run of letters cut from a vanilla label */
-typedef struct ModRulePiece {
-    u8 sheet;
-    u8 x;
-    u8 width; ///< 0 ends the list
-    u8 gap;   ///< empty columns before it
-} ModRulePiece;
+typedef struct RulePiece
+{
+	u8 sheet;
+	u8 x;
 
-/* wider art than the vanilla 152 is squeezed onto the same quad */
-typedef struct ModRuleArt {
-    u16 width; ///< a multiple of 8
-    ModRulePiece pieces[RULE_LABEL_PIECES];
-} ModRuleArt;
+	// zero ends the list
+	u8 width;
+	u8 gap;
+} RulePiece;
 
-bool modRuleLabel_Apply(s32 slot, const ModRuleArt* art, HSD_JObj* jobj);
+// art wider than the vanilla 152 is squeezed onto the same quad
+typedef struct RuleArt
+{
+	// has to be a multiple of 8
+	u16 width;
+	RulePiece pieces[kRulePieces];
+} RuleArt;
+
+bool modRuleLabelApply(s32 slot, const RuleArt* art, HSD_JObj* jobj);
 
 #endif

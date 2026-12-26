@@ -1149,7 +1149,7 @@ void fn_80175DC8(HSD_GObj* gobj)
         jobj = HSD_JObjLoadJoint(model->joint);
         HSD_GObjObject_80390A70(gobj, HSD_GObj_JObjKind, jobj);
 #ifndef MUST_MATCH
-        GObj_SetupGXLink(gobj, modCostumeArt_DrawResults, 11, 0);
+        GObj_SetupGXLink(gobj, modCostumeArtDrawResults, 11, 0);
 #else
         GObj_SetupGXLink(gobj, fn_80175038, 11, 0);
 #endif
@@ -1789,7 +1789,7 @@ void gm_Scene_Results_OnEnter(void* arg0_)
     un_802FF1B4();
     gmResultLoadArchive(data);
 #ifndef MUST_MATCH
-    modCostumeArt_LoadStocks();
+    modCostumeArtLoadResults();
 #endif
     fn_80176A6C();
     light_gobj = GObj_Create(0xB, 3, 0);

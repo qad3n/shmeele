@@ -7,447 +7,427 @@
 #include "debugcfg.h"
 #include "fighterstate.h"
 #include "hud.h"
-#include <dolphin/os.h>
 #include <melee/ft/types.h>
 #include <melee/if/ifall.h>
 #include <melee/pl/player.h>
 #include <melee/pl/types.h>
+#include <mod/core/log.h>
 
-#define NO_PLAYER -1
-/* a target out of its hit reaction this long has escaped, enough slack for a
- * follow up that lands just after the flinch ends */
-#define COMBO_GRACE 12
-#define COMBO_HOLD 90
-#define POP_FRAMES 8
-#define SHAKE_FRAMES 14
+// enough slack for a follow up that lands just after the flinch ends
+#define kGrace 12
+#define kHold 90
+#define kPopFrames 8
+#define kShakeFrames 14
+// the digits of DmgNum in IfAll.usd reach this far under the card origin
+#define kUnder 10.6f
+#define kPad 0.3f
+// the glyph cells carry blank space on top so the line can tuck under
+#define kGap (-0.3f)
 
-/* the line runs hotter as the combo grows */
-typedef struct ComboHeat {
-    s32 hits;
-    GXColor color;
-} ComboHeat;
+typedef struct Heat
+{
+	s32 hits;
+	GXColor color;
+} Heat;
 
-typedef struct ComboSlot {
-    HudLine line;
-    s32 stale_index;
-    s32 victim;
-    bool live;
-    s32 hits;
-    f32 start_percent;
-    s32 damage;
-    s32 free_frames;
-    s32 hold;
-    bool grabbed;
-    bool swung;
-    u16 swing_instance;
-    u16 hit_instance;
-    s32 pop;
-    f32 pop_scale;
-    s32 shake;
-    f32 shake_size;
-    s32 heat;
-} ComboSlot;
+typedef struct Slot
+{
+	HudLine line;
+	s32 stale;
+	s32 victim;
+	bool live;
+	s32 hits;
+	f32 startPercent;
+	s32 damage;
+	s32 freeFrames;
+	s32 hold;
+	bool grabbed;
+	bool swung;
+	u16 swingInstance;
+	u16 hitInstance;
+	s32 pop;
+	f32 popScale;
+	s32 shake;
+	f32 shakeSize;
+	s32 heat;
+} Slot;
 
-/* the damage digits of IfAll.usd DmgNum reach 10.6 under the card origin */
-static const f32 modCombo_Under = 10.6f;
-static const f32 modCombo_Pad = 0.3f;
-/* the glyph cells carry blank space on top so the line can tuck under */
-static const f32 modCombo_Gap = -0.3f;
+static GXColor g_doneColor = { 0xF0, 0xF0, 0xF0, 0xFF };
 
-static GXColor modCombo_DoneColor = { 0xF0, 0xF0, 0xF0, 0xFF };
-
-static ComboHeat modCombo_Heats[] = {
-    { 1, { 0xFF, 0xE0, 0x60, 0xFF } },
-    { 3, { 0xFF, 0xB0, 0x40, 0xFF } },
-    { 5, { 0xFF, 0x70, 0x30, 0xFF } },
-    { 8, { 0xFF, 0x40, 0x40, 0xFF } },
+static Heat g_heats[] = {
+	{ 1, { 0xFF, 0xE0, 0x60, 0xFF } },
+	{ 3, { 0xFF, 0xB0, 0x40, 0xFF } },
+	{ 5, { 0xFF, 0x70, 0x30, 0xFF } },
+	{ 8, { 0xFF, 0x40, 0x40, 0xFF } },
 };
 
-/* a fixed jitter so the shake adds no rng call, x then y per frame */
-static const s8 modCombo_Jitter[][2] = {
-    { 1, -1 }, { -1, 1 }, { 1, 1 }, { -1, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 },
+// a fixed table so the shake adds no rng call
+static const s8 kJitter[][2] = {
+	{ 1, -1 },
+	{ -1, 1 },
+	{ 1, 1 },
+	{ -1, -1 },
+	{ 0, 1 },
+	{ 1, 0 },
+	{ -1, 0 },
 };
 
-static const struct {
-    f32 hit_pop;
-    f32 heavy_pop;
-    f32 finish_pop;
-    /* one landed hit worth this much percent shakes the line */
-    s32 heavy_damage;
-    /* the shake reaches its full size at this much percent in one hit */
-    s32 shake_damage;
-    f32 shake_max;
-    /* a finished combo this long or this strong gets the big pop */
-    s32 big_hits;
-    s32 big_damage;
-} Feel = { 0.25f, 0.45f, 0.6f, 13, 30, 0.7f, 4, 40 };
-
-static const MotionRange modCombo_DeadStates = {
-    ftCo_MS_DeadDown, ftCo_MS_DeadUpFallHitCameraIce
-};
-
-static ComboSlot modCombo_Slots[HUD_PLAYERS];
-/* each player's percent as of last frame, where a new combo's damage starts */
-static f32 modCombo_Percents[HUD_PLAYERS];
-
-bool modCombo_IsOn(void)
+static const struct
 {
-    return modDebugCfg_Get(ModSetting_Combo) != ModCombo_Off;
+	f32 hitPop;
+	f32 heavyPop;
+	f32 finishPop;
+	s32 heavyDamage;
+	s32 shakeDamage;
+	f32 shakeMax;
+	s32 bigHits;
+	s32 bigDamage;
+} kFeel = { 0.25f, 0.45f, 0.6f, 13, 30, 0.7f, 4, 40 };
+
+static const MotionRange kDeadStates = { ftCo_MS_DeadDown, ftCo_MS_DeadUpFallHitCameraIce };
+
+static Slot g_slots[kHudPlayers];
+static f32 g_percents[kHudPlayers];
+
+// a clank also reaches the stale queue so damage is the test and throws carry no source player
+static s32 findVictim(Slot* slot, s32 attacker)
+{
+	s32 found = kFighterNoPlayer;
+	s32 i;
+
+	for (i = 0; i < kHudPlayers; i++)
+	{
+		Fighter* fighter = i != attacker ? modFighterStateFind(i) : NULL;
+
+		if (fighter == NULL || fighter->dmg.x1830_percent <= g_percents[i])
+			continue;
+		if (i == slot->victim || fighter->dmg.x18c4_source_ply == attacker)
+			return i;
+
+		if (found == kFighterNoPlayer)
+			found = i;
+	}
+
+	return found;
 }
 
-/* a landed hit raises its target's percent that frame. a clank also reaches
- * the stale queue but deals nothing, so damage is the test. throws carry no
- * source player, which is why that only breaks ties */
-static s32 modCombo_FindVictim(ComboSlot* slot, s32 attacker)
+static void tint(Slot* slot, GXColor* color)
 {
-    s32 found = NO_PLAYER;
-    Fighter* fp;
-    s32 i;
-
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        fp = i != attacker ? modFighterState_Get(i) : NULL;
-        if (fp == NULL || fp->dmg.x1830_percent <= modCombo_Percents[i]) {
-            continue;
-        }
-        if (i == slot->victim || fp->dmg.x18c4_source_ply == attacker) {
-            return i;
-        }
-        if (found == NO_PLAYER) {
-            found = i;
-        }
-    }
-    return found;
+	if (slot->line.text != NULL)
+		modHudLineColor(&slot->line, color);
 }
 
-/* gold while the combo runs, white once it is over */
-static void modCombo_Tint(ComboSlot* slot, GXColor* color)
+static void pop(Slot* slot, f32 scale)
 {
-    if (slot->line.text != NULL) {
-        modHud_LineColor(&slot->line, color);
-    }
+	slot->pop = kPopFrames;
+	slot->popScale = scale;
 }
 
-static void modCombo_Pop(ComboSlot* slot, f32 scale)
+static void impact(Slot* slot, s32 dealt)
 {
-    slot->pop = POP_FRAMES;
-    slot->pop_scale = scale;
+	if (dealt < kFeel.heavyDamage)
+	{
+		pop(slot, kFeel.hitPop);
+		return;
+	}
+
+	pop(slot, kFeel.heavyPop);
+	slot->shake = kShakeFrames;
+	slot->shakeSize = kFeel.shakeMax * MIN(dealt, kFeel.shakeDamage) / kFeel.shakeDamage;
 }
 
-/* heavy hits shake the line harder the more they dealt */
-static void modCombo_Impact(ComboSlot* slot, s32 dealt)
+static void warm(Slot* slot)
 {
-    if (dealt < Feel.heavy_damage) {
-        modCombo_Pop(slot, Feel.hit_pop);
-        return;
-    }
-    modCombo_Pop(slot, Feel.heavy_pop);
-    slot->shake = SHAKE_FRAMES;
-    slot->shake_size =
-        Feel.shake_max * MIN(dealt, Feel.shake_damage) / Feel.shake_damage;
+	s32 heat = slot->heat;
+
+	while (heat + 1 < ARRAY_SIZE(g_heats) && slot->hits >= g_heats[heat + 1].hits)
+		heat++;
+
+	if (heat != slot->heat)
+	{
+		slot->heat = heat;
+		tint(slot, &g_heats[heat].color);
+	}
 }
 
-static void modCombo_Heat(ComboSlot* slot)
-{
-    s32 heat = slot->heat;
+static void countDamage(Slot* slot, Fighter* target) { slot->damage = (s32)(target->dmg.x1830_percent - slot->startPercent); }
 
-    while (heat + 1 < ARRAY_SIZE(modCombo_Heats) &&
-           slot->hits >= modCombo_Heats[heat + 1].hits)
-    {
-        heat++;
-    }
-    if (heat != slot->heat) {
-        slot->heat = heat;
-        modCombo_Tint(slot, &modCombo_Heats[heat].color);
-    }
+static void land(Slot* slot, Fighter* attacker, s32 victim, s32 hits)
+{
+	s32 before;
+
+	slot->hitInstance = attacker->x206C_attack_instance;
+
+	if (!slot->live || victim != slot->victim)
+	{
+		slot->live = true;
+		slot->victim = victim;
+		slot->hits = 0;
+		slot->startPercent = g_percents[victim];
+		slot->damage = 0;
+		slot->heat = 0;
+		tint(slot, &g_heats[0].color);
+	}
+
+	before = slot->damage;
+	slot->hits += hits;
+	countDamage(slot, modFighterStateFind(victim));
+	slot->freeFrames = 0;
+	impact(slot, slot->damage - before);
+	warm(slot);
 }
 
-static void modCombo_CountDamage(ComboSlot* slot, Fighter* target)
+// the game pushes a landed attack onto this queue once even for a multi hit move
+static void trackHits(Slot* slot, s32 attacker)
 {
-    slot->damage = (s32) (target->dmg.x1830_percent - slot->start_percent);
+	StaleMoveTable* table = Player_GetStaleMoveTableIndexPtr(attacker);
+
+	while (slot->stale != table->current_index)
+	{
+		u16 move = table->StaleMoves[slot->stale].move_id;
+		s32 victim;
+
+		slot->stale = (slot->stale + 1) % ARRAY_SIZE(table->StaleMoves);
+		victim = move != FtMoveId_None ? findVictim(slot, attacker) : kFighterNoPlayer;
+		if (victim != kFighterNoPlayer)
+			land(slot, modFighterStateFind(attacker), victim, 1);
+	}
 }
 
-/* a grab lands with no hits of its own, it only starts or extends the combo */
-static void modCombo_Land(ComboSlot* slot, Fighter* attacker, s32 victim,
-                          s32 hits)
+// a grab deals no damage so it is read off the held fighter
+static void trackGrab(Slot* slot, s32 victim)
 {
-    s32 before;
+	Fighter* fighter = modFighterStateFind(victim);
+	Fighter* grabber = fighter != NULL ? modFighterStateGrabber(fighter) : NULL;
+	bool grabbed = grabber != NULL && grabber->player_idx < kHudPlayers;
 
-    slot->hit_instance = attacker->x206C_attack_instance;
-    if (!slot->live || victim != slot->victim) {
-        slot->live = true;
-        slot->victim = victim;
-        slot->hits = 0;
-        slot->start_percent = modCombo_Percents[victim];
-        slot->damage = 0;
-        slot->heat = 0;
-        modCombo_Tint(slot, &modCombo_Heats[0].color);
-    }
-    before = slot->damage;
-    slot->hits += hits;
-    modCombo_CountDamage(slot, modFighterState_Get(victim));
-    slot->free_frames = 0;
-    modCombo_Impact(slot, slot->damage - before);
-    modCombo_Heat(slot);
+	if (grabbed && !slot->grabbed)
+		land(&g_slots[grabber->player_idx], grabber, victim, 0);
+
+	slot->grabbed = grabbed;
 }
 
-/* the game pushes a landed attack onto its owner's stale queue once, so a
- * multi hit move or a projectile reads as one move */
-static void modCombo_TrackHits(ComboSlot* slot, s32 attacker)
+static void finish(Slot* slot, s32 attacker)
 {
-    StaleMoveTable* table = Player_GetStaleMoveTableIndexPtr(attacker);
-    s32 victim;
-    u16 move;
+	slot->live = false;
+	slot->hold = kHold;
+	tint(slot, &g_doneColor);
 
-    while (slot->stale_index != table->current_index) {
-        move = table->StaleMoves[slot->stale_index].move_id;
-        slot->stale_index =
-            (slot->stale_index + 1) % ARRAY_SIZE(table->StaleMoves);
-        victim = move != FtMoveId_None ? modCombo_FindVictim(slot, attacker)
-                                       : NO_PLAYER;
-        if (victim != NO_PLAYER) {
-            modCombo_Land(slot, modFighterState_Get(attacker), victim, 1);
-        }
-    }
+	if (slot->hits >= kFeel.bigHits || slot->damage >= kFeel.bigDamage)
+		pop(slot, kFeel.finishPop);
+
+	if (slot->hits > 1)
+		modLogDebug("combo P%d %d hits %d%%", attacker + 1, slot->hits, slot->damage);
 }
 
-/* a grab deals no damage, so it is read off the held fighter and lands on
- * the holder's combo */
-static void modCombo_TrackGrab(ComboSlot* slot, s32 victim)
+// a swing is an attack instance that had hitboxes out and the game keeps one across a whole move
+static void trackMiss(Slot* slot, s32 attacker)
 {
-    Fighter* fp = modFighterState_Get(victim);
-    Fighter* grabber = fp != NULL ? modFighterState_Grabber(fp) : NULL;
-    bool grabbed = grabber != NULL && grabber->player_idx < HUD_PLAYERS;
+	Fighter* fighter = modFighterStateFind(attacker);
 
-    if (grabbed && !slot->grabbed) {
-        modCombo_Land(&modCombo_Slots[grabber->player_idx], grabber, victim,
-                      0);
-    }
-    slot->grabbed = grabbed;
+	if (fighter == NULL)
+	{
+		slot->swung = false;
+		return;
+	}
+
+	if (fighter->x206C_attack_instance != slot->swingInstance)
+	{
+		bool missed = slot->swung && slot->hitInstance != slot->swingInstance && fighter->victim_gobj == NULL;
+
+		slot->swingInstance = fighter->x206C_attack_instance;
+		slot->swung = false;
+
+		if (missed && slot->live)
+			finish(slot, attacker);
+	}
+
+	if (modFighterStateHitActive(fighter))
+		slot->swung = true;
 }
 
-static void modCombo_Finish(ComboSlot* slot, s32 attacker)
+static bool cut(Slot* slot, s32 attacker, Fighter* target)
 {
-    slot->live = false;
-    slot->hold = COMBO_HOLD;
-    modCombo_Tint(slot, &modCombo_DoneColor);
-    if (slot->hits >= Feel.big_hits || slot->damage >= Feel.big_damage) {
-        modCombo_Pop(slot, Feel.finish_pop);
-    }
-    if (slot->hits > 1) {
-        OSReport("mod: combo P%d %d hits %d%%\n", attacker + 1, slot->hits,
-                 slot->damage);
-    }
+	Fighter* fighter = modFighterStateFind(attacker);
+
+	return target == NULL || modFighterStateInRange(&kDeadStates, target->motion_id) || (fighter != NULL && modFighterStateInHitstun(fighter));
 }
 
-/* the game gives every action a fresh attack instance and keeps it across
- * the states of one move, so a swing is an instance that had hitboxes out.
- * one that ends with nothing landed is a miss and ends the combo, a shielded
- * or clanked hit included. a grab lands as the grabber's next action starts,
- * so holding someone counts as landed. projectiles are items and never swing
- */
-static void modCombo_TrackMiss(ComboSlot* slot, s32 attacker)
+// low percent hitstun ends before most follow ups so the reaction state is what counts
+static void trackEnd(Slot* slot, s32 attacker)
 {
-    Fighter* fp = modFighterState_Get(attacker);
-    bool missed;
+	Fighter* target;
 
-    if (fp == NULL) {
-        slot->swung = false;
-        return;
-    }
-    if (fp->x206C_attack_instance != slot->swing_instance) {
-        missed = slot->swung && slot->hit_instance != slot->swing_instance &&
-                 fp->victim_gobj == NULL;
-        slot->swing_instance = fp->x206C_attack_instance;
-        slot->swung = false;
-        if (missed && slot->live) {
-            modCombo_Finish(slot, attacker);
-        }
-    }
-    if (modFighterState_HitActive(fp)) {
-        slot->swung = true;
-    }
+	if (!slot->live)
+	{
+		if (slot->hold > 0)
+			slot->hold--;
+
+		return;
+	}
+
+	target = modFighterStateFind(slot->victim);
+	if (cut(slot, attacker, target))
+	{
+		finish(slot, attacker);
+		return;
+	}
+
+	// later hits of a multi hit move never reach the stale queue
+	countDamage(slot, target);
+
+	if (modFighterStateReeling(target))
+		slot->freeFrames = 0;
+	else if (++slot->freeFrames >= kGrace)
+		finish(slot, attacker);
 }
 
-/* a combo is over at once when the target is gone or dead or the attacker is
- * hit back */
-static bool modCombo_Cut(ComboSlot* slot, s32 attacker, Fighter* target)
+static void build(Slot* slot, char* str)
 {
-    Fighter* fp = modFighterState_Get(attacker);
+	switch (slot->hits)
+	{
+		case 0:
+			sprintf(str, "GRAB");
+			break;
 
-    return target == NULL ||
-           modFighterState_InRange(&modCombo_DeadStates, target->motion_id) ||
-           (fp != NULL && modFighterState_InHitstun(fp));
+		case 1:
+			sprintf(str, "1 HIT %d%s", slot->damage, kHudPercent);
+			break;
+
+		default:
+			sprintf(str, "%d HIT COMBO %d%s", slot->hits, slot->damage, kHudPercent);
+			break;
+	}
 }
 
-/* otherwise it lasts while the target is in what the hits left it in. low
- * percent hitstun ends before most follow ups come out, so the reaction
- * state is what counts and not the hitstun timer */
-static void modCombo_TrackEnd(ComboSlot* slot, s32 attacker)
+static void animate(Slot* slot, f32 x, f32 y)
 {
-    Fighter* target;
+	f32 swell = slot->popScale * slot->pop * slot->pop / (kPopFrames * kPopFrames);
 
-    if (!slot->live) {
-        if (slot->hold > 0) {
-            slot->hold--;
-        }
-        return;
-    }
-    target = modFighterState_Get(slot->victim);
-    if (modCombo_Cut(slot, attacker, target)) {
-        modCombo_Finish(slot, attacker);
-        return;
-    }
-    /* later hits of a multi hit move never reach the stale queue */
-    modCombo_CountDamage(slot, target);
-    if (modFighterState_Reeling(target)) {
-        slot->free_frames = 0;
-    } else if (++slot->free_frames >= COMBO_GRACE) {
-        modCombo_Finish(slot, attacker);
-    }
+	if (slot->shake > 0)
+	{
+		f32 size = slot->shakeSize * slot->shake / kShakeFrames;
+		const s8* jitter = kJitter[slot->shake % ARRAY_SIZE(kJitter)];
+
+		x += jitter[0] * size;
+		y += jitter[1] * size;
+		slot->shake--;
+	}
+
+	if (slot->pop > 0)
+		slot->pop--;
+
+	modHudLineScale(&slot->line, 1.0f + swell);
+	modHudLinePlace(&slot->line, x, y);
 }
 
-static void modCombo_Build(ComboSlot* slot, char* str)
+static f32 lineY(f32 card)
 {
-    switch (slot->hits) {
-    case 0:
-        sprintf(str, "GRAB");
-        break;
-    case 1:
-        sprintf(str, "1 HIT %d%s", slot->damage, HUD_PERCENT);
-        break;
-    default:
-        sprintf(str, "%d HIT COMBO %d%s", slot->hits, slot->damage,
-                HUD_PERCENT);
-        break;
-    }
+	f32 half = modHudLineHeight() / 2;
+	f32 under = card - kUnder - kGap - half;
+
+	return MAX(under, modHudBottom() + kPad + half);
 }
 
-/* the pop eases back to normal size and the shake dies down with it */
-static void modCombo_Animate(ComboSlot* slot, f32 x, f32 y)
+static void show(Slot* slot, s32 player)
 {
-    f32 pop =
-        slot->pop_scale * slot->pop * slot->pop / (POP_FRAMES * POP_FRAMES);
-    f32 size;
-    const s8* jitter;
+	char str[kHudLineChars];
+	Vec3* card = ifAll_GetPlayerHUDPosition(player);
+	bool shown;
 
-    if (slot->shake > 0) {
-        size = slot->shake_size * slot->shake / SHAKE_FRAMES;
-        jitter = modCombo_Jitter[slot->shake % ARRAY_SIZE(modCombo_Jitter)];
-        x += jitter[0] * size;
-        y += jitter[1] * size;
-        slot->shake--;
-    }
-    if (slot->pop > 0) {
-        slot->pop--;
-    }
-    modHud_LineScale(&slot->line, 1.0f + pop);
-    modHud_LinePlace(&slot->line, x, y);
+	if (slot->line.text == NULL)
+		return;
+
+	shown = modHudVisible(player) && (slot->live || slot->hold > 0);
+	modHudLineShow(&slot->line, shown);
+
+	if (!shown)
+		return;
+
+	build(slot, str);
+	animate(slot, card->x, lineY(card->y));
+	modHudLineSet(&slot->line, str);
 }
 
-/* right under the damage percent, lifted back onto the screen when the card
- * sits too low for that */
-static f32 modCombo_Y(f32 card_y)
-{
-    f32 half = modHud_LineHeight() / 2;
-    f32 under = card_y - modCombo_Under - modCombo_Gap - half;
+bool modComboOn(void) { return modDebugCfgValue(ModSettingCombo) != ModComboOff; }
 
-    return MAX(under, modHud_Bottom() + modCombo_Pad + half);
+// waits for the last slot so every hit reads the percents from before it landed
+void modComboUpdate(s32 player)
+{
+	s32 i;
+
+	if (player != kHudPlayers - 1)
+		return;
+
+	for (i = 0; i < kHudPlayers; i++)
+	{
+		if (modHudInMatch(i) && modFighterStateFind(i) != NULL)
+			trackHits(&g_slots[i], i);
+
+		trackGrab(&g_slots[i], i);
+	}
+
+	for (i = 0; i < kHudPlayers; i++)
+	{
+		Fighter* fighter;
+
+		trackMiss(&g_slots[i], i);
+		trackEnd(&g_slots[i], i);
+		fighter = modFighterStateFind(i);
+		if (fighter != NULL)
+			g_percents[i] = fighter->dmg.x1830_percent;
+	}
+
+	for (i = 0; i < kHudPlayers; i++)
+		show(&g_slots[i], i);
 }
 
-static void modCombo_Show(ComboSlot* slot, s32 hud_idx)
+void modComboHide(void)
 {
-    char str[HUD_LINE_CHARS];
-    Vec3* card = ifAll_GetPlayerHUDPosition(hud_idx);
-    bool shown;
+	s32 i;
 
-    if (slot->line.text == NULL) {
-        return;
-    }
-    shown = modHud_PlayerVisible(hud_idx) && (slot->live || slot->hold > 0);
-    modHud_LineShow(&slot->line, shown);
-    if (!shown) {
-        return;
-    }
-    modCombo_Build(slot, str);
-    modCombo_Animate(slot, card->x, modCombo_Y(card->y));
-    modHud_LineSet(&slot->line, str);
+	for (i = 0; i < kHudPlayers; i++)
+	{
+		if (g_slots[i].line.text != NULL)
+			modHudLineShow(&g_slots[i].line, false);
+	}
 }
 
-/* runs once per frame after the last slot so every hit reads the percents
- * from before it landed */
-void modCombo_Update(s32 hud_idx)
+void modComboCreate(void)
 {
-    Fighter* fp;
-    s32 i;
+	s32 i;
 
-    if (hud_idx != HUD_PLAYERS - 1) {
-        return;
-    }
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        if (modHud_PlayerInMatch(i) && modFighterState_Get(i) != NULL) {
-            modCombo_TrackHits(&modCombo_Slots[i], i);
-        }
-        modCombo_TrackGrab(&modCombo_Slots[i], i);
-    }
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        modCombo_TrackMiss(&modCombo_Slots[i], i);
-        modCombo_TrackEnd(&modCombo_Slots[i], i);
-        fp = modFighterState_Get(i);
-        if (fp != NULL) {
-            modCombo_Percents[i] = fp->dmg.x1830_percent;
-        }
-    }
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        modCombo_Show(&modCombo_Slots[i], i);
-    }
+	for (i = 0; i < kHudPlayers; i++)
+	{
+		Slot* slot = &g_slots[i];
+
+		slot->line.text = NULL;
+		slot->line.shadow = NULL;
+		slot->victim = kFighterNoPlayer;
+		slot->live = false;
+		slot->hits = 0;
+		slot->hold = 0;
+		slot->grabbed = false;
+		slot->swung = false;
+		slot->swingInstance = 0;
+		slot->hitInstance = 0;
+		slot->pop = 0;
+		slot->shake = 0;
+		slot->heat = 0;
+		g_percents[i] = 0.0f;
+
+		if (!modHudInMatch(i))
+			continue;
+
+		slot->stale = Player_GetStaleMoveTableIndexPtr(i)->current_index;
+		modHudLineCreateAligned(&slot->line, &g_heats[0].color, LabelAlignCenter);
+	}
 }
 
-void modCombo_Hide(void)
+void modComboDestroy(void)
 {
-    s32 i;
+	s32 i;
 
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        if (modCombo_Slots[i].line.text != NULL) {
-            modHud_LineShow(&modCombo_Slots[i].line, false);
-        }
-    }
-}
-
-void modCombo_Create(void)
-{
-    ComboSlot* slot;
-    s32 i;
-
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        slot = &modCombo_Slots[i];
-        slot->line.text = NULL;
-        slot->line.shadow = NULL;
-        slot->victim = NO_PLAYER;
-        slot->live = false;
-        slot->hits = 0;
-        slot->hold = 0;
-        slot->grabbed = false;
-        slot->swung = false;
-        slot->swing_instance = 0;
-        slot->hit_instance = 0;
-        slot->pop = 0;
-        slot->shake = 0;
-        slot->heat = 0;
-        modCombo_Percents[i] = 0.0f;
-        if (!modHud_PlayerInMatch(i)) {
-            continue;
-        }
-        slot->stale_index = Player_GetStaleMoveTableIndexPtr(i)->current_index;
-        modHud_LineCreateAligned(&slot->line, &modCombo_Heats[0].color,
-                                 HudAlign_Center);
-    }
-}
-
-void modCombo_Destroy(void)
-{
-    s32 i;
-
-    for (i = 0; i < HUD_PLAYERS; i++) {
-        modHud_LineFree(&modCombo_Slots[i].line);
-    }
+	for (i = 0; i < kHudPlayers; i++)
+		modHudLineFree(&g_slots[i].line);
 }

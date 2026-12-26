@@ -25,6 +25,9 @@
 #include <melee/lb/lbmthp.h>
 #include <melee/lb/lbsnap.h>
 #include <melee/lb/lbtime.h>
+#ifndef MUST_MATCH
+#include <mod/costumes/costumelist.h>
+#endif
 #include <sysdolphin/baselib/controller.h>
 #include <sysdolphin/baselib/debug.h>
 #include <sysdolphin/baselib/hsd_392C.h>
@@ -143,6 +146,9 @@ int main(void)
     if (OSGetConsoleSimulatedMemSize() / (1024 * 1024) == 48) {
         OSAllocFromArenaHi(0x01800000, 4);
     }
+#ifndef MUST_MATCH
+    modCostumeListBoot();
+#endif
     arena_size = (intptr_t) OSGetArenaHi() - (intptr_t) OSGetArenaLo();
     HSD_SetInitParameter(HSD_INIT_XFB_MAX_NUM, 2);
     HSD_SetInitParameter(HSD_INIT_RENDER_MODE_OBJ, &GXNtsc480IntDf);

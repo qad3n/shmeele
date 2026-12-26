@@ -557,7 +557,7 @@ void ftParts_800749CC(Fighter_GObj* gobj)
     int i;
 
 #ifndef MUST_MATCH
-    modCostumeAcc_InitParts(fp);
+    modCostumeAccInitParts(fp);
 #else
     ftParts_8007487C(&fp->ft_data->x8->x0, &fp->x5AC, fp->costume_id,
                      &fp->dobj_list, &fp->x203C);
@@ -746,7 +746,7 @@ u32 ftParts_8007506C(enum FighterKind ftkind, int part)
 void ftParts_800750C8(Fighter* fp, enum_t arg1, bool arg2)
 {
 #ifndef MUST_MATCH
-    modCostumeAcc_Toggle(fp, arg1, arg2);
+    modCostumeAccToggle(fp, arg1, arg2);
 #endif
     if (arg1 == 2) {
         if (arg2) {
@@ -801,7 +801,7 @@ HSD_TObj* ftParts_80075240(DObjList* arg0, int n)
                         break;
                     }
 #ifndef MUST_MATCH
-                    if (modCostumeDrift_IsLayer(tobj)) {
+                    if (modCostumeDriftLayer(tobj)) {
                         break;
                     }
 #endif

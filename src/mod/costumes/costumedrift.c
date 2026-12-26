@@ -6,38 +6,37 @@
 #include <sysdolphin/baselib/mobj.h>
 #include <sysdolphin/baselib/tobj.h>
 
-/* world units a frame, slow enough to read as far away */
-#define MOD_DRIFT_X 0.012F
-#define MOD_DRIFT_Y 0.02F
+// world units a frame
+#define kDriftX 0.012f
+#define kDriftY 0.02f
 
-/* mirrors MARK in tools/costumepack.py, a texture flag no vanilla file sets */
-#define MOD_LAYER_FLAG (1 << 30)
+// mirrors MARK in tools/costumepack.py and no vanilla file sets it
+#define kLayerFlag (1 << 30)
 
-/* the texture add_layer in tools/costumepack.py put last on a mesh */
-bool modCostumeDrift_IsLayer(HSD_TObj* tobj)
+// set by add_layer in tools/costumepack.py
+bool modCostumeDriftLayer(HSD_TObj* tobj) { return (tobj->flags & kLayerFlag) != 0; }
+
+// only the texture moves so nothing the game reads back changes
+void modCostumeDriftUpdate(Fighter* fighter)
 {
-    return (tobj->flags & MOD_LAYER_FLAG) != 0;
-}
+	u32 i;
 
-/* only add_layer in tools/costumepack.py gives a costume a projected texture,
- * and only the texture moves, so nothing the game reads back changes */
-void modCostumeDrift_Update(Fighter* fp)
-{
-    u32 i;
+	if (modCostumeListBase(fighter->kind, fighter->costume_id) == fighter->costume_id)
+		return;
 
-    if (modCostumeList_Base(fp->kind, fp->costume_id) == fp->costume_id) {
-        return;
-    }
-    for (i = 0; i < fp->dobj_list.count; i++) {
-        HSD_MObj* mobj = fp->dobj_list.data[i]->mobj;
-        HSD_TObj* tobj = mobj != NULL ? mobj->tobj : NULL;
+	for (i = 0; i < fighter->dobj_list.count; i++)
+	{
+		HSD_MObj* mobj = fighter->dobj_list.data[i]->mobj;
+		HSD_TObj* tobj = mobj != NULL ? mobj->tobj : NULL;
 
-        for (; tobj != NULL; tobj = tobj->next) {
-            if (tobj_coord(tobj) == TEX_COORD_SHADOW) {
-                tobj->translate.x += MOD_DRIFT_X;
-                tobj->translate.y += MOD_DRIFT_Y;
-                tobj->flags |= TEX_MTX_DIRTY;
-            }
-        }
-    }
+		for (; tobj != NULL; tobj = tobj->next)
+		{
+			if (tobj_coord(tobj) == TEX_COORD_SHADOW)
+			{
+				tobj->translate.x += kDriftX;
+				tobj->translate.y += kDriftY;
+				tobj->flags |= TEX_MTX_DIRTY;
+			}
+		}
+	}
 }

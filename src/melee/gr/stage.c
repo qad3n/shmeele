@@ -332,7 +332,7 @@ s32 Stage_80225074(s32 arg0)
 
     tmp = Ground_801C28AC(selected_stage.stkind, r31, &spC);
 #ifndef MUST_MATCH
-    spC = modStageMusic_Start(spC);
+    spC = modStageMusicStart(spC);
 #endif
     lbAudioAx_80023F28(spC);
     Ground_801C5A84(spC);
@@ -495,7 +495,7 @@ struct StageIdMapEntry stage_id_map[] = {
 GrKind Stage_8022519C(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modStageLoad_Base(stkind);
+    stkind = modStageLoadBase(stkind);
 #endif
     return stage_id_map[stkind].grkind;
 }
@@ -503,7 +503,7 @@ GrKind Stage_8022519C(StKind stkind)
 void Stage_802251B4(StKind stkind)
 {
 #ifndef MUST_MATCH
-    stkind = modStageLoad_Preload(stkind);
+    stkind = modStageLoadPreload(stkind);
 #endif
     Ground_801C06B8(stage_id_map[stkind].grkind);
 }
@@ -513,8 +513,8 @@ void Stage_802251E8(StKind stkind, s32* _)
     StageIdPair local_data;
 
 #ifndef MUST_MATCH
-    stkind = modStageLoad_Enter(stkind);
-    modRecover_Arm();
+    stkind = modStageLoadEnter(stkind);
+    modRecoverArm();
 #endif
     selected_stage.stkind = stkind;
     selected_stage.entry = &stage_id_map[stkind];

@@ -1,5 +1,5 @@
-#ifndef MOD_DISPLAYMENU_H
-#define MOD_DISPLAYMENU_H
+#ifndef MOD_TRAINING_DISPLAYMENU_H
+#define MOD_TRAINING_DISPLAYMENU_H
 
 #include <Runtime/platform.h>
 
@@ -8,9 +8,9 @@
 
 #include <dolphin/types.h>
 
-void modDisplayMenu_Reset(void);
-bool modDisplayMenu_HandleInput(u64 events, Menu* menu, HSD_JObj* root);
-void modDisplayMenu_Update(HSD_JObj* root);
-void modDisplayMenu_Free(void);
+void modDisplayMenuReset(void);
+bool modDisplayMenuInput(u64 events, Menu* menu, HSD_JObj* root);
+void modDisplayMenuUpdate(HSD_JObj* root);
+void modDisplayMenuFree(void);
 
 #endif

@@ -489,7 +489,7 @@ void fn_802F94E0(HSD_GObj* gobj, intptr_t renderpass)
     struct HudIndex* x = ifStatus_GetHUDInfo();
     if (!x->players[p->player].flags.hide_all_digits) {
 #ifndef MUST_MATCH
-        modCostumeArt_DrawStock(gobj, renderpass, p->player);
+        modCostumeArtDrawStock(gobj, renderpass, p->player);
 #else
         HSD_GObj_JObjCallback(gobj, renderpass);
 #endif

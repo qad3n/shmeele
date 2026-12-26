@@ -3,77 +3,69 @@
 #include <melee/gm/gm_1A3F.h>
 #include <melee/gm/gmmain_lib.h>
 #include <melee/gm/types.h>
+#include <mod/core/log.h>
 #include <mod/core/vsrules.h>
 #include <mod/stages/stageload.h>
 #include <mod/stages/stageprefs.h>
 
 #define STAGE_BIT(kind) (1U << (kind))
 
-/* set bits turn hazards off so fresh saves keep vanilla hazards */
-#define HAZARDS_GLOBAL_BIT (1U << 31)
+// set bits turn hazards off so fresh saves keep vanilla hazards
+#define kGlobalBit (1U << 31)
+#define kStageBits 31
 
-static const u32 modHazards_SupportedStages =
-    STAGE_BIT(St_Kind_Izumi) | STAGE_BIT(St_Kind_PStadium) |
-    STAGE_BIT(St_Kind_Castle) | STAGE_BIT(St_Kind_Kongo) |
-    STAGE_BIT(St_Kind_Zebes) | STAGE_BIT(St_Kind_Corneria) |
-    STAGE_BIT(St_Kind_Story) | STAGE_BIT(St_Kind_Onett) |
-    STAGE_BIT(St_Kind_Garden) | STAGE_BIT(St_Kind_Kraid) |
-    STAGE_BIT(St_Kind_Greens) | STAGE_BIT(St_Kind_Fourside) |
-    STAGE_BIT(St_Kind_Inishie2) | STAGE_BIT(St_Kind_Venom) |
-    STAGE_BIT(St_Kind_Flatzone) | STAGE_BIT(St_Kind_OldPupupu);
+static const u32 kSupported = STAGE_BIT(St_Kind_Izumi) | STAGE_BIT(St_Kind_PStadium) | STAGE_BIT(St_Kind_Castle) | STAGE_BIT(St_Kind_Kongo) | STAGE_BIT(St_Kind_Zebes) | STAGE_BIT(St_Kind_Corneria) | STAGE_BIT(St_Kind_Story) | STAGE_BIT(St_Kind_Onett) | STAGE_BIT(St_Kind_Garden) | STAGE_BIT(St_Kind_Kraid) | STAGE_BIT(St_Kind_Greens) | STAGE_BIT(St_Kind_Fourside) | STAGE_BIT(St_Kind_Inishie2) | STAGE_BIT(St_Kind_Venom) | STAGE_BIT(St_Kind_Flatzone) | STAGE_BIT(St_Kind_OldPupupu);
 
-static u32* modHazards_OffBits(void)
+static u32* offBits(void) { return &gmMainLib_GetGamePrefs()->stage_hazards_off; }
+
+static void setBit(u32 bit, bool set)
 {
-    return &gmMainLib_GetGamePrefs()->stage_hazards_off;
+	if (set)
+		*offBits() |= bit;
+	else
+		*offBits() &= ~bit;
 }
 
-static void modHazards_SetBit(u32 bit, bool set)
+bool modHazardsEnabled(void) { return (*offBits() & kGlobalBit) == 0; }
+
+void modHazardsSetEnabled(bool enabled)
 {
-    if (set) {
-        *modHazards_OffBits() |= bit;
-    } else {
-        *modHazards_OffBits() &= ~bit;
-    }
+	modLogInfo("stage hazards set %s", enabled ? "on" : "off");
+	setBit(kGlobalBit, !enabled);
 }
 
-bool modHazards_IsEnabled(void)
+bool modHazardsStageSupported(StKind kind) { return (kSupported & STAGE_BIT(kind)) != 0; }
+
+bool modHazardsStageEnabled(StKind kind) { return (*offBits() & STAGE_BIT(kind)) == 0; }
+
+void modHazardsSetStage(StKind kind, bool enabled)
 {
-    return !(*modHazards_OffBits() & HAZARDS_GLOBAL_BIT);
+	// the list stores every row when it closes
+	if (modHazardsStageEnabled(kind) == (enabled != 0))
+		return;
+
+	modLogInfo("stage hazards set %s on stage %d", enabled ? "on" : "off", kind);
+	setBit(STAGE_BIT(kind), !enabled);
 }
 
-void modHazards_SetEnabled(bool enabled)
+bool modHazardsActive(StKind kind)
 {
-    modHazards_SetBit(HAZARDS_GLOBAL_BIT, !enabled);
+	const StageRow* row = modStageLoadCurrent();
+	bool on;
+
+	if (row == NULL)
+		on = modHazardsStageEnabled(kind);
+	else if ((row->flags & kStageHazards) != 0)
+		on = modStagePrefsHazards(modStageLoadIndex());
+	else
+		return false;
+
+	return !modVsRulesApplies(gm_GetCurrentGameMode()) || (modHazardsEnabled() && on);
 }
 
-bool modHazards_IsStageSupported(StKind kind)
+// ids past the stage bits have no hazard setting
+void modHazardsReport(StKind kind)
 {
-    return (modHazards_SupportedStages & STAGE_BIT(kind)) != 0;
-}
-
-bool modHazards_IsStageEnabled(StKind kind)
-{
-    return !(*modHazards_OffBits() & STAGE_BIT(kind));
-}
-
-void modHazards_SetStageEnabled(StKind kind, bool enabled)
-{
-    modHazards_SetBit(STAGE_BIT(kind), !enabled);
-}
-
-/* a mod stage runs on another stage's code and may not want its hazards */
-bool modHazards_IsActive(StKind kind)
-{
-    const modStageList_Row* row = modStageLoad_Current();
-    bool stage_on;
-
-    if (row == NULL) {
-        stage_on = modHazards_IsStageEnabled(kind);
-    } else if (row->flags & MOD_STAGE_HAZARDS) {
-        stage_on = modStagePrefs_HasHazards(modStageLoad_Index());
-    } else {
-        return false;
-    }
-    return !modVsRules_Applies(gm_GetCurrentGameMode()) ||
-           (modHazards_IsEnabled() && stage_on);
+	if (kind < kStageBits && !modHazardsActive(kind))
+		modLogDebug("stage hazards off on base %d", kind);
 }

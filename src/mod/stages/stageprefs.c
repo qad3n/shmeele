@@ -2,48 +2,33 @@
 
 #include <melee/gm/gmmain_lib.h>
 #include <melee/gm/types.h>
+#include <mod/core/log.h>
 
-#define BYTE_BITS 8
+#define kByteBits 8
 
-/* set bits turn a stage off so fresh saves keep every stage on */
-static bool modStagePrefs_IsOn(const u8* off, s32 index)
+// set bits turn a stage off so fresh saves keep every stage on
+static bool enabled(const u8* off, s32 index) { return (off[index / kByteBits] & (1 << (index % kByteBits))) == 0; }
+
+// the lists store every row when they close
+static void set(const char* name, u8* off, s32 index, bool on)
 {
-    return !(off[index / BYTE_BITS] & (1 << (index % BYTE_BITS)));
+	if (enabled(off, index) == (on != 0))
+		return;
+
+	modLogInfo("%s set %s on mod stage %d", name, on ? "on" : "off", index);
+
+	if (on)
+		off[index / kByteBits] &= ~(1 << (index % kByteBits));
+	else
+		off[index / kByteBits] |= 1 << (index % kByteBits);
 }
 
-static void modStagePrefs_SetOn(u8* off, s32 index, bool on)
-{
-    if (on) {
-        off[index / BYTE_BITS] &= ~(1 << (index % BYTE_BITS));
-    } else {
-        off[index / BYTE_BITS] |= 1 << (index % BYTE_BITS);
-    }
-}
+static GmSaveData* saveData(void) { return &gmMainLib_GetCardData()->save_data; }
 
-static GmSaveData* modStagePrefs_Save(void)
-{
-    return &gmMainLib_GetCardData()->save_data;
-}
+bool modStagePrefsInRandom(s32 index) { return enabled(saveData()->mod_stage_random_off, index); }
 
-bool modStagePrefs_InRandom(s32 index)
-{
-    return modStagePrefs_IsOn(modStagePrefs_Save()->mod_stage_random_off,
-                              index);
-}
+void modStagePrefsSetRandom(s32 index, bool on) { set("random stage", saveData()->mod_stage_random_off, index, on); }
 
-void modStagePrefs_SetInRandom(s32 index, bool on)
-{
-    modStagePrefs_SetOn(modStagePrefs_Save()->mod_stage_random_off, index, on);
-}
+bool modStagePrefsHazards(s32 index) { return enabled(saveData()->mod_stage_hazards_off, index); }
 
-bool modStagePrefs_HasHazards(s32 index)
-{
-    return modStagePrefs_IsOn(modStagePrefs_Save()->mod_stage_hazards_off,
-                              index);
-}
-
-void modStagePrefs_SetHazards(s32 index, bool on)
-{
-    modStagePrefs_SetOn(modStagePrefs_Save()->mod_stage_hazards_off, index,
-                        on);
-}
+void modStagePrefsSetHazards(s32 index, bool on) { set("stage hazards", saveData()->mod_stage_hazards_off, index, on); }

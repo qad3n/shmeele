@@ -7,103 +7,100 @@
 #include "hud.h"
 #include <melee/ft/types.h>
 
-/* how long a refused grab stays on screen */
-#define TAKEN_FRAMES 60
+#define kTakenFrames 60
 
-typedef struct LedgeSlot {
-    bool was_taken;
-    s32 taken_frames;
-} LedgeSlot;
-
-static LedgeSlot modLedgeInfo_Slots[HUD_PLAYERS];
-
-bool modLedgeInfo_IsOn(void)
+typedef struct Slot
 {
-    return modDebugCfg_Get(ModSetting_LedgeInfo) != ModLedgeInfo_Off;
+	bool taken;
+	s32 frames;
+} Slot;
+
+static Slot g_slots[kHudPlayers];
+
+// rolls and dodges protect through their script with no timer to show
+static s32 writeProtection(Fighter* fighter, char* str)
+{
+	s32 frames = modFighterStateIntangibleLeft(fighter);
+
+	if (frames > 0)
+		return sprintf(str, "INTANG %d", frames);
+
+	frames = modFighterStateInvincibleLeft(fighter);
+	if (frames > 0)
+		return sprintf(str, "INVINC %d", frames);
+	if (modFighterStateScriptIntangible(fighter))
+		return sprintf(str, "INTANG");
+
+	return 0;
 }
 
-/* the ledge and respawn give timed protection, rolls and dodges give it
- * through their script with no timer to show */
-static s32 modLedgeInfo_Protection(Fighter* fp, char* str)
+static s32 writeNote(Slot* slot, Fighter* fighter, char* str)
 {
-    s32 frames = modFighterState_IntangibleLeft(fp);
+	s32 frames;
 
-    if (frames > 0) {
-        return sprintf(str, "INTANG %d", frames);
-    }
-    frames = modFighterState_InvincibleLeft(fp);
-    if (frames > 0) {
-        return sprintf(str, "INVINC %d", frames);
-    }
-    if (modFighterState_ScriptIntangible(fp)) {
-        return sprintf(str, "INTANG");
-    }
-    return 0;
+	if (slot->frames > 0)
+		return sprintf(str, "LEDGE TAKEN");
+
+	frames = modFighterStateHangLeft(fighter);
+	if (frames != kFighterNoFrames)
+		return sprintf(str, "DROP %d", frames);
+
+	frames = modFighterStateRegrabLeft(fighter);
+	if (frames > 0 && fighter->ground_or_air == GA_Air)
+		return sprintf(str, "REGRAB %d", frames);
+
+	return 0;
 }
 
-/* a refused grab is an event, the game keeps its flag until landing */
-static s32 modLedgeInfo_Note(LedgeSlot* slot, Fighter* fp, char* str)
-{
-    s32 frames;
+bool modLedgeInfoOn(void) { return modDebugCfgValue(ModSettingLedgeInfo) != ModLedgeInfoOff; }
 
-    if (slot->taken_frames > 0) {
-        return sprintf(str, "LEDGE TAKEN");
-    }
-    frames = modFighterState_HangLeft(fp);
-    if (frames != NO_FRAMES) {
-        return sprintf(str, "DROP %d", frames);
-    }
-    frames = modFighterState_RegrabLeft(fp);
-    if (frames > 0 && fp->ground_or_air == GA_Air) {
-        return sprintf(str, "REGRAB %d", frames);
-    }
-    return 0;
+// the game keeps the flag until landing so only its edge counts
+void modLedgeInfoUpdate(s32 player)
+{
+	Slot* slot = &g_slots[player];
+	Fighter* fighter = modFighterStateFind(player);
+	bool taken;
+
+	if (fighter == NULL)
+		return;
+
+	taken = modFighterStateLedgeTaken(fighter);
+	if (taken && !slot->taken)
+		slot->frames = kTakenFrames;
+	else if (slot->frames > 0)
+		slot->frames--;
+
+	slot->taken = taken;
 }
 
-/* the taken flag is an edge, so it is tracked every frame */
-void modLedgeInfo_Update(s32 hud_idx)
+bool modLedgeInfoStatus(s32 player, char* str)
 {
-    LedgeSlot* slot = &modLedgeInfo_Slots[hud_idx];
-    Fighter* fp = modFighterState_Get(hud_idx);
-    bool taken;
+	Slot* slot = &g_slots[player];
+	Fighter* fighter = modFighterStateFind(player);
+	char note[kHudLineChars];
+	s32 used;
 
-    if (fp == NULL) {
-        return;
-    }
-    taken = modFighterState_LedgeTaken(fp);
-    if (taken && !slot->was_taken) {
-        slot->taken_frames = TAKEN_FRAMES;
-    } else if (slot->taken_frames > 0) {
-        slot->taken_frames--;
-    }
-    slot->was_taken = taken;
+	if (fighter == NULL)
+		return false;
+
+	used = writeProtection(fighter, str);
+
+	if (writeNote(slot, fighter, note) != 0)
+	{
+		sprintf(str + used, "%s%s", used != 0 ? " " : "", note);
+		return true;
+	}
+
+	return used != 0;
 }
 
-/* protection first then the ledge note, both only when they say something */
-bool modLedgeInfo_Status(s32 hud_idx, char* str)
+void modLedgeInfoCreate(void)
 {
-    LedgeSlot* slot = &modLedgeInfo_Slots[hud_idx];
-    Fighter* fp = modFighterState_Get(hud_idx);
-    char note[HUD_LINE_CHARS];
-    s32 used;
+	s32 i;
 
-    if (fp == NULL) {
-        return false;
-    }
-    used = modLedgeInfo_Protection(fp, str);
-    if (modLedgeInfo_Note(slot, fp, note) != 0) {
-        sprintf(str + used, "%s%s", used != 0 ? " " : "", note);
-        return true;
-    }
-    return used != 0;
-}
-
-void modLedgeInfo_Create(void)
-{
-    s32 i;
-
-    for (i = 0; i < ARRAY_SIZE(modLedgeInfo_Slots); i++) {
-        modLedgeInfo_Slots[i].was_taken = false;
-        modLedgeInfo_Slots[i].taken_frames = 0;
-    }
+	for (i = 0; i < ARRAY_SIZE(g_slots); i++)
+	{
+		g_slots[i].taken = false;
+		g_slots[i].frames = 0;
+	}
 }

@@ -1,13 +1,13 @@
-#ifndef MOD_LEDGEINFO_H
-#define MOD_LEDGEINFO_H
+#ifndef MOD_TRAINING_LEDGEINFO_H
+#define MOD_TRAINING_LEDGEINFO_H
 
 #include <Runtime/platform.h>
 
 #include <dolphin/types.h>
 
-bool modLedgeInfo_IsOn(void);
-void modLedgeInfo_Create(void);
-void modLedgeInfo_Update(s32 hud_idx);
-bool modLedgeInfo_Status(s32 hud_idx, char* str);
+bool modLedgeInfoOn(void);
+void modLedgeInfoCreate(void);
+void modLedgeInfoUpdate(s32 player);
+bool modLedgeInfoStatus(s32 player, char* str);
 
 #endif

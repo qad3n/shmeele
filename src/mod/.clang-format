@@ -1,0 +1,92 @@
+BasedOnStyle: LLVM
+Standard: Latest
+UseTab: Always
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+# high instead of 0 so clang-format joins wrapped lines, 0 would keep every wrap
+ColumnLimit: 5000
+LineEnding: LF
+InsertNewlineAtEOF: true
+MaxEmptyLinesToKeep: 1
+KeepEmptyLines:
+  AtStartOfFile: false
+  AtStartOfBlock: false
+  AtEndOfFile: false
+EmptyLineBeforeAccessModifier: LogicalBlock
+EmptyLineAfterAccessModifier: Never
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: Always
+  AfterEnum: true
+  AfterExternBlock: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: false
+LambdaBodyIndentation: OuterScope
+AlignAfterOpenBracket: DontAlign
+AlignEscapedNewlines: DontAlign
+AlignOperands: DontAlign
+AlignTrailingComments:
+  Kind: Never
+BreakTemplateDeclarations: No
+BreakStringLiterals: false
+Cpp11BracedListStyle: false
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+QualifierAlignment: Left
+FixNamespaceComments: false
+NamespaceIndentation: All
+IndentCaseLabels: true
+IndentCaseBlocks: false
+IndentPPDirectives: None
+NumericLiteralCase:
+  HexDigit: Upper
+  Prefix: Lower
+  ExponentLetter: Lower
+ReflowComments: Never
+SpaceAfterCStyleCast: false
+SpaceAfterTemplateKeyword: true
+SpaceBeforeParens: ControlStatements
+SortIncludes:
+  Enabled: true
+  IgnoreCase: true
+SortUsingDeclarations: Lexicographic
+WhitespaceSensitiveMacros:
+  - 'HSD_ASSERT'
+  - 'HSD_ASSERTREPORT'
+  - 'ASSERTLINE'
+  - 'ASSERTREPORT'
+IncludeBlocks: Regroup
+IncludeCategories:
+  # TODO: Required for weird interactions with dolphin headers
+  - Regex: '^<Runtime/platform\.h>$'
+    Priority: 1
+  # TODO: Required for unknown reasons
+  - Regex: '^<(.*/)?forward\.h>$'
+    Priority: 2
+  # TODO: Required for unknown reasons
+  - Regex: '^<[^/]*>$'
+    Priority: 6
+    SortPriority: 3

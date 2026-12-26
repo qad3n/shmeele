@@ -512,7 +512,7 @@ void grOnett_801E43E0(Ground_GObj* gobj)
     PAD_STACK(32);
 
 #ifndef MUST_MATCH
-    if (!modHazards_IsActive(St_Kind_Onett)) {
+    if (!modHazardsActive(St_Kind_Onett)) {
         return;
     }
 #endif

@@ -540,13 +540,13 @@ void ftGw_Init_OnLoad(HSD_GObj* gobj)
         ftGameWatchAttributes* da = fp->dat_attrs;
         fp->x34_scale.z = da->x0_GAMEWATCH_WIDTH;
 #ifndef MUST_MATCH
-        fp->x610_color_rgba[1] = *modCostumeList_Outline(
+        fp->x610_color_rgba[1] = *modCostumeListOutline(
             fp->kind, fp->costume_id, &da->x14_GAMEWATCH_OUTLINE);
 #else
         fp->x610_color_rgba[1] = da->x14_GAMEWATCH_OUTLINE;
 #endif
 #ifndef MUST_MATCH
-        ftMaterial_800BFB4C(gobj, modCostumeList_Tint(fp->kind, fp->costume_id,
+        ftMaterial_800BFB4C(gobj, modCostumeListTint(fp->kind, fp->costume_id,
                                                       da->x4_GAMEWATCH_COLOR));
 #else
         ftMaterial_800BFB4C(gobj, &da->x4_GAMEWATCH_COLOR[fp->costume_id]);
@@ -647,7 +647,7 @@ void ftGw_Init_8014A7F4(HSD_GObj* gobj, ItemModStruct* item_mod)
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
 #ifndef MUST_MATCH
-    item_mod->x0_unk = *modCostumeList_Tint(fp->kind, fp->costume_id,
+    item_mod->x0_unk = *modCostumeListTint(fp->kind, fp->costume_id,
                                             gawAttrs->x4_GAMEWATCH_COLOR);
 #else
     item_mod->x0_unk = gawAttrs->x4_GAMEWATCH_COLOR[fp->costume_id];
@@ -663,7 +663,7 @@ void ftGw_Init_8014A814(HSD_GObj* gobj, ItemModStruct* item_mod)
     ftGameWatchAttributes* gawAttrs = getFtSpecialAttrs(fp);
 
 #ifndef MUST_MATCH
-    item_mod->x0_unk = *modCostumeList_Outline(
+    item_mod->x0_unk = *modCostumeListOutline(
         fp->kind, fp->costume_id, &gawAttrs->x14_GAMEWATCH_OUTLINE);
 #else
     item_mod->x0_unk = gawAttrs->x14_GAMEWATCH_OUTLINE;

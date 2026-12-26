@@ -1,9 +1,9 @@
-#ifndef MOD_VSRULES_H
-#define MOD_VSRULES_H
+#ifndef MOD_CORE_VSRULES_H
+#define MOD_CORE_VSRULES_H
 
 #include <Runtime/platform.h>
 
-bool modVsRules_Applies(u8 mode);
-bool modVsRules_AppliesMatch(u8 mode);
+bool modVsRulesApplies(u8 mode);
+bool modVsRulesAppliesMatch(u8 mode);
 
 #endif

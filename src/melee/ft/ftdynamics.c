@@ -312,13 +312,13 @@ void ftCo_8009DC54(Fighter* fp)
     ssize_t idx;
     ftData* data = fp->ft_data;
 #ifndef MUST_MATCH
-    if (modCostumeList_Base(fp->kind, fp->costume_id) == 2) {
+    if (modCostumeListBase(fp->kind, fp->costume_id) == 2) {
 #else
     if (fp->costume_id == 2) {
 #endif
         idx = 0;
 #ifndef MUST_MATCH
-    } else if (modCostumeList_Base(fp->kind, fp->costume_id) == 3) {
+    } else if (modCostumeListBase(fp->kind, fp->costume_id) == 3) {
 #else
     } else if (fp->costume_id == 3) {
 #endif
@@ -442,7 +442,7 @@ void ftCo_8009E0A8(Fighter_GObj* gobj)
 {
     ftCo_8009DD94(gobj, GET_FIGHTER(gobj)->x2228_b1);
 #ifndef MUST_MATCH
-    modCostumeAcc_Update(gobj);
+    modCostumeAccUpdate(gobj);
 #endif
 }
 

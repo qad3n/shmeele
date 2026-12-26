@@ -429,7 +429,7 @@ void grIzumi_801CC358(Ground_GObj* gobj)
                 HSD_Randf() * (yakumono_param->x40 + yakumono_param->x44 +
                                yakumono_param->x48);
 #ifndef MUST_MATCH
-            if (!modHazards_IsActive(St_Kind_Izumi)) {
+            if (!modHazardsActive(St_Kind_Izumi)) {
                 gp->u.izumi3.xC6 =
                     rand_range(yakumono_param->x3C, yakumono_param->x38);
                 break;

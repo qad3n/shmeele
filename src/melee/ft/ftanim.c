@@ -1016,8 +1016,8 @@ void ftAnim_80070200(Fighter* fp, ftData_x8_x8* r4, CostumeTObjList* r5,
         HSD_ASSERTREPORT(1228, 0, "fighter tobj num over!\n");
     }
 #ifndef MUST_MATCH
-    r5->x5D0 = r4->xC[modCostumeList_Base(fp->kind, fp->costume_id)]
-                   ? r4->xC[modCostumeList_Base(fp->kind, fp->costume_id)]
+    r5->x5D0 = r4->xC[modCostumeListBase(fp->kind, fp->costume_id)]
+                   ? r4->xC[modCostumeListBase(fp->kind, fp->costume_id)]
                    : r4->xC[0];
 #else
     r5->x5D0 = r4->xC[fp->costume_id] ? r4->xC[fp->costume_id] : r4->xC[0];

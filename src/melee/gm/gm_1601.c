@@ -4076,7 +4076,7 @@ f32 gm_80168B34(CharacterKind ckind, int arg1, int arg2)
 #ifndef MUST_MATCH
     /* vanilla reads base from the ckind register for kinds below zelda */
     base = ckind;
-    arg2 = modCostumeList_Icon(ckind, arg1, arg2);
+    arg2 = modCostumeListIcon(ckind, arg1, arg2);
 #endif
     if (ckind == CKind_GKoops) {
         return 58.0F;

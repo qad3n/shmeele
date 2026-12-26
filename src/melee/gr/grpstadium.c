@@ -2016,7 +2016,7 @@ void grStadium_801D4548(Ground_GObj* gobj)
         if (gp->u.stadium.xD8-- < 0) {
 #ifndef MUST_MATCH
             if (gp->u.stadium.xDE == 5 &&
-                !modHazards_IsActive(St_Kind_PStadium))
+                !modHazardsActive(St_Kind_PStadium))
             {
                 gp->u.stadium.xD8 =
                     randi_between_2(yakumono_param->x0, yakumono_param->x4);

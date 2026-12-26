@@ -11,14 +11,12 @@
 #include <melee/gm/gmresult.h>
 #include <melee/gm/types.h>
 #include <melee/lb/lb_0195.h>
-#include <melee/lb/lbarchive.h>
 #include <melee/lb/lbspdisplay.h>
 #include <melee/pl/player.h>
-#include <mod/core/archive.h>
 #include <mod/core/heap.h>
+#include <mod/core/log.h>
 #include <mod/core/model.h>
 #include <mod/core/vsrules.h>
-#include <sysdolphin/baselib/archive.h>
 #include <sysdolphin/baselib/dobj.h>
 #include <sysdolphin/baselib/gobj.h>
 #include <sysdolphin/baselib/gobjplink.h>
@@ -27,608 +25,688 @@
 #include <sysdolphin/baselib/mobj.h>
 #include <sysdolphin/baselib/tobj.h>
 
-#define DOOR_COUNT 4
-#define CSP_WIDTH 136
-#define CSP_HEIGHT 188
-#define CSP_COLORS 256
-/* a C8 portrait then its RGB5A3 palette, both whole 32 byte blocks, so a
- * record is one disc read straight into texture memory */
-#define CSP_PIXELS (CSP_WIDTH * CSP_HEIGHT)
-#define CSP_RECORD (CSP_PIXELS + CSP_COLORS * (s32) sizeof(u16))
-/* portraits the select screen keeps, more extra colors than this read on
- * demand */
-#define PORTRAIT_MAX (DOOR_COUNT * 8)
-/* ahead of the fighter preloads the select screen queues at priority 2, so a
- * portrait does not wait behind a whole character file */
-#define PORTRAIT_PRIORITY 1
-#define STOCK_SIZE 24
-/* a stock gobj or the four results icons swap at most this many textures */
-#define SWAP_MAX 16
-/* results panel joint holding a player's own character icon */
-#define RESULTS_ICON 7
-/* the links the select screen frees when it hands over to another menu */
-#define POOL_GOBJ_CLASS 4
-#define POOL_GOBJ_LINK 5
-#define POOL_GOBJ_PRIO 0x80
+#define kDoors 4
+#define kPortraitMax (kDoors * 8)
+// ahead of the fighter preloads the select screen queues at priority 2
+#define kReadPrio 1
+// both fighters of an icon for every player
+#define kStockMax (kDoors * 2)
+#define kSwapMax 16
+// the results panel joint that holds a player's own icon
+#define kResultsIcon 7
+// the select screen frees these links when it hands over to another menu
+#define kPoolClass 4
+#define kPoolLink 5
+#define kPoolPrio 0x80
 
-/* stock art written by tools/costumepack.py, one row per list row */
-typedef struct modCostumeArt_Row {
-    /* +0 */ HSD_ImageDesc* image;
-    /* +4 */ HSD_TlutDesc* tlut;
-} modCostumeArt_Row;
+// a file of fixed size records tools/costumepack.py writes in list order, each its pixels then its RGB5A3 palette
+typedef struct Sheet
+{
+	const char* file;
+	u16 width;
+	u16 height;
+	GXTexFmt format;
+	u16 colors;
+	s32 pixels;
+	s32 size;
+} Sheet;
 
-/* what a texture held before the draw so it is put back right after */
-typedef struct modCostumeArt_Swap {
-    HSD_TObj* tobj;
-    HSD_Tlut* tlut;
-    HSD_ImageDesc* image;
-    void* lut;
-    GXTlutFmt fmt;
-    u16 count;
-} modCostumeArt_Swap;
+typedef struct Swap
+{
+	HSD_TObj* tobj;
+	HSD_Tlut* tlut;
+	HSD_ImageDesc* image;
+	void* lut;
+	GXTlutFmt fmt;
+	u16 count;
+} Swap;
 
-/* one portrait record in texture memory and the list rows it holds and
- * reads, the file comes first so a landed read leads back to its portrait */
-typedef struct modCostumeArt_Portrait {
-    DVDFileInfo file;
-    HSD_ImageDesc image;
-    HSD_TlutDesc tlut;
-    modCostumeArt_Row art;
-    volatile s8 row;
-    volatile s8 reading;
-} modCostumeArt_Portrait;
+// the file comes first so a landed read leads back to its picture
+typedef struct Picture
+{
+	DVDFileInfo file;
+	const Sheet* sheet;
+	HSD_ImageDesc image;
+	HSD_TlutDesc tlut;
+	volatile s16 row;
+	volatile s16 reading;
+} Picture;
 
-/* what a door shows, set every time the select screen picks its frame */
-typedef struct modCostumeArt_DoorState {
-    bool live;
-    s8 row;
-    u8 ckind;
-    u8 joint;
-} modCostumeArt_DoorState;
+typedef struct Door
+{
+	bool live;
+	s16 row;
+	u8 ckind;
+	u8 joint;
+} Door;
 
-/* how much the doors want a portrait, lower is kept longer */
-typedef enum modCostumeArt_Rank {
-    Rank_Shown,
-    Rank_Color,
-    Rank_Stale,
-    Rank_Free
-} modCostumeArt_Rank;
+// lower is kept longer
+typedef enum Rank
+{
+	RankShown,
+	RankColor,
+	RankStale,
+	RankFree,
+} Rank;
 
-/* results screen state, not in any header */
 extern struct ResultsData lbl_8046DBE8;
 
-static const char modCostumeArt_CspFile[] = "MnSlCoMd.dat";
-static const char modCostumeArt_StockFile[] = "IfCoMd.dat";
-static const char modCostumeArt_StockSymbol[] = "modCostumeStock";
+static const Sheet kPortrait = { "MnSlCoMd.dat", 136, 188, GX_TF_C8, 256, 136 * 188, 136 * 188 + 256 * sizeof(u16) };
+static const Sheet kStock = { "IfCoMd.dat", 24, 24, GX_TF_C4, 16, 24 * 24 / 2, 24 * 24 / 2 + 16 * sizeof(u16) };
 
-static HSD_Archive* modCostumeArt_stockArchive;
-static modCostumeArt_Row* modCostumeArt_stock;
-static modCostumeArt_DoorState modCostumeArt_doors[DOOR_COUNT];
-/* the doors share one pool, so two doors on one character share its
- * portraits */
-static modCostumeArt_Portrait modCostumeArt_pool[PORTRAIT_MAX];
-static s32 modCostumeArt_portraits;
-static bool modCostumeArt_wanted;
-static DVDFileInfo modCostumeArt_file;
-static volatile s32 modCostumeArt_pending;
-static volatile bool modCostumeArt_failed;
-static bool modCostumeArt_done;
-static modCostumeArt_Swap modCostumeArt_swaps[SWAP_MAX];
-static s32 modCostumeArt_swapped;
+static Picture g_stocks[kStockMax];
+static s32 g_stockCount;
+static u8* g_stockData;
+static Door g_doors[kDoors];
+static Picture g_pool[kPortraitMax];
+static s32 g_count;
+static bool g_wanted;
+static DVDFileInfo g_file;
+static volatile s32 g_pending;
+static volatile bool g_failed;
+static bool g_done;
+static Swap g_swaps[kSwapMax];
+static s32 g_swapped;
 
-/* the palette a texture uses this frame, a texture anim picks it by index */
-static HSD_Tlut* modCostumeArt_Tlut(HSD_TObj* tobj)
+// a texture anim picks the palette by index
+static HSD_Tlut* findTlut(HSD_TObj* tobj)
 {
-    if (tobj->tluttbl != NULL && tobj->tlut_no != (u8) -1) {
-        return tobj->tluttbl[tobj->tlut_no];
-    }
-    return tobj->tlut;
+	if (tobj->tluttbl != NULL && tobj->tlut_no != (u8)-1)
+		return tobj->tluttbl[tobj->tlut_no];
+
+	return tobj->tlut;
 }
 
-static void modCostumeArt_Apply(HSD_TObj* tobj, const modCostumeArt_Row* art)
+static void apply(HSD_TObj* tobj, Picture* picture)
 {
-    HSD_Tlut* tlut = modCostumeArt_Tlut(tobj);
-    modCostumeArt_Swap* swap;
+	HSD_Tlut* tlut = findTlut(tobj);
+	Swap* swap;
 
-    if (tlut == NULL || modCostumeArt_swapped >= SWAP_MAX) {
-        return;
-    }
-    swap = &modCostumeArt_swaps[modCostumeArt_swapped++];
-    swap->tobj = tobj;
-    swap->tlut = tlut;
-    swap->image = tobj->imagedesc;
-    swap->lut = tlut->lut;
-    swap->fmt = tlut->fmt;
-    swap->count = tlut->n_entries;
-    tobj->imagedesc = art->image;
-    tlut->lut = art->tlut->lut;
-    tlut->fmt = art->tlut->fmt;
-    tlut->n_entries = art->tlut->n_entries;
+	if (tlut == NULL || g_swapped >= kSwapMax)
+		return;
+
+	swap = &g_swaps[g_swapped++];
+	swap->tobj = tobj;
+	swap->tlut = tlut;
+	swap->image = tobj->imagedesc;
+	swap->lut = tlut->lut;
+	swap->fmt = tlut->fmt;
+	swap->count = tlut->n_entries;
+	tobj->imagedesc = &picture->image;
+	tlut->lut = picture->tlut.lut;
+	tlut->fmt = picture->tlut.fmt;
+	tlut->n_entries = picture->tlut.n_entries;
 }
 
-/* gx has the texture addresses once the draw returns, so the vanilla
- * pointers go back and no texture anim or free ever sees mod data */
-static void modCostumeArt_Restore(void)
+// gx holds the addresses once the draw returns so no texture anim or free ever sees mod data
+static void restore(void)
 {
-    while (modCostumeArt_swapped > 0) {
-        modCostumeArt_Swap* swap =
-            &modCostumeArt_swaps[--modCostumeArt_swapped];
+	while (g_swapped > 0)
+	{
+		Swap* swap = &g_swaps[--g_swapped];
 
-        swap->tobj->imagedesc = swap->image;
-        swap->tlut->lut = swap->lut;
-        swap->tlut->fmt = swap->fmt;
-        swap->tlut->n_entries = swap->count;
-    }
+		swap->tobj->imagedesc = swap->image;
+		swap->tlut->lut = swap->lut;
+		swap->tlut->fmt = swap->fmt;
+		swap->tlut->n_entries = swap->count;
+	}
 }
 
-static void modCostumeArt_Draw(HSD_GObj* gobj, intptr_t code)
+static void draw(HSD_GObj* gobj, intptr_t code)
 {
-    HSD_GObj_JObjCallback(gobj, code);
-    modCostumeArt_Restore();
+	HSD_GObj_JObjCallback(gobj, code);
+	restore();
 }
 
-/* runs off the disc interrupt */
-static void modCostumeArt_Landed(s32 result, DVDFileInfo* file)
+// runs off the disc interrupt
+static void landed(s32 result, DVDFileInfo* file)
 {
-    modCostumeArt_Portrait* portrait = (modCostumeArt_Portrait*) file;
+	Picture* picture = (Picture*)file;
 
-    if (result == CSP_RECORD) {
-        portrait->row = portrait->reading;
-    } else {
-        modCostumeArt_failed = true;
-    }
-    portrait->reading = -1;
-    modCostumeArt_pending--;
+	if (result == picture->sheet->size)
+		picture->row = picture->reading;
+	else
+		g_failed = true;
+
+	picture->reading = -1;
+	g_pending--;
 }
 
-static s32 modCostumeArt_Cached(s32 row)
+static Picture* find(Picture* pictures, s32 count, s32 row)
 {
-    s32 i;
+	s32 i;
 
-    for (i = 0; i < modCostumeArt_portraits; i++) {
-        if (modCostumeArt_pool[i].row == row) {
-            return i;
-        }
-    }
-    return -1;
+	for (i = 0; i < count; i++)
+	{
+		if (pictures[i].row == row)
+			return &pictures[i];
+	}
+
+	return NULL;
 }
 
-static modCostumeArt_Rank modCostumeArt_RankOf(s32 row)
+static Rank rankOf(s32 row)
 {
-    modCostumeArt_Rank rank = Rank_Stale;
-    s32 door;
+	Rank rank = RankStale;
+	s32 door;
 
-    if (row < 0) {
-        return Rank_Free;
-    }
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
+	if (row < 0)
+		return RankFree;
 
-        if (!state->live) {
-            continue;
-        }
-        if (state->row == row) {
-            return Rank_Shown;
-        }
-        if (modCostumeList_Find(state->ckind, -1,
-                                modCostumeList_Get(row)->slot) == row)
-        {
-            rank = Rank_Color;
-        }
-    }
-    return rank;
+	for (door = 0; door < kDoors; door++)
+	{
+		Door* state = &g_doors[door];
+
+		if (!state->live)
+			continue;
+
+		if (state->row == row)
+			return RankShown;
+
+		if (modCostumeListFind(state->ckind, -1, modCostumeListRow(row)->slot) == row)
+			rank = RankColor;
+	}
+
+	return rank;
 }
 
-/* the next row to read: a color a door shows, then the other extra colors
- * of the doors' characters, -1 when all of them are in */
-static s32 modCostumeArt_Next(modCostumeArt_Rank* rank)
+static s32 next(Rank* rank)
 {
-    s32 door;
+	s32 door;
 
-    *rank = Rank_Shown;
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
+	*rank = RankShown;
 
-        if (state->live && state->row >= 0 &&
-            modCostumeArt_Cached(state->row) < 0)
-        {
-            return state->row;
-        }
-    }
-    *rank = Rank_Color;
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
-        u8 colors;
-        u8 slot;
+	for (door = 0; door < kDoors; door++)
+	{
+		Door* state = &g_doors[door];
 
-        if (!state->live) {
-            continue;
-        }
-        colors = modCostumeList_Colors(state->ckind);
-        for (slot = gm_GetNumCostumesForCKind(state->ckind); slot < colors;
-             slot++)
-        {
-            s32 row = modCostumeList_Find(state->ckind, -1, slot);
+		if (state->live && state->row >= 0 && find(g_pool, g_count, state->row) == NULL)
+			return state->row;
+	}
 
-            if (row >= 0 && modCostumeArt_Cached(row) < 0) {
-                return row;
-            }
-        }
-    }
-    return -1;
+	*rank = RankColor;
+
+	for (door = 0; door < kDoors; door++)
+	{
+		Door* state = &g_doors[door];
+		u8 colors;
+		u8 slot;
+
+		if (!state->live)
+			continue;
+
+		colors = modCostumeListColors(state->ckind);
+		for (slot = gm_GetNumCostumesForCKind(state->ckind); slot < colors; slot++)
+		{
+			s32 row = modCostumeListFind(state->ckind, -1, slot);
+
+			if (row >= 0 && find(g_pool, g_count, row) == NULL)
+				return row;
+		}
+	}
+
+	return -1;
 }
 
-/* the portrait the doors want least, a free one first */
-static s32 modCostumeArt_Victim(modCostumeArt_Rank* rank)
+static s32 pickVictim(Rank* rank)
 {
-    s32 victim = 0;
-    s32 i;
+	s32 victim = 0;
+	s32 i;
 
-    *rank = Rank_Shown;
-    for (i = 0; i < modCostumeArt_portraits; i++) {
-        modCostumeArt_Rank held =
-            modCostumeArt_RankOf(modCostumeArt_pool[i].row);
+	*rank = RankShown;
 
-        if (held > *rank) {
-            *rank = held;
-            victim = i;
-        }
-    }
-    return victim;
+	for (i = 0; i < g_count; i++)
+	{
+		Rank held = rankOf(g_pool[i].row);
+
+		if (held > *rank)
+		{
+			*rank = held;
+			victim = i;
+		}
+	}
+
+	return victim;
 }
 
-/* starts the read of a list row into a portrait, false when refused */
-static bool modCostumeArt_Read(modCostumeArt_Portrait* portrait, s32 row)
+static bool read(Picture* picture, const DVDFileInfo* file, s32 row)
 {
-    bool enabled;
-    bool started;
+	s32 size = picture->sheet->size;
+	bool enabled;
+	bool started;
 
-    portrait->file = modCostumeArt_file;
-    portrait->row = -1;
-    portrait->reading = row;
-    DCInvalidateRange(portrait->image.image_ptr, CSP_RECORD);
-    enabled = OSDisableInterrupts();
-    started = DVDReadAsyncPrio(&portrait->file, portrait->image.image_ptr,
-                               CSP_RECORD, row * CSP_RECORD,
-                               modCostumeArt_Landed, PORTRAIT_PRIORITY);
-    if (started) {
-        modCostumeArt_pending++;
-    }
-    OSRestoreInterrupts(enabled);
-    if (!started) {
-        portrait->reading = -1;
-        OSReport("mod: costume portrait %d read refused\n", row);
-    }
-    return started;
+	picture->file = *file;
+	picture->row = -1;
+	picture->reading = row;
+	DCInvalidateRange(picture->image.image_ptr, size);
+	enabled = OSDisableInterrupts();
+	started = DVDReadAsyncPrio(&picture->file, picture->image.image_ptr, size, row * size, landed, kReadPrio);
+	if (started)
+		g_pending++;
+
+	OSRestoreInterrupts(enabled);
+
+	if (!started)
+	{
+		picture->reading = -1;
+		modLogWarn("costume picture %d read refused from %s", row, picture->sheet->file);
+	}
+
+	return started;
 }
 
-/* starts the read of the next portrait the doors want, one at a time */
-static void modCostumeArt_Fetch(void)
+static void await(void)
 {
-    modCostumeArt_Rank wanted;
-    modCostumeArt_Rank held;
-    s32 victim;
-    s32 row;
-
-    if (modCostumeArt_pending != 0 || modCostumeArt_done) {
-        return;
-    }
-    if (modCostumeArt_failed) {
-        OSReport("mod: costume portrait read failed\n");
-        modCostumeArt_failed = false;
-        modCostumeArt_done = true;
-        return;
-    }
-    row = modCostumeArt_Next(&wanted);
-    if (row < 0) {
-        modCostumeArt_done = true;
-        return;
-    }
-    victim = modCostumeArt_Victim(&held);
-    /* never trade a portrait for one wanted no more than it */
-    if (held <= wanted ||
-        !modCostumeArt_Read(&modCostumeArt_pool[victim], row))
-    {
-        modCostumeArt_done = true;
-    }
+	while (g_pending != 0)
+		lb_800195D0();
 }
 
-static void modCostumeArt_Setup(modCostumeArt_Portrait* portrait, u8* record)
+static void fetch(void)
 {
-    portrait->row = -1;
-    portrait->reading = -1;
-    portrait->image.image_ptr = (HSD_ImageData*) record;
-    portrait->image.width = CSP_WIDTH;
-    portrait->image.height = CSP_HEIGHT;
-    portrait->image.format = GX_TF_C8;
-    portrait->image.mipmap = 0;
-    portrait->image.minLOD = 0.0f;
-    portrait->image.maxLOD = 0.0f;
-    portrait->tlut.lut = (u16*) (record + CSP_PIXELS);
-    portrait->tlut.fmt = GX_TL_RGB5A3;
-    portrait->tlut.tlut_name = 0;
-    portrait->tlut.n_entries = CSP_COLORS;
-    portrait->art.image = &portrait->image;
-    portrait->art.tlut = &portrait->tlut;
+	Rank wanted;
+	Rank held;
+	s32 victim;
+	s32 row;
+
+	if (g_pending != 0 || g_done)
+		return;
+
+	if (g_failed)
+	{
+		modLogError("costume portrait read failed");
+		g_failed = false;
+		g_done = true;
+		return;
+	}
+
+	row = next(&wanted);
+	if (row < 0)
+	{
+		g_done = true;
+		return;
+	}
+
+	victim = pickVictim(&held);
+
+	// never trade a portrait for one wanted no more than it
+	if (held <= wanted || !read(&g_pool[victim], &g_file, row))
+		g_done = true;
 }
 
-/* adds one free portrait to the pool, NULL when the heap has no room */
-static modCostumeArt_Portrait* modCostumeArt_Grow(void)
+static void setup(Picture* picture, const Sheet* sheet, u8* record)
 {
-    u8* record = modHeap_Alloc(CSP_RECORD);
-    modCostumeArt_Portrait* portrait;
-
-    if (record == NULL) {
-        return NULL;
-    }
-    portrait = &modCostumeArt_pool[modCostumeArt_portraits++];
-    modCostumeArt_Setup(portrait, record);
-    return portrait;
+	picture->sheet = sheet;
+	picture->row = -1;
+	picture->reading = -1;
+	picture->image.image_ptr = (HSD_ImageData*)record;
+	picture->image.width = sheet->width;
+	picture->image.height = sheet->height;
+	picture->image.format = sheet->format;
+	picture->image.mipmap = 0;
+	picture->image.minLOD = 0.0f;
+	picture->image.maxLOD = 0.0f;
+	picture->tlut.lut = (u16*)(record + sheet->pixels);
+	picture->tlut.fmt = GX_TL_RGB5A3;
+	picture->tlut.tlut_name = 0;
+	picture->tlut.n_entries = sheet->colors;
 }
 
-/* every extra color of four different characters when the heap has that much
- * to spare and fewer when it does not */
-static void modCostumeArt_Fill(void)
+static Picture* grow(void)
 {
-    s32 count = DOOR_COUNT * modCostumeList_Slots();
+	u8* record = modHeapAlloc(kPortrait.size);
+	Picture* portrait;
 
-    if (count > PORTRAIT_MAX) {
-        count = PORTRAIT_MAX;
-    }
-    while (modCostumeArt_portraits < count && modCostumeArt_Grow() != NULL) {
-    }
-    OSReport("mod: costume portraits %d of %d\n", modCostumeArt_portraits,
-             count);
+	if (record == NULL)
+		return NULL;
+
+	portrait = &g_pool[g_count++];
+	setup(portrait, &kPortrait, record);
+	return portrait;
 }
 
-/* ends the reads still in flight and forgets the pool */
-static void modCostumeArt_Drop(void)
+static void fill(void)
 {
-    s32 door;
-    s32 i;
+	s32 count = kDoors * modCostumeListSlots();
 
-    for (i = 0; i < modCostumeArt_portraits; i++) {
-        if (modCostumeArt_pool[i].reading >= 0) {
-            DVDCancel(&modCostumeArt_pool[i].file.cb);
-        }
-    }
-    modCostumeArt_pending = 0;
-    modCostumeArt_failed = false;
-    modCostumeArt_done = false;
-    modCostumeArt_wanted = false;
-    modCostumeArt_portraits = 0;
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_doors[door].live = false;
-        modCostumeArt_doors[door].row = -1;
-    }
+	if (count > kPortraitMax)
+		count = kPortraitMax;
+
+	while (g_count < count && grow() != NULL)
+	{}
+
+	modLogDebug("costume portraits %d of %d", g_count, count);
 }
 
-/* runs with the select screen's own objects so the rules and name entry
- * menus that replace it inside the scene get the whole heap back */
-static void modCostumeArt_Release(void* pool)
+static void cancel(Picture* pictures, s32 count)
 {
-    s32 count = modCostumeArt_portraits;
-    s32 i;
+	s32 i;
 
-    modCostumeArt_Drop();
-    for (i = 0; i < count; i++) {
-        modHeap_Free(modCostumeArt_pool[i].image.image_ptr);
-    }
+	for (i = 0; i < count; i++)
+	{
+		if (pictures[i].reading >= 0)
+			DVDCancel(&pictures[i].file.cb);
+	}
 }
 
-/* called every time the select screen is built, the pool waits until the
- * screen's own objects took their memory */
-void modCostumeArt_OpenCss(void)
+static void drop(void)
 {
-    HSD_GObj* gobj;
-    s32 entry;
+	s32 door;
 
-    modCostumeList_Load();
-    modCostumeArt_Drop();
-    entry = modCostumeList_Entry(modCostumeArt_CspFile);
-    if (entry == -1 || !DVDFastOpen(entry, &modCostumeArt_file)) {
-        return;
-    }
-    gobj = GObj_Create(POOL_GOBJ_CLASS, POOL_GOBJ_LINK, POOL_GOBJ_PRIO);
-    GObj_InitUserData(gobj, POOL_GOBJ_CLASS, modCostumeArt_Release,
-                      modCostumeArt_pool);
-    modCostumeArt_wanted = true;
+	cancel(g_pool, g_count);
+	g_pending = 0;
+	g_failed = false;
+	g_done = false;
+	g_wanted = false;
+	g_count = 0;
+
+	for (door = 0; door < kDoors; door++)
+	{
+		g_doors[door].live = false;
+		g_doors[door].row = -1;
+	}
 }
 
-/* a list row the pool holds or is reading */
-static bool modCostumeArt_Claimed(s32 row)
+// the menus that replace the select screen inside its scene get the whole heap back
+static void release(void* pool)
 {
-    s32 i;
+	s32 count = g_count;
+	s32 i;
 
-    for (i = 0; i < modCostumeArt_portraits; i++) {
-        if (modCostumeArt_pool[i].row == row ||
-            modCostumeArt_pool[i].reading == row)
-        {
-            return true;
-        }
-    }
-    return false;
+	drop();
+
+	for (i = 0; i < count; i++)
+		modHeapFree(g_pool[i].image.image_ptr);
 }
 
-/* called once the select screen is built and its doors picked their colors,
- * waits for the portraits they show so the first frame never draws the
- * vanilla ones, all queued at once so no fighter preload gets in between,
- * the other colors follow after the first draw */
-void modCostumeArt_ReadyCss(void)
+static bool claimed(s32 row)
 {
-    s32 door;
+	s32 i;
 
-    if (!modCostumeArt_wanted) {
-        return;
-    }
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
-        modCostumeArt_Portrait* portrait;
+	for (i = 0; i < g_count; i++)
+	{
+		if (g_pool[i].row == row || g_pool[i].reading == row)
+			return true;
+	}
 
-        if (!state->live || state->row < 0 ||
-            modCostumeArt_Claimed(state->row))
-        {
-            continue;
-        }
-        portrait = modCostumeArt_Grow();
-        if (portrait == NULL || !modCostumeArt_Read(portrait, state->row)) {
-            break;
-        }
-    }
-    while (modCostumeArt_pending != 0) {
-        lb_800195D0();
-    }
+	return false;
 }
 
-/* called when any scene ends, a soft reset included, so no read is still
- * writing into a record once the scene heap is gone */
-void modCostumeArt_CloseCss(void)
+static bool stockSized(HSD_TObj* tobj)
 {
-    modCostumeArt_Drop();
-    modCostumeAcc_Forget();
+	HSD_ImageDesc* image = tobj->imagedesc;
+
+	return image != NULL && image->width == kStock.width && image->height == kStock.height && image->format == kStock.format;
 }
 
-/* the portrait frame of the costume whose shape the door's color keeps */
-u8 modCostumeArt_Door(s32 door, u8 joint, u8 ckind, u8 color)
+static void swapStocks(HSD_JObj* jobj, Picture* stock)
 {
-    modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
-    s32 row = -1;
+	HSD_DObj* dobj;
+	HSD_JObj* child;
 
-    if (modVsRules_AppliesMatch(gm_GetCurrentGameMode())) {
-        row = modCostumeList_Find(ckind, -1, color);
-    }
-    if (!state->live || row != state->row || ckind != state->ckind) {
-        modCostumeArt_done = false;
-    }
-    state->live = true;
-    state->row = row;
-    state->ckind = ckind;
-    state->joint = joint;
-    if (row < 0) {
-        return modCostumeList_Icon(ckind, -1, color);
-    }
-    return modCostumeList_Get(row)->base;
+	for (dobj = HSD_JObjGetDObj(jobj); dobj != NULL; dobj = dobj->next)
+	{
+		HSD_TObj* tobj = dobj->mobj != NULL ? dobj->mobj->tobj : NULL;
+
+		if (tobj != NULL && stockSized(tobj))
+			apply(tobj, stock);
+	}
+
+	for (child = jobj->child; child != NULL; child = child->next)
+		swapStocks(child, stock);
 }
 
-void modCostumeArt_DrawCss(HSD_GObj* gobj, intptr_t code)
+static void swapStock(HSD_JObj* jobj, s32 row)
 {
-    HSD_JObj* root = HSD_GObjGetHSDObj(gobj);
-    s32 door;
+	Picture* stock = row < 0 ? NULL : find(g_stocks, g_stockCount, row);
 
-    if (modCostumeArt_wanted) {
-        modCostumeArt_wanted = false;
-        modCostumeArt_Fill();
-    }
-    if (modCostumeArt_portraits != 0) {
-        modCostumeArt_Fetch();
-    }
-    for (door = 0; door < DOOR_COUNT; door++) {
-        modCostumeArt_DoorState* state = &modCostumeArt_doors[door];
-        HSD_JObj* jobj;
-        HSD_TObj* tobj;
-        s32 portrait;
-
-        if (!state->live || state->row < 0) {
-            continue;
-        }
-        portrait = modCostumeArt_Cached(state->row);
-        if (portrait < 0) {
-            continue;
-        }
-        lb_80011E24(root, &jobj, state->joint, -1);
-        tobj = jobj != NULL ? modModel_FindTObj(jobj) : NULL;
-        if (tobj != NULL) {
-            modCostumeArt_Apply(tobj, &modCostumeArt_pool[portrait].art);
-        }
-    }
-    modCostumeArt_Draw(gobj, code);
+	if (stock != NULL)
+		swapStocks(jobj, stock);
 }
 
-/* read at hud create so a match does no disc read and again for the results
- * screen, the last match ends without a hud destroy and its heap is gone so
- * the old archive is dropped */
-void modCostumeArt_LoadStocks(void)
+static s32 resultRow(struct MatchPlayerData* player) { return modCostumeListFind(player->ckind, player->ftkind, player->x3_u.x0.x3_b0); }
+
+static bool open(const Sheet* sheet, DVDFileInfo* file)
 {
-    modCostumeArt_stockArchive = NULL;
-    modCostumeArt_stock = NULL;
-    if (!modVsRules_AppliesMatch(gm_GetCurrentGameMode())) {
-        return;
-    }
-    if (modCostumeList_Entry(modCostumeArt_StockFile) == -1) {
-        return;
-    }
-    modCostumeArt_stock =
-        modArchive_Open(modCostumeArt_StockFile, modCostumeArt_StockSymbol,
-                        &modCostumeArt_stockArchive);
+	s32 entry = modCostumeListEntry(sheet->file);
+
+	return entry != -1 && DVDFastOpen(entry, file);
 }
 
-void modCostumeArt_UnloadStocks(void)
+static s32 collect(s16* rows, s32 count, s32 row)
 {
-    modArchive_Close(&modCostumeArt_stockArchive);
-    modCostumeArt_stock = NULL;
+	s32 i;
+
+	if (row < 0)
+		return count;
+
+	for (i = 0; i < count; i++)
+	{
+		if (rows[i] == row)
+			return count;
+	}
+
+	rows[count] = row;
+	return count + 1;
 }
 
-static bool modCostumeArt_IsStock(HSD_TObj* tobj)
+static void loadStocks(const s16* rows, s32 count)
 {
-    HSD_ImageDesc* image = tobj->imagedesc;
+	DVDFileInfo file;
+	s32 i;
 
-    return image != NULL && image->width == STOCK_SIZE &&
-           image->height == STOCK_SIZE && image->format == GX_TF_C4;
+	if (count == 0 || !open(&kStock, &file))
+		return;
+
+	g_stockData = modHeapAlloc(count * kStock.size);
+	if (g_stockData == NULL)
+	{
+		modLogWarn("costume stocks left out, no memory");
+		return;
+	}
+
+	g_stockCount = count;
+
+	for (i = 0; i < count; i++)
+		setup(&g_stocks[i], &kStock, g_stockData + i * kStock.size);
+
+	for (i = 0; i < count && read(&g_stocks[i], &file, rows[i]); i++)
+	{}
+
+	await();
+
+	if (g_failed)
+	{
+		modLogError("costume stock read failed");
+		g_failed = false;
+	}
+
+	modLogDebug("costume stocks %d", count);
 }
 
-static void modCostumeArt_SwapStocks(HSD_JObj* jobj,
-                                     const modCostumeArt_Row* art)
+// the pool waits until the screen's own objects took their memory
+void modCostumeArtOpenCss(void)
 {
-    HSD_DObj* dobj;
-    HSD_JObj* child;
+	HSD_GObj* gobj;
 
-    for (dobj = HSD_JObjGetDObj(jobj); dobj != NULL; dobj = dobj->next) {
-        HSD_TObj* tobj = dobj->mobj != NULL ? dobj->mobj->tobj : NULL;
+	drop();
 
-        if (tobj != NULL && modCostumeArt_IsStock(tobj)) {
-            modCostumeArt_Apply(tobj, art);
-        }
-    }
-    for (child = jobj->child; child != NULL; child = child->next) {
-        modCostumeArt_SwapStocks(child, art);
-    }
+	if (!open(&kPortrait, &g_file))
+		return;
+
+	gobj = GObj_Create(kPoolClass, kPoolLink, kPoolPrio);
+	GObj_InitUserData(gobj, kPoolClass, release, g_pool);
+	g_wanted = true;
 }
 
-void modCostumeArt_DrawStock(HSD_GObj* gobj, intptr_t code, s32 player)
+// all queued at once so no fighter preload gets in between
+void modCostumeArtReadyCss(void)
 {
-    s32 row;
+	s32 door;
 
-    if (modCostumeArt_stock != NULL) {
-        row = modCostumeList_Find(Player_GetPlayerCharacter(player),
-                                  Player_80036394(player),
-                                  Player_GetCostumeId(player));
-        if (row >= 0) {
-            modCostumeArt_SwapStocks(HSD_GObjGetHSDObj(gobj),
-                                     &modCostumeArt_stock[row]);
-        }
-    }
-    modCostumeArt_Draw(gobj, code);
+	if (!g_wanted)
+		return;
+
+	for (door = 0; door < kDoors; door++)
+	{
+		Door* state = &g_doors[door];
+		Picture* portrait;
+
+		if (!state->live || state->row < 0 || claimed(state->row))
+			continue;
+
+		portrait = grow();
+		if (portrait == NULL || !read(portrait, &g_file, state->row))
+			break;
+	}
+
+	await();
 }
 
-void modCostumeArt_DrawResults(HSD_GObj* gobj, intptr_t code)
+// runs at every scene end so no read still writes into a heap that is gone
+void modCostumeArtCloseCss(void)
 {
-    struct ResultsData* data = &lbl_8046DBE8;
-    s32 slot;
+	cancel(g_stocks, g_stockCount);
+	g_stockCount = 0;
+	g_stockData = NULL;
+	drop();
+	modCostumeAccForget();
+}
 
-    for (slot = 0; modCostumeArt_stock != NULL && slot < 4; slot++) {
-        struct MatchPlayerData* player = &data->x94->player_standings[slot];
-        HSD_JObj* icon = data->player_data[slot].jobjs[RESULTS_ICON];
-        s32 row;
+u8 modCostumeArtDoor(s32 door, u8 joint, u8 ckind, u8 color)
+{
+	Door* state = &g_doors[door];
+	s32 row = -1;
 
-        if (player->pkind == Gm_PKind_NA || icon == NULL) {
-            continue;
-        }
-        row = modCostumeList_Find(player->ckind, player->ftkind,
-                                  player->x3_u.x0.x3_b0);
-        if (row >= 0) {
-            modCostumeArt_SwapStocks(icon, &modCostumeArt_stock[row]);
-        }
-    }
-    fn_80175038(gobj, code);
-    modCostumeArt_Restore();
+	if (modVsRulesAppliesMatch(gm_GetCurrentGameMode()))
+		row = modCostumeListFind(ckind, -1, color);
+
+	if (!state->live || row != state->row || ckind != state->ckind)
+		g_done = false;
+
+	state->live = true;
+	state->row = row;
+	state->ckind = ckind;
+	state->joint = joint;
+
+	if (row < 0)
+		return modCostumeListIcon(ckind, -1, color);
+
+	return modCostumeListRow(row)->base;
+}
+
+void modCostumeArtDrawCss(HSD_GObj* gobj, intptr_t code)
+{
+	HSD_JObj* root = HSD_GObjGetHSDObj(gobj);
+	s32 door;
+
+	if (g_wanted)
+	{
+		g_wanted = false;
+		fill();
+	}
+
+	if (g_count != 0)
+		fetch();
+
+	for (door = 0; door < kDoors; door++)
+	{
+		Door* state = &g_doors[door];
+		HSD_JObj* jobj;
+		HSD_TObj* tobj;
+		Picture* portrait;
+
+		if (!state->live || state->row < 0)
+			continue;
+
+		portrait = find(g_pool, g_count, state->row);
+		if (portrait == NULL)
+			continue;
+
+		lb_80011E24(root, &jobj, state->joint, -1);
+		tobj = jobj != NULL ? modModelFind(jobj) : NULL;
+		if (tobj != NULL)
+			apply(tobj, portrait);
+	}
+
+	draw(gobj, code);
+}
+
+// zelda and sheik swap mid match so both fighters of an icon load
+void modCostumeArtLoadStocks(void)
+{
+	s16 rows[kStockMax];
+	s32 count = 0;
+	s32 player;
+
+	if (!modVsRulesAppliesMatch(gm_GetCurrentGameMode()))
+		return;
+
+	for (player = 0; player < kDoors; player++)
+	{
+		s32 row;
+
+		if (Player_GetPlayerSlotType(player) == Gm_PKind_NA)
+			continue;
+
+		row = modCostumeListFind(Player_GetPlayerCharacter(player), -1, Player_GetCostumeId(player));
+		if (row < 0)
+			continue;
+
+		count = collect(rows, count, row);
+		count = collect(rows, count, modCostumeListPartner(row));
+	}
+
+	loadStocks(rows, count);
+}
+
+void modCostumeArtLoadResults(void)
+{
+	struct MatchPlayerData* players = lbl_8046DBE8.x94->player_standings;
+	s16 rows[kStockMax];
+	s32 count = 0;
+	s32 slot;
+
+	if (!modVsRulesAppliesMatch(gm_GetCurrentGameMode()))
+		return;
+
+	for (slot = 0; slot < kDoors; slot++)
+	{
+		if (players[slot].pkind != Gm_PKind_NA)
+			count = collect(rows, count, resultRow(&players[slot]));
+	}
+
+	loadStocks(rows, count);
+}
+
+void modCostumeArtUnloadStocks(void)
+{
+	modHeapFree(g_stockData);
+	g_stockData = NULL;
+	g_stockCount = 0;
+}
+
+void modCostumeArtDrawStock(HSD_GObj* gobj, intptr_t code, s32 player)
+{
+	if (g_stockCount != 0)
+		swapStock(HSD_GObjGetHSDObj(gobj), modCostumeListFind(Player_GetPlayerCharacter(player), Player_80036394(player), Player_GetCostumeId(player)));
+
+	draw(gobj, code);
+}
+
+void modCostumeArtDrawResults(HSD_GObj* gobj, intptr_t code)
+{
+	struct ResultsData* data = &lbl_8046DBE8;
+	s32 slot;
+
+	for (slot = 0; g_stockCount != 0 && slot < kDoors; slot++)
+	{
+		struct MatchPlayerData* player = &data->x94->player_standings[slot];
+		HSD_JObj* icon = data->player_data[slot].jobjs[kResultsIcon];
+
+		if (player->pkind != Gm_PKind_NA && icon != NULL)
+			swapStock(icon, resultRow(player));
+	}
+
+	fn_80175038(gobj, code);
+	restore();
 }

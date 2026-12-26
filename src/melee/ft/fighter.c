@@ -897,7 +897,7 @@ Fighter_GObj* Fighter_Create(struct plAllocInfo* input)
 
     ftColl_8007B320(gobj);
 #ifndef MUST_MATCH
-    modCostumeAcc_Create(gobj);
+    modCostumeAccCreate(gobj);
 #endif
     fp->x890_cameraBox = Camera_80029020();
 
@@ -3108,7 +3108,7 @@ void Fighter_Unload_8006DABC(void* user_data)
     Camera_800290D4(fp->x890_cameraBox);
     ftCo_UnloadDynamicBones(fp);
 #ifndef MUST_MATCH
-    modCostumeAcc_Destroy(fp);
+    modCostumeAccDestroy(fp);
 #endif
     ftColl_800765AC(fp->gobj);
     ft_80088C5C(fp->gobj);

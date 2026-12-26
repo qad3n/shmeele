@@ -956,7 +956,8 @@ s32 ftLib_8008746C(HSD_GObj* gobj)
     }
 
 #ifndef MUST_MATCH
-    return modCostumeVoice_Map(fp, fp->ft_data->x4C_sfx->x34);
+    return modCostumeVoiceMark(
+        fp, modCostumeVoiceMap(fp, fp->ft_data->x4C_sfx->x34));
 #else
     return fp->ft_data->x4C_sfx->x34;
 #endif

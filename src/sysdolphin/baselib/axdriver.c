@@ -9,6 +9,9 @@
 #include <dolphin/axfx.h>
 #include <dolphin/dvd.h>
 #include <dolphin/os.h>
+#ifndef MUST_MATCH
+#include <mod/costumes/costumevoice.h>
+#endif
 
 static HSD_SM AXDriver_804C45A0[0x60];
 static HSD_SM* AXDriver_804C5920[0x40];
@@ -382,7 +385,11 @@ void AXDriverInterp(HSD_SM* v)
             break;
         case 1:
             v->flags |= 1;
+#ifndef MUST_MATCH
+            v->fid = (v->flags & kCostumeVoiceFlag) ? v->x16 : *v->cmd_stream;
+#else
             v->fid = *v->cmd_stream;
+#endif
             break;
         case 4:
             v->flags |= 2;
@@ -585,6 +592,9 @@ int HSD_AudioSFXStartParam(int sound_id, u8 volume, u8 pan, int track,
     int bank_idx;
     int bank_mem;
     bool enabled;
+#ifndef MUST_MATCH
+    u16 clip = modCostumeVoiceSample(&sound_id);
+#endif
 
     bank_idx = sound_id / 10000;
     bank_mem = sound_id % 10000;
@@ -639,6 +649,12 @@ int HSD_AudioSFXStartParam(int sound_id, u8 volume, u8 pan, int track,
     v->track = track;
     v->itdflag = channel;
     v->flags |= 0x30000;
+#ifndef MUST_MATCH
+    if (clip != 0) {
+        v->x16 = clip;
+        v->flags |= kCostumeVoiceFlag;
+    }
+#endif
 
     if (vidhigh & 0xFE000000) {
         OSReport("vidhigh exceeds the max value\n");

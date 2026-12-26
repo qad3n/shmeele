@@ -55,7 +55,7 @@ HSD_GObj* gmTitle_801A12C4(void)
                        model_desc_0.matanim_joint,
                        model_desc_0.shapeanim_joint);
 #ifndef MUST_MATCH
-    modTitleLogo_Apply(jobj);
+    modTitleLogoApply(jobj);
 #endif
     HSD_JObjReqAnimAll(jobj, loop_settings_0.loop_frame);
     HSD_JObjAnimAll(jobj);
@@ -151,7 +151,7 @@ HSD_GObj* gmTitle_801A165C(void)
                        model_desc_0.matanim_joint,
                        model_desc_0.shapeanim_joint);
 #ifndef MUST_MATCH
-    modTitleLogo_Apply(jobj);
+    modTitleLogoApply(jobj);
 #endif
     if (isActiveTitle()) {
         bg_initialized = GX_FALSE;
@@ -248,7 +248,7 @@ HSD_Archive* gmTitle_801A1AC0(void)
     const char usd[] = "GmTtAll.usd";
 
 #ifndef MUST_MATCH
-    modTitleLogo_Load();
+    modTitleLogoLoad();
 #endif
     return lbArchive_LoadSymbols(
         lbLang_IsSettingUS() ? usd : dat, &model_desc_0.joint,

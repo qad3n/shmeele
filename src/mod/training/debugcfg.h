@@ -1,57 +1,80 @@
-#ifndef MOD_DEBUGCFG_H
-#define MOD_DEBUGCFG_H
+#ifndef MOD_TRAINING_DEBUGCFG_H
+#define MOD_TRAINING_DEBUGCFG_H
 
 #include <Runtime/platform.h>
 
 #include <dolphin/types.h>
 
-typedef enum ModSetting {
-    ModSetting_InputDisplay,
-    ModSetting_HitboxDisplay,
-    ModSetting_FrameData,
-    ModSetting_LedgeInfo,
-    ModSetting_FrameStep,
-    ModSetting_Combo,
-    ModSetting_Count,
+typedef enum ModSetting
+{
+	ModSettingInputDisplay,
+	ModSettingHitboxDisplay,
+	ModSettingFrameData,
+	ModSettingLedgeInfo,
+	ModSettingFrameStep,
+	ModSettingCombo,
+	ModSettingLaunch,
+	ModSettingTech,
+	ModSettingCount,
 } ModSetting;
 
-typedef enum ModInputLevel {
-    ModInput_Off,
-    ModInput_On,
-} ModInputLevel;
+typedef enum ModInput
+{
+	ModInputOff,
+	ModInputOn,
+} ModInput;
 
-typedef enum ModHitboxLevel {
-    ModHitbox_Off,
-    ModHitbox_Active,
-    ModHitbox_Always,
-} ModHitboxLevel;
+typedef enum ModHitbox
+{
+	ModHitboxOff,
+	ModHitboxActive,
+	ModHitboxAlways,
+} ModHitbox;
 
-typedef enum ModFrameDataLevel {
-    ModFrameData_Off,
-    ModFrameData_Basic,
-    ModFrameData_Full,
-} ModFrameDataLevel;
+typedef enum ModFrameData
+{
+	ModFrameDataOff,
+	ModFrameDataBasic,
+	ModFrameDataFull,
+} ModFrameData;
 
-typedef enum ModLedgeInfoLevel {
-    ModLedgeInfo_Off,
-    ModLedgeInfo_On,
-    ModLedgeInfo_Boxes,
-} ModLedgeInfoLevel;
+typedef enum ModLedgeInfo
+{
+	ModLedgeInfoOff,
+	ModLedgeInfoOn,
+	ModLedgeInfoBoxes,
+} ModLedgeInfo;
 
-typedef enum ModFrameStepLevel {
-    ModFrameStep_Off,
-    ModFrameStep_On,
-} ModFrameStepLevel;
+typedef enum ModFrameStep
+{
+	ModFrameStepOff,
+	ModFrameStepOn,
+} ModFrameStep;
 
-typedef enum ModComboLevel {
-    ModCombo_Off,
-    ModCombo_On,
-} ModComboLevel;
+typedef enum ModCombo
+{
+	ModComboOff,
+	ModComboOn,
+} ModCombo;
 
-u8 modDebugCfg_Get(ModSetting setting);
-void modDebugCfg_Set(ModSetting setting, u8 value);
-u8 modDebugCfg_ValueCount(ModSetting setting);
-bool modDebugCfg_Applies(void);
-bool modDebugCfg_IsTraining(void);
+typedef enum ModLaunch
+{
+	ModLaunchOff,
+	ModLaunchPath,
+	ModLaunchFull,
+} ModLaunch;
+
+typedef enum ModTech
+{
+	ModTechOff,
+	ModTechOn,
+} ModTech;
+
+u8 modDebugCfgValue(ModSetting setting);
+void modDebugCfgSet(ModSetting setting, u8 value);
+u8 modDebugCfgCount(ModSetting setting);
+bool modDebugCfgApplies(void);
+void modDebugCfgReport(void);
+bool modDebugCfgTraining(void);
 
 #endif

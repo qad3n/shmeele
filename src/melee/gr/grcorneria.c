@@ -690,12 +690,12 @@ void grCorneria_801DD9A8(Ground_GObj* gobj)
                                  speed);
 
 #ifndef MUST_MATCH
-        if (modHazards_IsActive(St_Kind_Corneria))
+        if (modHazardsActive(St_Kind_Corneria))
 #endif
             grCorneria_801E1348(gobj);
         grCorneria_801E0E40();
 #ifndef MUST_MATCH
-        if (modHazards_IsActive(St_Kind_Corneria))
+        if (modHazardsActive(St_Kind_Corneria))
 #endif
             grCorneria_801DCE1C();
     }

@@ -1,8 +1,8 @@
-#ifndef MOD_DEBUGDRAW_H
-#define MOD_DEBUGDRAW_H
+#ifndef MOD_TRAINING_DEBUGDRAW_H
+#define MOD_TRAINING_DEBUGDRAW_H
 
 #include <Runtime/platform.h>
 
-void modDebugDraw_World(void);
+void modDebugDrawWorld(void);
 
 #endif

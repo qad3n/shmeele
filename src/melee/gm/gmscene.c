@@ -310,7 +310,7 @@ void gm_801A4D34(void (*on_frame)(void), UNUSED GameSceneInfo* info)
                 gm_801A4970(&temp_r25->unk_10.db_input);
             }
 #ifndef MUST_MATCH
-            modFrameStep_Poll();
+            modFrameStepPoll();
 #endif
             if (gm_801A46B8(0) || !gm_GetDbPauseFlag(0)) {
                 temp_r25->unk_10.unk_38_0 = true;

@@ -114,7 +114,7 @@ Fighter_GObj* ftDemo_CreateFighter(plAllocInfo2* alloc_info)
         }
         ftColl_8007B320(gobj);
 #ifndef MUST_MATCH
-        modCostumeAcc_Create(gobj);
+        modCostumeAccCreate(gobj);
 #endif
         fp->x890_cameraBox = Camera_80029020();
         lbShadow_8000ED54(&fp->x20A4, gobj->hsd_obj);

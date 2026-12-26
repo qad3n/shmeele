@@ -510,7 +510,7 @@ static inline void grFourside_801F3894_inline(Ground_GObj* gobj, Ground* gp,
             }
             if (prob != 0 && HSD_Randi(prob) == 0
 #ifndef MUST_MATCH
-                && modHazards_IsActive(St_Kind_Fourside)
+                && modHazardsActive(St_Kind_Fourside)
 #endif
             )
             {

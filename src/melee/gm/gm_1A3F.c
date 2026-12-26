@@ -91,7 +91,7 @@ void preloadState(GameModeState* state)
 
     lbDvd_80018CF4(state->preload);
 #ifndef MUST_MATCH
-    if (!modLabel_OpenHeap(state->info.scene_kind))
+    if (!modLabelOpenHeap(state->info.scene_kind))
 #endif
     switch (state->info.scene_kind) {
     case GS_STAFFROLL:
@@ -201,8 +201,8 @@ void gm_801A4014(GameMode* mode)
     }
     gm_801A4D34(scene->on_frame, info);
 #else
-    modRecover_Run(scene, info);
-    modCostumeArt_CloseCss();
+    modRecoverRun(scene, info);
+    modCostumeArtCloseCss();
 #endif
     if (!gmMainLib_8046B0F0.resetting && scene->on_exit != NULL) {
         scene->on_exit(info->exit_data);
@@ -221,7 +221,7 @@ void gm_801A4014(GameMode* mode)
             sm->routing.curr_state_id = nextState(mode->states);
         }
 #ifndef MUST_MATCH
-        sm->routing.curr_state_id = modStageFirst_RouteState(
+        sm->routing.curr_state_id = modStageFirstRoute(
             mode->kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
 #endif
     }
@@ -360,9 +360,9 @@ u8 runGameMode(u8 mode_kind)
         mode->on_load();
     }
 #ifndef MUST_MATCH
-    sm->routing.curr_state_id = modStageFirst_RouteState(
+    sm->routing.curr_state_id = modStageFirstRoute(
         mode_kind, sm->routing.prev_state_id, sm->routing.curr_state_id);
-    modCostumeList_Sync(mode_kind);
+    modCostumeListSync(mode_kind);
 #endif
     while (!sm->pending_mode_change) {
         if (state_machine.get_override != NULL &&
@@ -417,7 +417,7 @@ void gm_801A4510(void)
         u8 next_mode = runGameMode(state_machine.routing.curr_mode);
 #ifndef MUST_MATCH
 #ifdef MOD_STAGE_SMOKE
-        next_mode = modSmoke_Mode(next_mode);
+        next_mode = modSmokeMode(next_mode);
 #endif
 #endif
         if (gmMainLib_8046B0F0.resetting) {

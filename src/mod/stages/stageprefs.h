@@ -1,11 +1,11 @@
-#ifndef MOD_STAGEPREFS_H
-#define MOD_STAGEPREFS_H
+#ifndef MOD_STAGES_STAGEPREFS_H
+#define MOD_STAGES_STAGEPREFS_H
 
 #include <Runtime/platform.h>
 
-bool modStagePrefs_InRandom(s32 index);
-void modStagePrefs_SetInRandom(s32 index, bool on);
-bool modStagePrefs_HasHazards(s32 index);
-void modStagePrefs_SetHazards(s32 index, bool on);
+bool modStagePrefsInRandom(s32 index);
+void modStagePrefsSetRandom(s32 index, bool on);
+bool modStagePrefsHazards(s32 index);
+void modStagePrefsSetHazards(s32 index, bool on);
 
 #endif

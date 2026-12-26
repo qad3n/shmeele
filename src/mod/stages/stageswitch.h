@@ -1,15 +1,15 @@
-#ifndef MOD_STAGESWITCH_H
-#define MOD_STAGESWITCH_H
+#ifndef MOD_STAGES_STAGESWITCH_H
+#define MOD_STAGES_STAGESWITCH_H
 
 #include <Runtime/platform.h>
 
-void modStageSwitch_Open(void);
-bool modStageSwitch_Flip(void* data, u32 buttons, const u8* order);
-void modStageSwitch_Close(void);
-u16 modStageSwitch_Kind(u8 idx);
-bool modStageSwitch_IsModPage(void);
-bool modStageSwitch_IsSelectable(u16 kind, bool hazards);
-bool modStageSwitch_IsOn(u8 idx, bool hazards);
-void modStageSwitch_SetOn(u8 idx, bool hazards, u8 on);
+void modStageSwitchOpen(void);
+bool modStageSwitchFlip(void* data, u32 buttons, const u8* order);
+void modStageSwitchClose(void);
+u16 modStageSwitchKind(u8 index);
+bool modStageSwitchModPage(void);
+bool modStageSwitchSelectable(u16 kind, bool hazards);
+bool modStageSwitchOn(u8 index, bool hazards);
+void modStageSwitchSetOn(u8 index, bool hazards, u8 on);
 
 #endif

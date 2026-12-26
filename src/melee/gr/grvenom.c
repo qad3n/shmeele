@@ -734,7 +734,7 @@ void grVenom_80204284(Ground_GObj* gobj)
 
     lb_800115F4();
 #ifndef MUST_MATCH
-    if (modHazards_IsActive(St_Kind_Venom))
+    if (modHazardsActive(St_Kind_Venom))
 #endif
         grVenom_8020362C();
     Ground_UpdateMapColl(gobj);

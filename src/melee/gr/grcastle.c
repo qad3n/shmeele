@@ -712,7 +712,7 @@ void grCastle_801CE19C(Ground_GObj* gobj)
     PAD_STACK(4);
     if (gp->u.castle3.xDE_b0
 #ifndef MUST_MATCH
-        && modHazards_IsActive(St_Kind_Castle)
+        && modHazardsActive(St_Kind_Castle)
 #endif
     )
     {

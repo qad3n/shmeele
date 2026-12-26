@@ -568,7 +568,7 @@ static inline void grOldPupupu_Advance(Ground_GObj* gobj)
     }
     gp->u.oldpupupu.xC8 = grOp_803E67D8[gp->u.oldpupupu.xC4];
 #ifndef MUST_MATCH
-    if (!modHazards_IsActive(St_Kind_OldPupupu)) {
+    if (!modHazardsActive(St_Kind_OldPupupu)) {
         gp->u.oldpupupu.xC8 = 0;
     }
 #endif

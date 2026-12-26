@@ -4017,7 +4017,7 @@ static void fn_800301D0(HSD_GObj* gobj, intptr_t arg1)
             }
         }
 #ifndef MUST_MATCH
-        modDebugDraw_World();
+        modDebugDrawWorld();
 #endif
         HSD_CObjEndCurrent();
     }

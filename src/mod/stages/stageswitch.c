@@ -2,345 +2,342 @@
 
 #include "stagelist.h"
 #include "stageprefs.h"
-#include <dolphin/os.h>
 #include <melee/gm/gm_1601.h>
 #include <melee/lb/lb_00B0.h>
 #include <melee/mn/inlines.h>
 #include <melee/mn/mnmain.h>
 #include <mod/core/label.h>
+#include <mod/core/log.h>
 #include <mod/rules/hazardlist.h>
 #include <sysdolphin/baselib/jobj.h>
 #include <sysdolphin/baselib/sislib.h>
 
-/* mirrors MnStageSwData in mnstagesw.c */
-typedef struct modStageSwitch_Data {
-    /* +00 */ u8 menu;
-    /* +01 */ u8 hover;
-    /* +02 */ u8 states[29];
-    /* +1F */ u8 state;
-    /* +20 */ HSD_JObj* joints[6];
-    /* +38 */ u8 pad[8];
-    /* +40 */ HSD_Text* texts[29];
-} modStageSwitch_Data;
+#define kRows 29
+#define kColumnRows 15
+#define kLeftColumn 3
+#define kRightColumn 5
+#define kToggleJoint 2
+#define kHoverJoint 3
+#define kNoRow (-1)
+// the vanilla names carry this scale inside their own text data
+#define kNameScale (138.0f / 256.0f)
+#define kInputLeft (1 << 2)
+#define kInputRight (1 << 3)
 
-enum {
-    ROWS = 29,
-    COLUMN_ROWS = 15,
-    LEFT_COLUMN = 3,
-    RIGHT_COLUMN = 5,
-    TOGGLE_JOINT = 2,
-    HOVER_JOINT = 3
-};
-
-#define MENU_FONT 0
-#define PAGE_VANILLA 0
-#define NO_ROW (-1)
-/* the vanilla names carry this scale inside their own text data */
-#define NAME_SCALE (138.0f / 256.0f)
-#define INPUT_LEFT (1 << 2)
-#define INPUT_RIGHT (1 << 3)
-
-static u8 modStageSwitch_page;
-static s32 modStageSwitch_first;
-static s32 modStageSwitch_shown;
-static const u8* modStageSwitch_order;
-static HSD_Text* modStageSwitch_texts[ROWS];
-
-static s32 modStageSwitch_Pages(void)
+// mirrors MnStageSwData in mnstagesw.c
+typedef struct Data
 {
-    return modStageList_Pages(ROWS);
+	/* +00 */ u8 menu;
+	/* +01 */ u8 hover;
+	/* +02 */ u8 states[kRows];
+	/* +1F */ u8 state;
+	/* +20 */ HSD_JObj* joints[6];
+	/* +38 */ u8 pad[8];
+	/* +40 */ HSD_Text* texts[kRows];
+} Data;
+
+static u8 g_page;
+static s32 g_first;
+static s32 g_shown;
+static const u8* g_order;
+static HSD_Text* g_texts[kRows];
+
+static s32 countPages(void) { return modStageListPages(kRows); }
+
+static void turn(u8 page)
+{
+	g_page = page;
+	g_shown = 0;
+
+	if (page != kStageVanillaPage)
+		g_shown = modStageListPage(kRows, page - 1, &g_first);
 }
 
-static void modStageSwitch_Turn(u8 page)
+static s32 findRow(u8 index)
 {
-    modStageSwitch_page = page;
-    modStageSwitch_shown = 0;
-    if (page != PAGE_VANILLA) {
-        modStageSwitch_shown =
-            modStageList_Page(ROWS, page - 1, &modStageSwitch_first);
-    }
+	s32 row;
+
+	for (row = 0; row < kRows; row++)
+	{
+		if (g_order[row] == index)
+			return row;
+	}
+
+	return kNoRow;
 }
 
-static s32 modStageSwitch_Row(u8 idx)
+static s32 stageAt(s32 row)
 {
-    s32 row;
+	if (row >= g_shown)
+		return modStageListCount();
 
-    for (row = 0; row < ROWS; row++) {
-        if (modStageSwitch_order[row] == idx) {
-            return row;
-        }
-    }
-    return NO_ROW;
+	return g_first + row;
 }
 
-/* list index a row shows on the open mod page, past the list when empty */
-static s32 modStageSwitch_Stage(s32 row)
+static bool selectable(s32 row) { return modHazardListSelectable(modStageSwitchKind(g_order[row])); }
+
+static s32 countSelectable(void)
 {
-    if (row >= modStageSwitch_shown) {
-        return modStageList_Count();
-    }
-    return modStageSwitch_first + row;
+	s32 count = 0;
+	s32 row;
+
+	for (row = 0; row < kRows; row++)
+	{
+		if (selectable(row))
+			count++;
+	}
+
+	return count;
 }
 
-static bool modStageSwitch_RowSelectable(s32 row)
+static HSD_JObj* rowJoint(Data* data, s32 row)
 {
-    return modHazardList_IsSelectable(
-        modStageSwitch_Kind(modStageSwitch_order[row]));
+	HSD_JObj* jobj;
+	s32 first;
+	s32 i;
+
+	if (row < kColumnRows)
+	{
+		jobj = HSD_JObjGetChild(data->joints[kLeftColumn]);
+		first = 0;
+	}
+	else
+	{
+		jobj = HSD_JObjGetChild(data->joints[kRightColumn]);
+		first = kColumnRows;
+	}
+
+	for (i = first; i < row; i++)
+		jobj = HSD_JObjGetNext(jobj);
+
+	return jobj;
 }
 
-static s32 modStageSwitch_CountSelectable(void)
+static void freeTexts(void)
 {
-    s32 count = 0;
-    s32 row;
+	s32 row;
 
-    for (row = 0; row < ROWS; row++) {
-        if (modStageSwitch_RowSelectable(row)) {
-            count++;
-        }
-    }
-    return count;
+	for (row = 0; row < kRows; row++)
+		modLabelFree(&g_texts[row]);
 }
 
-static HSD_JObj* modStageSwitch_RowJoint(modStageSwitch_Data* data, s32 row)
+static HSD_Text* copyText(HSD_Text* vanilla, const char* name)
 {
-    HSD_JObj* jobj;
-    s32 first;
-    s32 i;
+	HSD_Text* text = modLabelCreateBlank(kLabelMenuFont, mn_804D6BB5, vanilla->font_size.x, vanilla->font_size.y);
 
-    if (row < COLUMN_ROWS) {
-        jobj = HSD_JObjGetChild(data->joints[LEFT_COLUMN]);
-        first = 0;
-    } else {
-        jobj = HSD_JObjGetChild(data->joints[RIGHT_COLUMN]);
-        first = COLUMN_ROWS;
-    }
-    for (i = first; i < row; i++) {
-        jobj = HSD_JObjGetNext(jobj);
-    }
-    return jobj;
+	text->pos_x = vanilla->pos_x;
+	text->pos_y = vanilla->pos_y;
+	text->pos_z = vanilla->pos_z;
+	text->box_size_x = vanilla->box_size_x;
+	text->box_size_y = vanilla->box_size_y;
+	text->default_alignment = vanilla->default_alignment;
+	text->default_fitting = vanilla->default_fitting;
+	text->text_color = vanilla->text_color;
+	text->x34.x = kNameScale;
+	text->x34.y = kNameScale;
+
+	// the line height is measured before the line sets its own scale
+	text->x80 = text->x34;
+
+	// a right aligned line ends at its own x origin and not the box end
+	HSD_SisLib_803A6B98(text, vanilla->box_size_x, 0.0f, "%s", name);
+	return text;
 }
 
-static void modStageSwitch_FreeTexts(void)
+static void showNames(Data* data)
 {
-    s32 row;
+	bool modded = g_page != kStageVanillaPage;
+	s32 row;
 
-    for (row = 0; row < ROWS; row++) {
-        modLabel_Free(&modStageSwitch_texts[row]);
-    }
+	freeTexts();
+
+	for (row = 0; row < kRows; row++)
+	{
+		s32 stage;
+
+		data->texts[row]->hidden = modded;
+		stage = stageAt(row);
+		if (!modded || stage >= modStageListCount())
+			continue;
+
+		g_texts[row] = copyText(data->texts[row], modStageListName(stage));
+
+		if (!selectable(row))
+			modHazardListDim(g_texts[row]);
+	}
 }
 
-static HSD_Text* modStageSwitch_CopyText(HSD_Text* vanilla, const char* name)
+// toggles have to reach the save before the page changes
+static void save(Data* data)
 {
-    HSD_Text* text = modLabel_CreateBlank(
-        MENU_FONT, mn_804D6BB5, vanilla->font_size.x, vanilla->font_size.y);
+	s32 row;
 
-    text->pos_x = vanilla->pos_x;
-    text->pos_y = vanilla->pos_y;
-    text->pos_z = vanilla->pos_z;
-    text->box_size_x = vanilla->box_size_x;
-    text->box_size_y = vanilla->box_size_y;
-    text->default_alignment = vanilla->default_alignment;
-    text->default_fitting = vanilla->default_fitting;
-    text->text_color = vanilla->text_color;
-    text->x34.x = NAME_SCALE;
-    text->x34.y = NAME_SCALE;
-    /* the line height is measured before the line sets its own scale */
-    text->x80 = text->x34;
-    /* a right aligned line ends at its own x origin and not the box end */
-    HSD_SisLib_803A6B98(text, vanilla->box_size_x, 0.0f, "%s", name);
-    return text;
+	for (row = 0; row < kRows; row++)
+	{
+		if (selectable(row))
+			modHazardListSetStage(g_order[row], data->states[row]);
+	}
 }
 
-/* vanilla names hide on a mod page and the mod page draws its own */
-static void modStageSwitch_ShowNames(modStageSwitch_Data* data)
+static void showRows(Data* data, s32 hover)
 {
-    bool mod_page = modStageSwitch_page != PAGE_VANILLA;
-    s32 stage;
-    s32 row;
+	s32 row;
 
-    modStageSwitch_FreeTexts();
-    for (row = 0; row < ROWS; row++) {
-        data->texts[row]->hidden = mod_page;
-        stage = modStageSwitch_Stage(row);
-        if (!mod_page || stage >= modStageList_Count()) {
-            continue;
-        }
-        modStageSwitch_texts[row] = modStageSwitch_CopyText(
-            data->texts[row], modStageList_Name(stage));
-        if (!modStageSwitch_RowSelectable(row)) {
-            modHazardList_DimText(modStageSwitch_texts[row]);
-        }
-    }
+	for (row = 0; row < kRows; row++)
+	{
+		HSD_JObj* jobj = rowJoint(data, row);
+		HSD_JObj* part;
+
+		data->states[row] = 0;
+
+		if (!selectable(row))
+		{
+			HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
+			continue;
+		}
+
+		data->states[row] = modHazardListStageOn(g_order[row]) != 0;
+		HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
+		lb_80011E24(jobj, &part, kToggleJoint, -1);
+		HSD_JObjReqAnimAll(part, data->states[row]);
+		HSD_JObjAnimAll(part);
+
+		if (row != hover)
+		{
+			lb_80011E24(jobj, &part, kHoverJoint, -1);
+			HSD_JObjSetFlagsAll(part, JOBJ_HIDDEN);
+		}
+	}
 }
 
-/* toggles go back to the save before the page changes */
-static void modStageSwitch_Store(modStageSwitch_Data* data)
+static s32 nearest(s32 row)
 {
-    s32 row;
+	s32 step;
 
-    for (row = 0; row < ROWS; row++) {
-        if (modStageSwitch_RowSelectable(row)) {
-            modHazardList_SetStageOn(modStageSwitch_order[row],
-                                     data->states[row]);
-        }
-    }
+	for (step = 0; step < kRows; step++)
+	{
+		if (row - step >= 0 && selectable(row - step))
+			return row - step;
+		if (row + step < kRows && selectable(row + step))
+			return row + step;
+	}
+
+	return kNoRow;
 }
 
-static void modStageSwitch_ShowRows(modStageSwitch_Data* data, s32 hover)
+// pages with nothing to toggle are skipped so the cursor always lands
+static s32 next(s32 step)
 {
-    HSD_JObj* jobj;
-    HSD_JObj* part;
-    s32 row;
+	s32 pages = countPages() + 1;
+	u8 page = g_page;
+	s32 i;
 
-    for (row = 0; row < ROWS; row++) {
-        jobj = modStageSwitch_RowJoint(data, row);
-        data->states[row] = 0;
-        if (!modStageSwitch_RowSelectable(row)) {
-            HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
-            continue;
-        }
-        data->states[row] =
-            modHazardList_IsStageOn(modStageSwitch_order[row]) != 0;
-        HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
-        lb_80011E24(jobj, &part, TOGGLE_JOINT, -1);
-        HSD_JObjReqAnimAll(part, data->states[row]);
-        HSD_JObjAnimAll(part);
-        if (row != hover) {
-            lb_80011E24(jobj, &part, HOVER_JOINT, -1);
-            HSD_JObjSetFlagsAll(part, JOBJ_HIDDEN);
-        }
-    }
+	for (i = 1; i < pages; i++)
+	{
+		turn((page + step * i + pages) % pages);
+
+		if (countSelectable() != 0)
+			return g_page;
+	}
+
+	turn(page);
+	return page;
 }
 
-/* the nearest selectable row to where the cursor left the old page */
-static s32 modStageSwitch_Nearest(s32 row)
+void modStageSwitchOpen(void)
 {
-    s32 step;
+	s32 row;
 
-    for (step = 0; step < ROWS; step++) {
-        if (row - step >= 0 && modStageSwitch_RowSelectable(row - step)) {
-            return row - step;
-        }
-        if (row + step < ROWS && modStageSwitch_RowSelectable(row + step)) {
-            return row + step;
-        }
-    }
-    return NO_ROW;
+	modStageListLoad();
+	turn(kStageVanillaPage);
+
+	for (row = 0; row < kRows; row++)
+		g_texts[row] = NULL;
 }
 
-/* pages with nothing to toggle are skipped so the cursor always lands */
-static s32 modStageSwitch_Next(s32 step)
+bool modStageSwitchFlip(void* data, u32 buttons, const u8* order)
 {
-    s32 pages = modStageSwitch_Pages() + 1;
-    u8 page = modStageSwitch_page;
-    s32 i;
+	Data* menu = data;
+	u8 hover = mn_804A04F0.hovered_selection;
+	u8 page = g_page;
+	s32 row;
+	s32 step;
 
-    for (i = 1; i < pages; i++) {
-        modStageSwitch_Turn((page + step * i + pages) % pages);
-        if (modStageSwitch_CountSelectable() != 0) {
-            return modStageSwitch_page;
-        }
-    }
-    modStageSwitch_Turn(page);
-    return page;
+	if ((buttons & kInputRight) != 0 && hover >= kColumnRows)
+	{
+		step = 1;
+		row = hover - kColumnRows;
+	}
+	else if ((buttons & kInputLeft) != 0 && hover < kColumnRows)
+	{
+		step = -1;
+		row = hover + kColumnRows < kRows ? hover + kColumnRows : kRows - 1;
+	}
+	else
+		return false;
+
+	if (countPages() == 0)
+		return false;
+
+	g_order = order;
+	save(menu);
+
+	if (next(step) == page)
+		return false;
+
+	row = nearest(row);
+	showRows(menu, row);
+	showNames(menu);
+	mn_804A04F0.hovered_selection = row;
+	mn_804A04F0.confirmed_selection = menu->states[row];
+	sfxMove();
+	modLogDebug("stage switch page %d of %d", g_page, countPages());
+	return true;
 }
 
-void modStageSwitch_Open(void)
+void modStageSwitchClose(void)
 {
-    s32 row;
-
-    modStageList_Load();
-    modStageSwitch_Turn(PAGE_VANILLA);
-    for (row = 0; row < ROWS; row++) {
-        modStageSwitch_texts[row] = NULL;
-    }
+	freeTexts();
+	turn(kStageVanillaPage);
 }
 
-/* right off the right column or left off the left column turns the page */
-bool modStageSwitch_Flip(void* data, u32 buttons, const u8* order)
+u16 modStageSwitchKind(u8 index)
 {
-    modStageSwitch_Data* menu = data;
-    u8 hover = mn_804A04F0.hovered_selection;
-    u8 page = modStageSwitch_page;
-    s32 row;
-    s32 step;
+	if (g_page == kStageVanillaPage)
+		return gm_801641CC(index);
 
-    if ((buttons & INPUT_RIGHT) && hover >= COLUMN_ROWS) {
-        step = 1;
-        row = hover - COLUMN_ROWS;
-    } else if ((buttons & INPUT_LEFT) && hover < COLUMN_ROWS) {
-        step = -1;
-        row = hover + COLUMN_ROWS < ROWS ? hover + COLUMN_ROWS : ROWS - 1;
-    } else {
-        return false;
-    }
-    if (modStageSwitch_Pages() == 0) {
-        return false;
-    }
-    modStageSwitch_order = order;
-    modStageSwitch_Store(menu);
-    if (modStageSwitch_Next(step) == page) {
-        return false;
-    }
-    row = modStageSwitch_Nearest(row);
-    modStageSwitch_ShowRows(menu, row);
-    modStageSwitch_ShowNames(menu);
-    mn_804A04F0.hovered_selection = row;
-    mn_804A04F0.confirmed_selection = menu->states[row];
-    sfxMove();
-    OSReport("mod: stage switch page %d of %d\n", modStageSwitch_page,
-             modStageSwitch_Pages());
-    return true;
+	return modStageListKind(stageAt(findRow(index)));
 }
 
-void modStageSwitch_Close(void)
+bool modStageSwitchModPage(void) { return g_page != kStageVanillaPage; }
+
+// in the hazards list only stages that keep their base hazards toggle
+bool modStageSwitchSelectable(u16 kind, bool hazards)
 {
-    modStageSwitch_FreeTexts();
-    modStageSwitch_Turn(PAGE_VANILLA);
+	const StageRow* row = modStageListFind(kind);
+
+	return row != NULL && (!hazards || (row->flags & kStageHazards) != 0);
 }
 
-u16 modStageSwitch_Kind(u8 idx)
+bool modStageSwitchOn(u8 index, bool hazards)
 {
-    if (modStageSwitch_page == PAGE_VANILLA) {
-        return gm_801641CC(idx);
-    }
-    return modStageList_Kind(modStageSwitch_Stage(modStageSwitch_Row(idx)));
+	s32 stage = modStageListIndex(modStageSwitchKind(index));
+
+	if (stage < 0)
+		return false;
+
+	return hazards ? modStagePrefsHazards(stage) : modStagePrefsInRandom(stage);
 }
 
-bool modStageSwitch_IsModPage(void)
+void modStageSwitchSetOn(u8 index, bool hazards, u8 on)
 {
-    return modStageSwitch_page != PAGE_VANILLA;
-}
+	s32 stage = modStageListIndex(modStageSwitchKind(index));
 
-/* in the hazards list only stages that keep their base hazards toggle */
-bool modStageSwitch_IsSelectable(u16 kind, bool hazards)
-{
-    const modStageList_Row* row = modStageList_Find(kind);
+	if (stage < 0)
+		return;
 
-    return row != NULL && (!hazards || (row->flags & MOD_STAGE_HAZARDS));
-}
-
-bool modStageSwitch_IsOn(u8 idx, bool hazards)
-{
-    s32 stage = modStageList_Index(modStageSwitch_Kind(idx));
-
-    if (stage < 0) {
-        return false;
-    }
-    return hazards ? modStagePrefs_HasHazards(stage)
-                   : modStagePrefs_InRandom(stage);
-}
-
-void modStageSwitch_SetOn(u8 idx, bool hazards, u8 on)
-{
-    s32 stage = modStageList_Index(modStageSwitch_Kind(idx));
-
-    if (stage < 0) {
-        return;
-    }
-    if (hazards) {
-        modStagePrefs_SetHazards(stage, on);
-    } else {
-        modStagePrefs_SetInRandom(stage, on);
-    }
+	if (hazards)
+		modStagePrefsSetHazards(stage, on);
+	else
+		modStagePrefsSetRandom(stage, on);
 }

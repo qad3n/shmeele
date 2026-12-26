@@ -198,7 +198,7 @@ void onEnterDebugVs(GameModeState* state)
     gm_LoadAnnouncer();
 #ifndef MUST_MATCH
 #ifdef MOD_STAGE_SMOKE
-    modSmoke_Setup(start);
+    modSmokeSetup(start);
 #endif
 #endif
 }

@@ -4,9 +4,7 @@
 
 #include <melee/gm/types.h>
 
-/* the mod build turns the game's own ASSERT_SIZE checks off, and the save
- * bits the mod uses are only padding while every vanilla field keeps its
- * offset, so a field that moves stops the build here */
+// ASSERT_SIZE is off in the mod build so a save field that moves has to stop the build here
 STATIC_ASSERT(sizeof(struct GamePrefs) == 0x20);
 STATIC_ASSERT(offsetof(struct GamePrefs, stage_first) == 0x1);
 STATIC_ASSERT(offsetof(struct GamePrefs, hitbox_display) == 0x2);

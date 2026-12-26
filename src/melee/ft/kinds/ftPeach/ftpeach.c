@@ -424,7 +424,7 @@ void ftPe_Init_OnDeath(HSD_GObj* gobj)
     ftParts_80074A4C(gobj, 4, 0);
 
 #ifndef MUST_MATCH
-    switch (modCostumeAcc_PartsIndex(fp)) {
+    switch (modCostumeAccPartsIndex(fp)) {
 #else
     switch (fp->costume_id) {
 #endif

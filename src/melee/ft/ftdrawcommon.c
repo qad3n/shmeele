@@ -256,7 +256,7 @@ void ftDrawCommon_800805C8(HSD_GObj* gobj, s32 arg1, bool arg2)
             ftData_UnkMtxFunc0[fighter->kind](gobj, arg1, mtx);
         }
 #ifndef MUST_MATCH
-        modCostumeAcc_Draw(gobj, arg1, mtx);
+        modCostumeAccDraw(gobj, arg1, mtx);
 #endif
         ftCo_800C8AF0(fighter);
         ftCo_8009F7F8(fighter);
@@ -305,7 +305,7 @@ void ftDrawCommon_80080C28(HSD_GObj* gobj, intptr_t flag_index)
                 ftData_UnkMtxFunc0[fighter->kind](gobj, flag_index, vmtx);
             }
 #ifndef MUST_MATCH
-            modCostumeAcc_Draw(gobj, flag_index, vmtx);
+            modCostumeAccDraw(gobj, flag_index, vmtx);
 #endif
             ftCo_800C8AF0(fighter);
             ftCo_8009F7F8(fighter);

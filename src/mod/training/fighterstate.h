@@ -1,34 +1,40 @@
-#ifndef MOD_FIGHTERSTATE_H
-#define MOD_FIGHTERSTATE_H
+#ifndef MOD_TRAINING_FIGHTERSTATE_H
+#define MOD_TRAINING_FIGHTERSTATE_H
 
 #include <Runtime/platform.h>
 
 #include <melee/ft/forward.h>
+#include <melee/lb/forward.h>
 
 #include <sysdolphin/baselib/controller.h>
 
-#define NO_FRAMES -1
+#define kFighterNoFrames (-1)
+#define kFighterNoPlayer (-1)
 
-typedef struct MotionRange {
-    s32 first;
-    s32 last;
+typedef struct MotionRange
+{
+	s32 first;
+	s32 last;
 } MotionRange;
 
-Fighter* modFighterState_Get(s32 slot);
-bool modFighterState_InRange(const MotionRange* range, s32 motion);
-bool modFighterState_InHitstun(Fighter* fp);
-s32 modFighterState_HitstunLeft(Fighter* fp);
-bool modFighterState_IsStunned(Fighter* fp);
-bool modFighterState_CanAct(Fighter* fp);
-bool modFighterState_Reeling(Fighter* fp);
-Fighter* modFighterState_Grabber(Fighter* fp);
-bool modFighterState_HitActive(Fighter* fp);
-HSD_Pad modFighterState_BusyInputs(Fighter* fp);
-s32 modFighterState_IntangibleLeft(Fighter* fp);
-s32 modFighterState_InvincibleLeft(Fighter* fp);
-bool modFighterState_ScriptIntangible(Fighter* fp);
-s32 modFighterState_HangLeft(Fighter* fp);
-s32 modFighterState_RegrabLeft(Fighter* fp);
-bool modFighterState_LedgeTaken(Fighter* fp);
+Fighter* modFighterStateFind(s32 slot);
+bool modFighterStateInRange(const MotionRange* range, s32 motion);
+bool modFighterStateInHitstun(Fighter* fighter);
+s32 modFighterStateHitstunLeft(Fighter* fighter);
+bool modFighterStateStunned(Fighter* fighter);
+bool modFighterStateActable(Fighter* fighter);
+bool modFighterStateReeling(Fighter* fighter);
+Fighter* modFighterStateGrabber(Fighter* fighter);
+bool modFighterStateHitActive(Fighter* fighter);
+bool modFighterStateHitLive(const HitCapsule* hit);
+bool modFighterStateTouchable(Fighter* fighter);
+HurtCapsuleState modFighterStateProtection(Fighter* fighter);
+HSD_Pad modFighterStateBusyInputs(Fighter* fighter);
+s32 modFighterStateIntangibleLeft(Fighter* fighter);
+s32 modFighterStateInvincibleLeft(Fighter* fighter);
+bool modFighterStateScriptIntangible(Fighter* fighter);
+s32 modFighterStateHangLeft(Fighter* fighter);
+s32 modFighterStateRegrabLeft(Fighter* fighter);
+bool modFighterStateLedgeTaken(Fighter* fighter);
 
 #endif

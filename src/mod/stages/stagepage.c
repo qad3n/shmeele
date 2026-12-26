@@ -7,6 +7,7 @@
 #include <melee/gm/gm_1A3F.h>
 #include <melee/mn/inlines.h>
 #include <melee/mn/types.h>
+#include <mod/core/log.h>
 #include <mod/core/vsrules.h>
 #include <sysdolphin/baselib/controller.h>
 #include <sysdolphin/baselib/dobj.h>
@@ -15,355 +16,390 @@
 #include <sysdolphin/baselib/random.h>
 #include <sysdolphin/baselib/tobj.h>
 
-/* mirrors StageListInfo in mnstagesel.c */
-typedef struct modStagePage_Slot {
-    /* +00 */ HSD_JObj* icon;
-    /* +04 */ s32 cooldown;
-    /* +08 */ u8 state;
-    /* +09 */ u8 art;
-    /* +0A */ u8 random;
-    /* +0B */ u8 stkind;
-    /* +0C */ f32 half_width;
-    /* +10 */ f32 half_height;
-    /* +14 */ f32 hover_x;
-    /* +18 */ f32 hover_y;
-} modStagePage_Slot;
-
-enum {
-    SLOT_STATE_HIDDEN,
-    SLOT_STATE_LOCKED,
-    SLOT_STATE_OPEN
-};
-
-enum {
-    SLOTS_PER_PAGE = 22,
-    SLOT_STAGES = 29,
-    SLOT_RANDOM = 29,
-    SLOT_NONE = 30
-};
-
-/* which display object carries the swapped art */
-enum {
-    NAME_DOBJ = 0,
-    ICON_DOBJ = 1
-};
-
-#define PAGE_VANILLA 0
-#define PAGE_BUTTON HSD_PAD_Z
-
-static const char modStagePage_Vanilla[] = "Melee";
-
-/* paired icon slots in reading order, each front row then the row under it */
-static const u8 modStagePage_Order[SLOTS_PER_PAGE] = {
-    0,  2,  4,  6,  8,  10, 1,  3,  5,  7,  9,
-    11, 12, 14, 16, 18, 20, 13, 15, 17, 19, 21,
-};
-
-static modStagePage_Slot* modStagePage_slots;
-/* vanilla icon art states and hidden bits held while a mod page shows */
-static HSD_ImageDesc* modStagePage_icons[SLOTS_PER_PAGE];
-static u8 modStagePage_states[SLOT_RANDOM];
-static u32 modStagePage_hidden;
-static u8 modStagePage_page;
-static s32 modStagePage_first;
-static s32 modStagePage_shown;
-/* a stage drawn before the screen opens because force_stage_id is only s8 */
-static s32 modStagePage_forced = MOD_STAGE_NONE;
-
-s32 modStagePage_Pages(void)
+// mirrors StageListInfo in mnstagesel.c
+typedef struct Slot
 {
-    u8 mode = gm_GetCurrentGameMode();
+	/* +00 */ HSD_JObj* icon;
+	/* +04 */ s32 cooldown;
+	/* +08 */ u8 state;
+	/* +09 */ u8 art;
+	/* +0A */ u8 random;
+	/* +0B */ u8 stkind;
+	/* +0C */ f32 halfWidth;
+	/* +10 */ f32 halfHeight;
+	/* +14 */ f32 hoverX;
+	/* +18 */ f32 hoverY;
+} Slot;
 
-    if (!modVsRules_AppliesMatch(mode)) {
-        return 0;
-    }
-    return modStageList_Pages(SLOTS_PER_PAGE);
+typedef enum SlotState
+{
+	SlotStateHidden,
+	SlotStateLocked,
+	SlotStateOpen,
+} SlotState;
+
+#define kPageSlots 22
+#define kStageSlots 29
+#define kRandomSlot 29
+#define kNoSlot 30
+
+// display objects that carry the swapped art
+#define kNameDObj 0
+#define kIconDObj 1
+#define kPageButton HSD_PAD_Z
+
+// the vanilla picker takes one off every cooldown before it draws
+#define kHoldOneDraw 2
+
+static const char kVanillaName[] = "Melee";
+
+// reading order with each front row before the row under it
+static const u8 kOrder[kPageSlots] = { 0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11, 12, 14, 16, 18, 20, 13, 15, 17, 19, 21 };
+
+static Slot* g_slots;
+static HSD_ImageDesc* g_icons[kPageSlots];
+static u8 g_states[kRandomSlot];
+static u32 g_hidden;
+static u8 g_page;
+static s32 g_first;
+static s32 g_shown;
+
+// drawn before the screen opens because force_stage_id is only s8
+static s32 g_forced = kStageNone;
+
+// last stage a random draw gave
+static s32 g_last = kStageNone;
+
+static s32 stageAt(s32 slot)
+{
+	s32 i;
+
+	if (g_page == kStageVanillaPage)
+		return kStageNone;
+
+	for (i = 0; i < g_shown; i++)
+	{
+		if (kOrder[i] == slot)
+			return g_first + i;
+	}
+
+	return kStageNone;
 }
 
-u8 modStagePage_Current(void)
+static HSD_TObj* findTObj(HSD_JObj* jobj, s32 index)
 {
-    return modStagePage_page;
+	HSD_DObj* dobj;
+
+	if (jobj == NULL)
+		return NULL;
+
+	for (dobj = jobj->u.dobj; dobj != NULL && index > 0; index--)
+		dobj = dobj->next;
+
+	if (dobj == NULL || dobj->mobj == NULL)
+		return NULL;
+
+	return dobj->mobj->tobj;
 }
 
-/* the group the page button turns to */
-const char* modStagePage_NextName(void)
+static void setImage(HSD_TObj* tobj, HSD_ImageDesc* image)
 {
-    s32 first;
-
-    if (modStagePage_page == modStagePage_Pages()) {
-        return modStagePage_Vanilla;
-    }
-    modStageList_Page(SLOTS_PER_PAGE, modStagePage_page, &first);
-    return modStageList_PageName(first);
+	if (tobj != NULL && image != NULL)
+		tobj->imagedesc = image;
 }
 
-/* list index of the stage a slot shows on the open page */
-static s32 modStagePage_StageAt(s32 slot)
+static void setHidden(HSD_JObj* jobj, bool hidden)
 {
-    s32 i;
-
-    if (modStagePage_page == PAGE_VANILLA) {
-        return MOD_STAGE_NONE;
-    }
-    for (i = 0; i < modStagePage_shown; i++) {
-        if (modStagePage_Order[i] == slot) {
-            return modStagePage_first + i;
-        }
-    }
-    return MOD_STAGE_NONE;
+	if (hidden)
+		HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
+	else
+		HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
 }
 
-static HSD_TObj* modStagePage_TObj(HSD_JObj* jobj, s32 index)
+// the vanilla slots keep their cursor boxes and only swap art and state
+static void apply(void)
 {
-    HSD_DObj* dobj;
+	s32 i;
 
-    if (jobj == NULL) {
-        return NULL;
-    }
-    for (dobj = jobj->u.dobj; dobj != NULL && index > 0; index--) {
-        dobj = dobj->next;
-    }
-    if (dobj == NULL || dobj->mobj == NULL) {
-        return NULL;
-    }
-    return dobj->mobj->tobj;
+	g_hidden = 0;
+
+	for (i = 0; i < kRandomSlot; i++)
+	{
+		Slot* slot = &g_slots[i];
+
+		g_states[i] = slot->state;
+
+		if ((slot->icon->flags & JOBJ_HIDDEN) != 0)
+			g_hidden |= 1U << i;
+
+		slot->state = SlotStateHidden;
+		setHidden(slot->icon, true);
+	}
+
+	for (i = 0; i < kPageSlots; i++)
+	{
+		Slot* slot = &g_slots[kOrder[i]];
+		HSD_TObj* tobj = findTObj(slot->icon, kIconDObj);
+
+		g_icons[i] = tobj != NULL ? tobj->imagedesc : NULL;
+
+		if (i >= g_shown)
+			continue;
+
+		setImage(tobj, modStageListIcon(g_first + i));
+		slot->state = SlotStateOpen;
+		setHidden(slot->icon, false);
+	}
 }
 
-static void modStagePage_SetImage(HSD_TObj* tobj, HSD_ImageDesc* image)
+// the scene frees its objects on exit so only the slot table goes back then
+static void restore(bool objects)
 {
-    if (tobj != NULL && image != NULL) {
-        tobj->imagedesc = image;
-    }
+	s32 i;
+
+	for (i = 0; i < kRandomSlot; i++)
+	{
+		Slot* slot = &g_slots[i];
+
+		slot->state = g_states[i];
+
+		if (objects)
+			setHidden(slot->icon, (g_hidden >> i) & 1);
+	}
+
+	for (i = 0; objects && i < kPageSlots; i++)
+		setImage(findTObj(g_slots[kOrder[i]].icon, kIconDObj), g_icons[i]);
 }
 
-static void modStagePage_SetHidden(HSD_JObj* jobj, bool hidden)
+static void show(u8 page)
 {
-    if (hidden) {
-        HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
-    } else {
-        HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
-    }
+	if (g_page != kStageVanillaPage)
+		restore(true);
+
+	g_page = page;
+	if (g_page != kStageVanillaPage)
+	{
+		g_shown = modStageListPage(kPageSlots, g_page - 1, &g_first);
+		apply();
+	}
 }
 
-/* the vanilla slots keep their cursor boxes and only swap art and state */
-static void modStagePage_Apply(void)
-{
-    modStagePage_Slot* slot;
-    HSD_TObj* tobj;
-    s32 i;
+static bool inDraw(s32 stage, s32 last) { return modStagePrefsInRandom(stage) && modStageListKind(stage) != last; }
 
-    modStagePage_hidden = 0;
-    for (i = 0; i < SLOT_RANDOM; i++) {
-        slot = &modStagePage_slots[i];
-        modStagePage_states[i] = slot->state;
-        if (slot->icon->flags & JOBJ_HIDDEN) {
-            modStagePage_hidden |= 1U << i;
-        }
-        slot->state = SLOT_STATE_HIDDEN;
-        modStagePage_SetHidden(slot->icon, true);
-    }
-    for (i = 0; i < SLOTS_PER_PAGE; i++) {
-        slot = &modStagePage_slots[modStagePage_Order[i]];
-        tobj = modStagePage_TObj(slot->icon, ICON_DOBJ);
-        modStagePage_icons[i] = tobj != NULL ? tobj->imagedesc : NULL;
-        if (i >= modStagePage_shown) {
-            continue;
-        }
-        modStagePage_SetImage(tobj, modStageList_Icon(modStagePage_first + i));
-        slot->state = SLOT_STATE_OPEN;
-        modStagePage_SetHidden(slot->icon, false);
-    }
+static s32 countRandom(s32 last)
+{
+	s32 count = 0;
+	s32 i;
+
+	if (modStagePagePages() == 0)
+		return 0;
+
+	for (i = 0; i < modStageListCount(); i++)
+	{
+		if (inDraw(i, last))
+			count++;
+	}
+
+	return count;
 }
 
-/* the scene frees its objects on exit so only the slot table goes back then
- */
-static void modStagePage_Restore(bool objects)
+static s32 countVanilla(Slot* slots, s32 last)
 {
-    modStagePage_Slot* slot;
-    s32 i;
+	s32 count = 0;
+	s32 i;
 
-    for (i = 0; i < SLOT_RANDOM; i++) {
-        slot = &modStagePage_slots[i];
-        slot->state = modStagePage_states[i];
-        if (objects) {
-            modStagePage_SetHidden(slot->icon, (modStagePage_hidden >> i) & 1);
-        }
-    }
-    for (i = 0; objects && i < SLOTS_PER_PAGE; i++) {
-        slot = &modStagePage_slots[modStagePage_Order[i]];
-        modStagePage_SetImage(modStagePage_TObj(slot->icon, ICON_DOBJ),
-                              modStagePage_icons[i]);
-    }
+	for (i = 0; i < kStageSlots; i++)
+	{
+		if (slots[i].stkind != last && gm_80164330(slots[i].random))
+			count++;
+	}
+
+	return count;
 }
 
-static void modStagePage_Show(u8 page)
+// makes no draw when no other mod stage is in random
+static s32 draw(Slot* slots)
 {
-    if (modStagePage_page != PAGE_VANILLA) {
-        modStagePage_Restore(true);
-    }
-    modStagePage_page = page;
-    if (modStagePage_page != PAGE_VANILLA) {
-        modStagePage_shown = modStageList_Page(
-            SLOTS_PER_PAGE, modStagePage_page - 1, &modStagePage_first);
-        modStagePage_Apply();
-    }
+	s32 last = g_last;
+	s32 mods = countRandom(last);
+	s32 vanilla = countVanilla(slots, last);
+	s32 pick;
+	s32 i;
+
+	// the last stage may repeat when it is the only one on
+	if (mods + vanilla == 0)
+	{
+		last = kStageNone;
+		mods = countRandom(last);
+		vanilla = countVanilla(slots, last);
+	}
+
+	if (mods == 0)
+		return kStageNone;
+
+	pick = HSD_Randi(vanilla + mods) - vanilla;
+	modLogDebug("random stage draw over %d vanilla and %d mod stages", vanilla, mods);
+
+	for (i = 0; pick >= 0 && i < modStageListCount(); i++)
+	{
+		if (inDraw(i, last) && pick-- == 0)
+		{
+			modStagePageDrawn(modStageListKind(i));
+			return i;
+		}
+	}
+
+	return kStageNone;
 }
 
-static s32 modStagePage_RandomStages(void)
+void modStagePageDrawn(StKind kind)
 {
-    s32 count = 0;
-    s32 i;
-
-    if (modStagePage_Pages() == 0) {
-        return 0;
-    }
-    for (i = 0; i < modStageList_Count(); i++) {
-        if (modStagePrefs_InRandom(i)) {
-            count++;
-        }
-    }
-    return count;
+	g_last = kind;
+	modLogDebug("random stage draws kind %d", kind);
 }
 
-static s32 modStagePage_VanillaStages(modStagePage_Slot* slots)
+// refills an empty vanilla bag early so the last stage sits out its first draw
+void modStagePageHoldLast(void* slots)
 {
-    s32 count = 0;
-    s32 i;
+	Slot* table = slots;
+	s32 i;
 
-    for (i = 0; i < SLOT_STAGES; i++) {
-        if (gm_80164330(slots[i].random)) {
-            count++;
-        }
-    }
-    return count;
+	for (i = 0; i < kStageSlots; i++)
+	{
+		if (table[i].cooldown >= 0 && gm_80164330(table[i].random))
+			return;
+	}
+
+	for (i = 0; i < kStageSlots; i++)
+		table[i].cooldown = table[i].stkind == g_last ? kHoldOneDraw : 0;
 }
 
-/* one draw over vanilla and mod stages alike and none when no mod stage is
- * in random */
-static s32 modStagePage_Draw(modStagePage_Slot* slots)
+s32 modStagePagePages(void)
 {
-    s32 mods = modStagePage_RandomStages();
-    s32 vanilla;
-    s32 pick;
-    s32 i;
+	u8 mode = gm_GetCurrentGameMode();
 
-    if (mods == 0) {
-        return MOD_STAGE_NONE;
-    }
-    vanilla = modStagePage_VanillaStages(slots);
-    pick = HSD_Randi(vanilla + mods) - vanilla;
-    for (i = 0; pick >= 0 && i < modStageList_Count(); i++) {
-        if (modStagePrefs_InRandom(i) && pick-- == 0) {
-            return i;
-        }
-    }
-    return MOD_STAGE_NONE;
+	if (!modVsRulesAppliesMatch(mode))
+		return 0;
+
+	return modStageListPages(kPageSlots);
 }
 
-void modStagePage_Create(void* slots)
+u8 modStagePageCurrent(void) { return g_page; }
+
+const char* modStagePageNextName(void)
 {
-    modStagePage_slots = slots;
-    modStagePage_page = PAGE_VANILLA;
-    modStageList_Load();
-    /* a mode with no mod pages never shows the art */
-    modStageList_LoadArt(modStagePage_Pages() != 0);
+	s32 first;
+
+	if (g_page == modStagePagePages())
+		return kVanillaName;
+
+	modStageListPage(kPageSlots, g_page, &first);
+	return modStageListPageName(first);
 }
 
-/* the hover clears so the name tag reloads for the new page */
-void modStagePage_Think(u32 trigger, bool busy, u8* hover)
+void modStagePageCreate(void* slots)
 {
-    s32 pages = modStagePage_Pages();
-
-    if (busy || pages == 0 || !(trigger & PAGE_BUTTON)) {
-        return;
-    }
-    modStagePage_Show((modStagePage_page + 1) % (pages + 1));
-    *hover = SLOT_NONE;
-    sfxMove();
-    OSReport("mod: stage select page %d of %d\n", modStagePage_page, pages);
+	g_slots = slots;
+	g_page = kStageVanillaPage;
+	modStageListLoad();
+	modStageListLoadArt(modStagePagePages() != 0);
 }
 
-void modStagePage_Name(HSD_JObj* jobj, s32 slot)
+// clearing the hover reloads the name tag for the new page
+void modStagePageThink(u32 trigger, bool busy, u8* hover)
 {
-    s32 stage = modStagePage_StageAt(slot);
+	s32 pages = modStagePagePages();
 
-    if (stage == MOD_STAGE_NONE || jobj->child == NULL) {
-        return;
-    }
-    modStagePage_SetImage(modStagePage_TObj(jobj->child->child, NAME_DOBJ),
-                          modStageList_Banner(stage));
+	if (busy || pages == 0 || (trigger & kPageButton) == 0)
+		return;
+
+	show((g_page + 1) % (pages + 1));
+	*hover = kNoSlot;
+	sfxMove();
+	modLogDebug("stage select page %d of %d", g_page, pages);
 }
 
-/* the stage a slot shows on the open page, MOD_STAGE_NONE when it cannot be
- * picked
- */
-StKind modStagePage_Kind(s32 slot)
+void modStagePageName(HSD_JObj* jobj, s32 slot)
 {
-    s32 stage;
+	s32 stage = stageAt(slot);
 
-    if (slot >= SLOT_STAGES ||
-        modStagePage_slots[slot].state < SLOT_STATE_OPEN)
-    {
-        return MOD_STAGE_NONE;
-    }
-    stage = modStagePage_StageAt(slot);
-    if (stage != MOD_STAGE_NONE) {
-        return modStageList_Kind(stage);
-    }
-    return modStagePage_slots[slot].stkind;
+	if (stage == kStageNone || jobj->child == NULL)
+		return;
+
+	setImage(findTObj(jobj->child->child, kNameDObj), modStageListBanner(stage));
 }
 
-/* mod stages have no preview model */
-u32 modStagePage_Preview(u32 slot)
+StKind modStagePageKind(s32 slot)
 {
-    return modStagePage_page != PAGE_VANILLA ? SLOT_NONE : slot;
+	s32 stage;
+
+	if (slot >= kStageSlots || g_slots[slot].state < SlotStateOpen)
+		return kStageNone;
+
+	stage = stageAt(slot);
+	if (stage != kStageNone)
+		return modStageListKind(stage);
+
+	return g_slots[slot].stkind;
 }
 
-/* the cursor lands on the drawn stage so the page turns to show it */
-bool modStagePage_Random(u8* hover)
-{
-    s32 stage = modStagePage_Draw(modStagePage_slots);
+// mod stages have no preview model
+u32 modStagePagePreview(u32 slot) { return g_page != kStageVanillaPage ? kNoSlot : slot; }
 
-    if (stage == MOD_STAGE_NONE) {
-        modStagePage_Show(PAGE_VANILLA);
-        return false;
-    }
-    modStagePage_Show(modStageList_PageOf(SLOTS_PER_PAGE, stage) + 1);
-    *hover = modStagePage_Order[stage - modStagePage_first];
-    return true;
+// the cursor lands on the drawn stage so the page has to show it
+bool modStagePageRandom(u8* hover)
+{
+	s32 stage = draw(g_slots);
+
+	if (stage == kStageNone)
+	{
+		show(kStageVanillaPage);
+		return false;
+	}
+
+	show(modStageListPageOf(kPageSlots, stage) + 1);
+	*hover = kOrder[stage - g_first];
+	return true;
 }
 
-s32 modStagePage_ForceRandom(void* slots)
+s32 modStagePageForceRandom(void* slots)
 {
-    modStagePage_Slot* table = slots;
+	Slot* table = slots;
 
-    if (!modVsRules_AppliesMatch(gm_GetCurrentGameMode())) {
-        return MOD_STAGE_NONE;
-    }
-    modStageList_Load();
-    modStagePage_forced = modStagePage_Draw(table);
-    if (modStagePage_forced == MOD_STAGE_NONE) {
-        return MOD_STAGE_NONE;
-    }
-    return table[0].stkind;
+	if (!modVsRulesAppliesMatch(gm_GetCurrentGameMode()))
+		return kStageNone;
+
+	modStageListLoad();
+	g_forced = draw(table);
+	if (g_forced == kStageNone)
+		return kStageNone;
+
+	return table[0].stkind;
 }
 
-void modStagePage_Close(SSSData* sss, s32 hover)
+void modStagePageClose(SSSData* sss, s32 hover)
 {
-    s32 stage = modStagePage_StageAt(hover);
+	s32 stage = stageAt(hover);
 
-    if (sss->start_game && stage != MOD_STAGE_NONE) {
-        sss->vs.start.rules.stkind = modStageList_Kind(stage);
-        OSReport("mod: stage select picks stage %d\n", stage);
-    }
-    if (sss->start_game && modStagePage_forced != MOD_STAGE_NONE) {
-        sss->vs.start.rules.stkind = modStageList_Kind(modStagePage_forced);
-        OSReport("mod: random stage picks stage %d\n", modStagePage_forced);
-    }
-    modStagePage_forced = MOD_STAGE_NONE;
-    if (modStagePage_page != PAGE_VANILLA) {
-        modStagePage_Restore(false);
-        modStagePage_page = PAGE_VANILLA;
-    }
-    modStageList_UnloadArt();
+	if (sss->start_game && stage != kStageNone)
+	{
+		sss->vs.start.rules.stkind = modStageListKind(stage);
+		modLogInfo("stage select picks stage %d", stage);
+	}
+
+	if (sss->start_game && g_forced != kStageNone)
+	{
+		sss->vs.start.rules.stkind = modStageListKind(g_forced);
+		modLogInfo("random stage picks stage %d", g_forced);
+	}
+
+	g_forced = kStageNone;
+
+	if (g_page != kStageVanillaPage)
+	{
+		restore(false);
+		g_page = kStageVanillaPage;
+	}
+
+	modStageListUnloadArt();
 }

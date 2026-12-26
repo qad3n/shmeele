@@ -389,7 +389,7 @@ void grKraid_801FEA00(Ground_GObj* gobj)
             Ground* map = Ground_GetMapGObj(3)->user_data;
             if ((int) map->u.kraid.x4 == 0
 #ifndef MUST_MATCH
-                && modHazards_IsActive(St_Kind_Kraid)
+                && modHazardsActive(St_Kind_Kraid)
 #endif
             )
             {

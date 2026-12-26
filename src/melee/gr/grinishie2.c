@@ -453,7 +453,7 @@ void grInishie2_801FD3CC(HSD_GObj* gobj)
 
     if (gp->u.inishie2.xC4_flags.b3
 #ifndef MUST_MATCH
-        && modHazards_IsActive(St_Kind_Inishie2)
+        && modHazardsActive(St_Kind_Inishie2)
 #endif
     )
     {
@@ -570,7 +570,7 @@ void grInishie2_801FD7A8(HSD_GObj* gobj)
 
     if (gp->u.inishie2.xC4_flags.b4
 #ifndef MUST_MATCH
-        && modHazards_IsActive(St_Kind_Inishie2)
+        && modHazardsActive(St_Kind_Inishie2)
 #endif
     )
     {

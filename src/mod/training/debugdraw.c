@@ -4,300 +4,362 @@
 
 #include "debugcfg.h"
 #include "fighterstate.h"
-#include <dolphin/gx/GXGeometry.h>
-#include <dolphin/gx/GXPixel.h>
-#include <dolphin/gx/GXVert.h>
+#include "flight.h"
+#include "launch.h"
+#include "shapes.h"
+#include <melee/ft/ftcommon.h>
 #include <melee/ft/ftlib.h>
 #include <melee/ft/inlines.h>
 #include <melee/ft/types.h>
 #include <melee/it/inlines.h>
 #include <melee/it/types.h>
 #include <melee/lb/lb_00B0.h>
-#include <melee/lb/lbcollision.h>
 #include <melee/lb/types.h>
-#include <melee/mp/mplib.h>
-#include <sysdolphin/baselib/cobj.h>
 #include <sysdolphin/baselib/gobj.h>
-#include <sysdolphin/baselib/pobj.h>
-#include <sysdolphin/baselib/state.h>
-#include <sysdolphin/baselib/tev.h>
+#include <sysdolphin/baselib/jobj.h>
 
-/* line width is in sixths of a pixel, one pixel keeps the outlines quiet */
-#define LINE_WIDTH 6
-#define ITEM_HITBOXES 4
-/* closed outlines repeat their first corner */
-#define LOOP_POINTS 5
+#define kItemHitboxes 4
+#define kBoxCorners 4
+#define kContactSize 1.5f
 
-typedef enum BodyLook {
-    BodyLook_Normal,
-    BodyLook_Intangible,
-    BodyLook_Invincible,
-} BodyLook;
-
-/* one color language across the suite: red hurts, purple grabs, green is a
- * normal body, blue passes through, white takes hits without effect */
-static GXColor modDebugDraw_AttackColor = { 0xFF, 0x28, 0x28, 0x90 };
-static GXColor modDebugDraw_GrabColor = { 0xB0, 0x50, 0xFF, 0x90 };
-static GXColor modDebugDraw_InertColor = { 0xA0, 0xA0, 0xA0, 0x70 };
-static GXColor modDebugDraw_BodyColors[] = {
-    { 0x40, 0xC8, 0x60, 0x50 },
-    { 0x40, 0x90, 0xFF, 0x60 },
-    { 0xF0, 0xF0, 0xF0, 0x60 },
+// the colors of HAL's own collision view in HurtCapsuleState order
+static const ShapeStyle kBodyStyles[] = {
+	{ { 0xFF, 0xE8, 0x20, 0x40 }, { 0xFF, 0xF0, 0x50, 0xFF }, 1.4f, 0.8f },
+	{ { 0x30, 0xFF, 0x40, 0x58 }, { 0x60, 0xFF, 0x70, 0xFF }, 1.4f, 0.8f },
+	{ { 0x30, 0x70, 0xFF, 0x58 }, { 0x70, 0xA8, 0xFF, 0xFF }, 1.4f, 0.8f },
 };
-/* only lights opaque bubbles, every bubble here is translucent */
-static GXColor modDebugDraw_Ambient = { 0x80, 0x80, 0x80, 0xFF };
-static const GXColor modDebugDraw_EcbColor = { 0xFF, 0xA0, 0x30, 0xA0 };
-static const GXColor modDebugDraw_LedgeColor = { 0x60, 0xA0, 0xFF, 0xA0 };
 
-static GXColor* modDebugDraw_HitColor(HitCapsule* hit)
+static const ShapeStyle kStrongStyle = { { 0xFF, 0x10, 0x10, 0x80 }, { 0xFF, 0x50, 0x50, 0xFF }, 2.0f, 1.0f };
+static const ShapeStyle kWeakStyle = { { 0xFF, 0x80, 0x00, 0x78 }, { 0xFF, 0xB0, 0x40, 0xFF }, 2.0f, 1.0f };
+static const ShapeStyle kGrabStyle = { { 0xE0, 0x30, 0xFF, 0x80 }, { 0xF0, 0x80, 0xFF, 0xFF }, 2.0f, 1.0f };
+static const ShapeStyle kInertStyle = { { 0xFF, 0xFF, 0xFF, 0x40 }, { 0xFF, 0xFF, 0xFF, 0xFF }, 1.4f, 0.8f };
+static const ShapeStyle kShieldStyle = { { 0x00, 0xFF, 0xFF, 0x18 }, { 0x60, 0xFF, 0xFF, 0xFF }, 1.6f, 0.8f };
+static const ShapeStyle kReflectStyle = { { 0x00, 0xFF, 0x80, 0x30 }, { 0x60, 0xFF, 0xA8, 0xFF }, 1.6f, 0.8f };
+static const ShapeStyle kAbsorbStyle = { { 0x00, 0x80, 0xFF, 0x30 }, { 0x60, 0xB0, 0xFF, 0xFF }, 1.6f, 0.8f };
+static const ShapeStyle kContactStyle = { { 0 }, { 0xFF, 0xFF, 0xFF, 0xFF }, 2.0f, 1.2f };
+static const ShapeStyle kEcbStyle = { { 0 }, { 0xFF, 0xA0, 0x30, 0xFF }, 1.6f, 0.8f };
+static const ShapeStyle kLedgeStyle = { { 0 }, { 0x60, 0xA0, 0xFF, 0xFF }, 1.6f, 0.8f };
+
+static const ShapeStyle* styleOf(const HitCapsule* hit, f32 strongest)
 {
-    switch (hit->element) {
-    case HitElement_Catch:
-        return &modDebugDraw_GrabColor;
-    case HitElement_Inert:
-        return &modDebugDraw_InertColor;
-    default:
-        return &modDebugDraw_AttackColor;
-    }
+	switch (hit->element)
+	{
+		case HitElement_Catch:
+			return &kGrabStyle;
+
+		case HitElement_Inert:
+			return &kInertStyle;
+
+		default:
+			return hit->damage < strongest ? &kWeakStyle : &kStrongStyle;
+	}
 }
 
-static bool modDebugDraw_HitLive(HitCapsule* hit)
+// sweeps from last frame's position like the game tests it
+static void drawHit(const HitCapsule* hit, f32 scale, f32 strongest) { modShapesCapsule(&hit->x58, &hit->x4C, NULL, hit->x43_b1 ? hit->scale : hit->scale * scale, styleOf(hit, strongest)); }
+
+// sour spots show against the strongest hitbox of the same attack
+static f32 strongerOf(const HitCapsule* hit, f32 strongest)
 {
-    return hit->state != HitCapsule_Disabled && !hit->x43_b2;
+	if (!modFighterStateHitLive(hit) || hit->element == HitElement_Catch || hit->element == HitElement_Inert)
+		return strongest;
+
+	return MAX(hit->damage, strongest);
 }
 
-/* the capsule sweeps from last frame's position like the game tests it */
-static void modDebugDraw_Hit(HitCapsule* hit, f32 owner_scale)
+// the first hitbox that connects wins so it draws last and stays on top
+static void drawFighterHits(Fighter* fighter)
 {
-    f32 radius = hit->x43_b1 ? hit->scale : hit->scale * owner_scale;
+	f32 strongest = 0.0f;
+	s32 i;
 
-    lbColl_80008FC8(hit->x58, hit->x4C, modDebugDraw_HitColor(hit),
-                    &modDebugDraw_Ambient, radius);
+	for (i = 0; i < ARRAY_SIZE(fighter->x914); i++)
+		strongest = strongerOf(&fighter->x914[i], strongest);
+
+	for (i = ARRAY_SIZE(fighter->x914) - 1; i >= 0; i--)
+	{
+		if (modFighterStateHitLive(&fighter->x914[i]))
+			drawHit(&fighter->x914[i], fighter->x34_scale.y, strongest);
+	}
+
+	modShapesMerge();
 }
 
-static BodyLook modDebugDraw_BodyLook(Fighter* fp, HurtCapsule* hurt)
+static void drawItemHits(Item* item)
 {
-    if (modFighterState_InvincibleLeft(fp) > 0) {
-        return BodyLook_Invincible;
-    }
-    if (hurt->state == HurtCapsule_Intangible ||
-        modFighterState_IntangibleLeft(fp) > 0 ||
-        modFighterState_ScriptIntangible(fp))
-    {
-        return BodyLook_Intangible;
-    }
-    return BodyLook_Normal;
+	f32 strongest = 0.0f;
+	s32 i;
+
+	for (i = 0; i < kItemHitboxes; i++)
+		strongest = strongerOf(&item->x5D4_hitboxes[i].hit, strongest);
+
+	for (i = kItemHitboxes - 1; i >= 0; i--)
+	{
+		if (modFighterStateHitLive(&item->x5D4_hitboxes[i].hit))
+			drawHit(&item->x5D4_hitboxes[i].hit, item->scl, strongest);
+	}
+
+	modShapesMerge();
 }
 
-/* bone matrices are already set up by the model render this frame, so this
- * only reads them, the game's own hurtbox position cache is left alone */
-static void modDebugDraw_Body(Fighter* fp)
+// a flattened fighter is tested through its own matrix and on its own depth
+static MtxPtr boneMatrix(HSD_JObj* bone, MtxPtr flat, Mtx out)
 {
-    s32 i;
+	if (flat == NULL)
+		return HSD_JObjGetMtxPtr(bone);
 
-    for (i = 0; i < fp->hurt_capsules_len; i++) {
-        HurtCapsule* hurt = &fp->hurt_capsules[i].capsule;
-        Vec3 a;
-        Vec3 b;
-
-        if (hurt->state == HurtCapsule_Disabled) {
-            continue;
-        }
-        lb_8000B1CC(hurt->bone, &hurt->a_offset, &a);
-        lb_8000B1CC(hurt->bone, &hurt->b_offset, &b);
-        lbColl_80008FC8(
-            a, b, &modDebugDraw_BodyColors[modDebugDraw_BodyLook(fp, hurt)],
-            &modDebugDraw_Ambient, hurt->scale * fp->x34_scale.y);
-    }
+	PSMTXConcat(flat, HSD_JObjGetMtxPtr(bone), out);
+	return out;
 }
 
-static bool modDebugDraw_FighterAttacking(Fighter* fp)
+// the kept position is the one the game tested this frame and it is never written here
+static void drawHurt(HurtCapsule* hurt, HurtCapsuleState state, MtxPtr flat, f32 depth)
 {
-    s32 i;
+	Vec3 start;
+	Vec3 end;
+	Mtx mtx;
 
-    if (fp->dmg.x195c_hitlag_frames > 0.0f) {
-        return true;
-    }
-    for (i = 0; i < ARRAY_SIZE(fp->x914); i++) {
-        if (modDebugDraw_HitLive(&fp->x914[i])) {
-            return true;
-        }
-    }
-    return false;
+	if (hurt->skip_update_pos)
+	{
+		start = hurt->a_pos;
+		end = hurt->b_pos;
+	}
+	else
+	{
+		lb_8000B1CC(hurt->bone, &hurt->a_offset, &start);
+		lb_8000B1CC(hurt->bone, &hurt->b_offset, &end);
+
+		if (flat != NULL)
+		{
+			start.z = depth;
+			end.z = depth;
+		}
+	}
+
+	modShapesCapsule(&start, &end, boneMatrix(hurt->bone, flat, mtx), hurt->scale, &kBodyStyles[state]);
 }
 
-static bool modDebugDraw_ItemAttacking(Item* ip)
+static void drawGuard(HitResult* guard, MtxPtr flat, f32 depth, const ShapeStyle* style)
 {
-    s32 i;
+	Vec3 center;
+	Mtx mtx;
 
-    for (i = 0; i < ITEM_HITBOXES; i++) {
-        if (modDebugDraw_HitLive(&ip->x5D4_hitboxes[i].hit)) {
-            return true;
-        }
-    }
-    return false;
+	if (guard->skip_update_pos)
+		center = guard->pos;
+	else
+	{
+		lb_8000B1CC(guard->bone, &guard->offset, &center);
+
+		if (flat != NULL)
+			center.z = depth;
+	}
+
+	modShapesCapsule(&center, &center, boneMatrix(guard->bone, flat, mtx), guard->size, style);
 }
 
-/* something happens while any attack is out or anyone is in hitlag */
-static bool modDebugDraw_SomethingHappens(void)
+static void drawBody(Fighter* fighter)
 {
-    HSD_GObj* gobj;
+	HurtCapsuleState protection = modFighterStateProtection(fighter);
+	MtxPtr flat = ftCommon_8007F804(fighter);
+	f32 depth = fighter->cur_pos.z;
+	s32 state;
+	s32 i;
 
-    for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL;
-         gobj = gobj->next)
-    {
-        if (modDebugDraw_FighterAttacking(GET_FIGHTER(gobj))) {
-            return true;
-        }
-    }
-    for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; gobj != NULL;
-         gobj = gobj->next)
-    {
-        if (modDebugDraw_ItemAttacking(GET_ITEM(gobj))) {
-            return true;
-        }
-    }
-    return false;
+	// the parts that can be hit go last so no safe part covers them
+	for (state = ARRAY_SIZE(kBodyStyles) - 1; state >= (s32)protection; state--)
+	{
+		for (i = 0; i < fighter->hurt_capsules_len; i++)
+		{
+			HurtCapsule* hurt = &fighter->hurt_capsules[i].capsule;
+
+			if (MAX(hurt->state, protection) == state)
+				drawHurt(hurt, state, flat, depth);
+		}
+	}
+
+	modShapesMerge();
+
+	if (fighter->x221B.x221B_b0)
+		drawGuard(&fighter->shield_hit, flat, depth, &kShieldStyle);
+	if (fighter->reflecting)
+		drawGuard(&fighter->reflect_hit, flat, depth, &kReflectStyle);
+	if (fighter->x2218_b6)
+		drawGuard(&fighter->absorb_hit, flat, depth, &kAbsorbStyle);
 }
 
-static void modDebugDraw_Bubbles(bool bodies)
+static void drawItemBody(Item* item)
 {
-    HSD_GObj* gobj;
-    s32 i;
+	s32 i;
 
-    for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL;
-         gobj = gobj->next)
-    {
-        Fighter* fp = GET_FIGHTER(gobj);
+	if (item->xDC8_word.flags.x13)
+		return;
 
-        if (bodies) {
-            modDebugDraw_Body(fp);
-        }
-        for (i = 0; i < ARRAY_SIZE(fp->x914); i++) {
-            if (modDebugDraw_HitLive(&fp->x914[i])) {
-                modDebugDraw_Hit(&fp->x914[i], fp->x34_scale.y);
-            }
-        }
-    }
-    for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; gobj != NULL;
-         gobj = gobj->next)
-    {
-        Item* ip = GET_ITEM(gobj);
+	for (i = 0; i < item->xAC8_hurtboxNum; i++)
+		drawHurt(&item->xACC_itemHurtbox[i], MAX(item->xACC_itemHurtbox[i].state, item->xD0C), NULL, 0.0f);
 
-        for (i = 0; i < ITEM_HITBOXES; i++) {
-            if (modDebugDraw_HitLive(&ip->x5D4_hitboxes[i].hit)) {
-                modDebugDraw_Hit(&ip->x5D4_hitboxes[i].hit, ip->scl);
-            }
-        }
-    }
+	modShapesMerge();
 }
 
-/* same vertex setup the retail ecb renderer uses, and lines sit inside the
- * fighter so they skip the depth test to stay visible */
-static void modDebugDraw_BeginLines(void)
+static bool fighterAttacking(Fighter* fighter)
 {
-    Mtx view;
+	s32 i;
 
-    HSD_StateSetCullMode(GX_CULL_NONE);
-    GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_TEX_ST, GX_RGBA6, 0U);
-    HSD_CObjGetViewingMtx(HSD_CObjGetCurrent(), view);
-    GXSetCurrentMtx(0U);
-    GXLoadPosMtxImm(view, 0);
-    GXSetLineWidth(LINE_WIDTH, GX_TO_ONE);
+	if (fighter->dmg.x195c_hitlag_frames > 0.0f)
+		return true;
+
+	for (i = 0; i < ARRAY_SIZE(fighter->x914); i++)
+	{
+		if (modFighterStateHitLive(&fighter->x914[i]))
+			return true;
+	}
+
+	return false;
 }
 
-static void modDebugDraw_LineColor(GXColor color)
+static bool itemAttacking(Item* item)
 {
-    mpLib_SetupDraw(color);
-    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+	s32 i;
+
+	for (i = 0; i < kItemHitboxes; i++)
+	{
+		if (modFighterStateHitLive(&item->x5D4_hitboxes[i].hit))
+			return true;
+	}
+
+	return false;
 }
 
-/* the ecb, the diamond the game collides with floors, walls and ledges. only
- * the current one, the retail renderer also draws three past frames */
-static void modDebugDraw_Ecb(CollData* cd)
+static bool anyAttacking(void)
 {
-    Vec3* pos = &cd->cur_pos;
+	HSD_GObj* gobj;
 
-    modDebugDraw_LineColor(modDebugDraw_EcbColor);
-    GXBegin(GX_LINESTRIP, GX_VTXFMT0, LOOP_POINTS);
-    GXPosition3f32(pos->x + cd->ecb.top.x, pos->y + cd->ecb.top.y, pos->z);
-    GXPosition3f32(pos->x + cd->ecb.right.x, pos->y + cd->ecb.right.y, pos->z);
-    GXPosition3f32(pos->x + cd->ecb.bottom.x, pos->y + cd->ecb.bottom.y,
-                   pos->z);
-    GXPosition3f32(pos->x + cd->ecb.left.x, pos->y + cd->ecb.left.y, pos->z);
-    GXPosition3f32(pos->x + cd->ecb.top.x, pos->y + cd->ecb.top.y, pos->z);
-    GXEnd();
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
+	{
+		if (fighterAttacking(GET_FIGHTER(gobj)))
+			return true;
+	}
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; gobj != NULL; gobj = gobj->next)
+	{
+		if (itemAttacking(GET_ITEM(gobj)))
+			return true;
+	}
+
+	return false;
 }
 
-static void modDebugDraw_Box(f32 x0, f32 x1, f32 y_mid, f32 half, f32 z)
+static void drawBodies(void)
 {
-    GXBegin(GX_LINESTRIP, GX_VTXFMT0, LOOP_POINTS);
-    GXPosition3f32(x0, y_mid + half, z);
-    GXPosition3f32(x0, y_mid - half, z);
-    GXPosition3f32(x1, y_mid - half, z);
-    GXPosition3f32(x1, y_mid + half, z);
-    GXPosition3f32(x0, y_mid + half, z);
-    GXEnd();
+	HSD_GObj* gobj;
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
+	{
+		if (modFighterStateTouchable(GET_FIGHTER(gobj)))
+			drawBody(GET_FIGHTER(gobj));
+	}
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; gobj != NULL; gobj = gobj->next)
+		drawItemBody(GET_ITEM(gobj));
 }
 
-/* the box a ledge corner must enter for the fighter to grab it. it only shows
- * on the frames the game finds a ledge inside it, on that ledge's side, so a
- * jump never draws anything */
-static void modDebugDraw_LedgeBox(CollData* cd)
+// drawn after every body so no hitbox is covered
+static void drawHits(void)
 {
-    f32 half = 0.5F * cd->ledge_snap_height;
-    f32 y_mid = cd->cur_pos.y + cd->ledge_snap_y;
+	HSD_GObj* gobj;
 
-    modDebugDraw_LineColor(modDebugDraw_LedgeColor);
-    if (cd->env_flags & Collide_LeftLedgeGrab) {
-        modDebugDraw_Box(cd->cur_pos.x + cd->ecb.right.x + cd->ledge_snap_x,
-                         cd->cur_pos.x, y_mid, half, cd->cur_pos.z);
-    }
-    if (cd->env_flags & Collide_RightLedgeGrab) {
-        modDebugDraw_Box(cd->cur_pos.x + cd->ecb.left.x - cd->ledge_snap_x,
-                         cd->cur_pos.x, y_mid, half, cd->cur_pos.z);
-    }
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
+		drawFighterHits(GET_FIGHTER(gobj));
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; gobj != NULL; gobj = gobj->next)
+		drawItemHits(GET_ITEM(gobj));
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
+	{
+		if (modFlightPending(GET_FIGHTER(gobj)))
+			modShapesCross(&GET_FIGHTER(gobj)->dmg.x1854_collpos, kContactSize, &kContactStyle);
+	}
 }
 
-static void modDebugDraw_Collision(void)
+static void place(Vec3* point, f32 x, f32 y, f32 z)
 {
-    HSD_GObj* gobj;
-
-    modDebugDraw_BeginLines();
-    for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL;
-         gobj = gobj->next)
-    {
-        CollData* cd = ftLib_GetCollData(gobj);
-
-        modDebugDraw_Ecb(cd);
-        if (cd->env_flags & Collide_LedgeGrabMask) {
-            modDebugDraw_LedgeBox(cd);
-        }
-    }
+	point->x = x;
+	point->y = y;
+	point->z = z;
 }
 
-/* runs where the vanilla debug draws run, with the match camera current. it
- * only reads game data. the draws load vertex descriptors behind the engine's
- * cache, so the cache is dropped like the retail hitbox draws do */
-void modDebugDraw_World(void)
+static void drawEcb(CollData* coll)
 {
-    u8 hitboxes = modDebugCfg_Get(ModSetting_HitboxDisplay);
-    bool ledges = modDebugCfg_Get(ModSetting_LedgeInfo) == ModLedgeInfo_Boxes;
+	const Vec3* pos = &coll->cur_pos;
+	Vec3 points[kBoxCorners];
 
-    if ((hitboxes == ModHitbox_Off && !ledges) || !modDebugCfg_Applies()) {
-        return;
-    }
-    if (ledges) {
-        modDebugDraw_Collision();
-    }
-    if (hitboxes == ModHitbox_Always) {
-        modDebugDraw_Bubbles(true);
-    } else if (hitboxes == ModHitbox_Active) {
-        modDebugDraw_Bubbles(modDebugDraw_SomethingHappens());
-    }
-    HSD_StateInvalidate(-1);
-    HSD_StateInitTev();
-    HSD_ClearVtxDesc();
+	place(&points[0], pos->x + coll->ecb.top.x, pos->y + coll->ecb.top.y, pos->z);
+	place(&points[1], pos->x + coll->ecb.right.x, pos->y + coll->ecb.right.y, pos->z);
+	place(&points[2], pos->x + coll->ecb.bottom.x, pos->y + coll->ecb.bottom.y, pos->z);
+	place(&points[3], pos->x + coll->ecb.left.x, pos->y + coll->ecb.left.y, pos->z);
+	modShapesLoop(points, kBoxCorners, &kEcbStyle);
+}
+
+static void drawBox(f32 x0, f32 x1, f32 y, f32 half, f32 z)
+{
+	Vec3 points[kBoxCorners];
+
+	place(&points[0], x0, y + half, z);
+	place(&points[1], x0, y - half, z);
+	place(&points[2], x1, y - half, z);
+	place(&points[3], x1, y + half, z);
+	modShapesLoop(points, kBoxCorners, &kLedgeStyle);
+}
+
+// only drawn on the frames the game finds a ledge inside the box
+static void drawLedge(CollData* coll)
+{
+	f32 half = 0.5f * coll->ledge_snap_height;
+	f32 y = coll->cur_pos.y + coll->ledge_snap_y;
+
+	if ((coll->env_flags & Collide_LeftLedgeGrab) != 0)
+		drawBox(coll->cur_pos.x + coll->ecb.right.x + coll->ledge_snap_x, coll->cur_pos.x, y, half, coll->cur_pos.z);
+
+	if ((coll->env_flags & Collide_RightLedgeGrab) != 0)
+		drawBox(coll->cur_pos.x + coll->ecb.left.x - coll->ledge_snap_x, coll->cur_pos.x, y, half, coll->cur_pos.z);
+}
+
+static void drawCollision(void)
+{
+	HSD_GObj* gobj;
+
+	for (gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
+	{
+		CollData* coll = ftLib_GetCollData(gobj);
+
+		drawEcb(coll);
+
+		if ((coll->env_flags & Collide_LedgeGrabMask) != 0)
+			drawLedge(coll);
+	}
+}
+
+void modDebugDrawWorld(void)
+{
+	u8 hitboxes = modDebugCfgValue(ModSettingHitboxDisplay);
+	bool ledges = modDebugCfgValue(ModSettingLedgeInfo) == ModLedgeInfoBoxes;
+	bool any = hitboxes != ModHitboxOff || ledges || modLaunchOn();
+
+	if (!any || !modDebugCfgApplies())
+		return;
+
+	modShapesBegin();
+
+	if (ledges)
+		drawCollision();
+
+	if (hitboxes == ModHitboxAlways || (hitboxes == ModHitboxActive && anyAttacking()))
+		drawBodies();
+
+	if (hitboxes != ModHitboxOff)
+		drawHits();
+
+	if (modLaunchOn())
+		modLaunchDraw();
+
+	modShapesEnd();
 }

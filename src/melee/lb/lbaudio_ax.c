@@ -725,7 +725,7 @@ static inline const char* getHPSFile(int arg0)
     } else {
 #ifndef MUST_MATCH
         strcpy(&cur_hps_file[hps_stem_pos],
-               modStageLoad_Track(arg0, hps_files[arg0]));
+               modStageLoadTrack(arg0, hps_files[arg0]));
 #else
         strcpy(&cur_hps_file[hps_stem_pos], hps_files[arg0]);
 #endif
@@ -1876,7 +1876,11 @@ static void fn_800267B0(void)
 {
     int j, i;
 
+#ifndef MUST_MATCH
+    if (lbl_804D6450 == 0 && lbl_804D6448 <= lbl_804D6438) {
+#else
     if (lbl_804D6450 == 0) {
+#endif
         return;
     }
 
@@ -2142,6 +2146,12 @@ void lbAudioAx_80027168(void)
         lbl_804338A4[i] = lbl_804337C4[i];
     }
 
+#ifndef MUST_MATCH
+    lbl_804D6438 = lbl_804D643C + lbl_804D6440 +
+                   modCostumeVoiceRoom(lbl_804D6444, lbl_804337C4,
+                                       lbl_80433984, offsets_arr_803BC4E4);
+#endif
+
     fn_800268B4();
     fn_800267B0();
 
@@ -2217,7 +2227,7 @@ void lbAudioAx_8002785C(void)
     result |= lbAudioAx_80026EBC(stkind);
 #ifndef MUST_MATCH
     result |=
-        modCostumeVoice_Banks(result, offsets_arr_803BC4E4, lbl_804D6444);
+        modCostumeVoiceBanks(result, offsets_arr_803BC4E4, lbl_804D6444);
 #endif
 
     if (result) {
@@ -2225,6 +2235,9 @@ void lbAudioAx_8002785C(void)
         lbAudioAx_8002702C(0xC, result);
         lbAudioAx_80027168();
         lbAudioAx_80027648();
+#ifndef MUST_MATCH
+        modCostumeVoiceLoad();
+#endif
     }
 }
 

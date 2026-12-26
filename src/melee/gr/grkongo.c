@@ -1256,7 +1256,7 @@ void grKongo_801D7BBC(Ground_GObj* gobj)
     switch (event_kind) {
     case 1:
 #ifndef MUST_MATCH
-        if (!modHazards_IsActive(St_Kind_Kongo)) {
+        if (!modHazardsActive(St_Kind_Kongo)) {
             break;
         }
 #endif

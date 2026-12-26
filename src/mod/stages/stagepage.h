@@ -1,5 +1,5 @@
-#ifndef MOD_STAGEPAGE_H
-#define MOD_STAGEPAGE_H
+#ifndef MOD_STAGES_STAGEPAGE_H
+#define MOD_STAGES_STAGEPAGE_H
 
 #include <Runtime/platform.h>
 
@@ -7,16 +7,18 @@
 #include <melee/mn/forward.h>
 #include <sysdolphin/baselib/forward.h>
 
-void modStagePage_Create(void* slots);
-s32 modStagePage_Pages(void);
-u8 modStagePage_Current(void);
-const char* modStagePage_NextName(void);
-void modStagePage_Think(u32 trigger, bool busy, u8* hover);
-void modStagePage_Name(HSD_JObj* jobj, s32 slot);
-StKind modStagePage_Kind(s32 slot);
-u32 modStagePage_Preview(u32 slot);
-bool modStagePage_Random(u8* hover);
-s32 modStagePage_ForceRandom(void* slots);
-void modStagePage_Close(SSSData* sss, s32 hover);
+void modStagePageCreate(void* slots);
+s32 modStagePagePages(void);
+u8 modStagePageCurrent(void);
+const char* modStagePageNextName(void);
+void modStagePageThink(u32 trigger, bool busy, u8* hover);
+void modStagePageName(HSD_JObj* jobj, s32 slot);
+StKind modStagePageKind(s32 slot);
+u32 modStagePagePreview(u32 slot);
+bool modStagePageRandom(u8* hover);
+s32 modStagePageForceRandom(void* slots);
+void modStagePageHoldLast(void* slots);
+void modStagePageDrawn(StKind kind);
+void modStagePageClose(SSSData* sss, s32 hover);
 
 #endif

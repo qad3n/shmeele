@@ -232,7 +232,7 @@ void grStory_801E3418(Ground_GObj* gobj)
     Ground* gp = GET_GROUND(gobj);
 
 #ifndef MUST_MATCH
-    if (!modHazards_IsActive(St_Kind_Story)) {
+    if (!modHazardsActive(St_Kind_Story)) {
         return;
     }
 #endif

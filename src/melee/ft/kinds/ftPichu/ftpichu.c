@@ -368,7 +368,7 @@ void ftPc_Init_OnDeath(HSD_GObj* gobj)
 
     ftParts_80074A4C(gobj, 0, 0);
 #ifndef MUST_MATCH
-    temp_r0 = modCostumeAcc_PartsIndex(fp);
+    temp_r0 = modCostumeAccPartsIndex(fp);
 #else
     temp_r0 = fp->costume_id;
 #endif

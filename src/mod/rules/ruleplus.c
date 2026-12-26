@@ -9,213 +9,218 @@
 #include <melee/mn/mnmain.h>
 #include <melee/mn/types.h>
 #include <mod/core/label.h>
+#include <mod/core/log.h>
 #include <sysdolphin/baselib/jobj.h>
 #include <sysdolphin/baselib/sislib.h>
 
-#define SLOT_COUNT ((s32) ARRAY_SIZE(mn_803ED1D0.x0))
-/* the vanilla description box top */
-#define DESC_Y 8.0f
+#define kSlots ((s32)ARRAY_SIZE(mn_803ED1D0.x0))
+// top of the vanilla description box
+#define kDescY 8.0f
 
-typedef struct ModRuleRow {
-    const char* label;
-    ModRuleArt art;
-    const char* desc[2][2]; ///< [confirmed][line]
-} ModRuleRow;
+typedef struct Row
+{
+	const char* label;
+	RuleArt art;
+
+	// indexed by confirmed then by line
+	const char* desc[2][2];
+} Row;
 
 extern mn_803ED1D0_t mn_803ED1D0;
 
-static const ModRuleRow modRulePlus_Rows[RULEPLUS_MOD_COUNT] = {
-    { "Stage Hazards",
-      { 152,
-        { { SHEET_RANDOM_STAGE, 89, 58, 1 },
-          { SHEET_HANDICAP, 1, 14, 9 },
-          { SHEET_RANDOM_STAGE, 15, 11, 2 },
-          { SHEET_DRAWN_Z, 0, 10, 1 },
-          { SHEET_RANDOM_STAGE, 15, 11, 1 },
-          { SHEET_FRIENDLY_FIRE, 13, 7, 2 },
-          { SHEET_RANDOM_STAGE, 39, 11, 1 },
-          { SHEET_SELF_DESTRUCTS, 79, 10, 2 } } },
-      { { "Stages will not have hazards.", NULL },
-        { "Stages will have hazards.", "Set stages with the A Button." } } },
-    { "Stage Select First",
-      { 176,
-        { { SHEET_STAGE_SELECTION, 0, 53, 1 },
-          { SHEET_STAGE_SELECTION, 56, 59, 8 },
-          { SHEET_FRIENDLY_FIRE, 91, 26, 8 },
-          { SHEET_SELF_DESTRUCTS, 79, 19, 1 } } },
-      { { "Pick characters, then the stage.", NULL },
-        { "Pick the stage, then characters.",
-          "Stage Selection must be On." } } },
+static const Row kRows[RULEPLUS_MOD_COUNT] = {
+	{
+		"Stage Hazards",
+		{
+			152,
+			{
+				{ RuleSheetRandomStage, 89, 58, 1 },
+				{ RuleSheetHandicap, 1, 14, 9 },
+				{ RuleSheetRandomStage, 15, 11, 2 },
+				{ RuleSheetDrawnZ, 0, 10, 1 },
+				{ RuleSheetRandomStage, 15, 11, 1 },
+				{ RuleSheetFriendlyFire, 13, 7, 2 },
+				{ RuleSheetRandomStage, 39, 11, 1 },
+				{ RuleSheetSelfDestructs, 79, 10, 2 },
+			},
+		},
+		{
+			{ "Stages will not have hazards.", NULL },
+			{ "Stages will have hazards.", "Set stages with the A Button." },
+		},
+	},
+	{
+		"Stage Select First",
+		{
+			176,
+			{
+				{ RuleSheetStageSelection, 0, 53, 1 },
+				{ RuleSheetStageSelection, 56, 59, 8 },
+				{ RuleSheetFriendlyFire, 91, 26, 8 },
+				{ RuleSheetSelfDestructs, 79, 19, 1 },
+			},
+		},
+		{
+			{ "Pick characters, then the stage.", NULL },
+			{ "Pick the stage, then characters.", "Stage Selection must be On." },
+		},
+	},
 };
 
-bool modRulePlus_IsModRow(u8 row)
+bool modRulePlusOwns(u8 row) { return row >= RULEPLUS_STAGE_HAZARDS; }
+
+// mod rows reuse the on off art and value bounds of the pause row
+u8 modRulePlusTemplate(u8 row) { return modRulePlusOwns(row) ? RULEPLUS_PAUSE : row; }
+
+bool modRulePlusOpensStages(u8 row, u8 value) { return row == RULEPLUS_STAGE_SELECT || (row == RULEPLUS_STAGE_HAZARDS && value); }
+
+u8 modRulePlusReturnRow(void) { return modHazardListOpened() ? RULEPLUS_STAGE_HAZARDS : RULEPLUS_STAGE_SELECT; }
+
+void modRulePlusLoad(MenuRulesPlusData* data)
 {
-    return row >= RULEPLUS_STAGE_HAZARDS;
+	s32 i;
+
+	data->rule_values.x0.stage_hazards = modHazardsEnabled();
+	data->rule_values.x0.stage_first = modStageFirstEnabled();
+
+	for (i = 0; i < RULEPLUS_MOD_COUNT; i++)
+		data->mod_labels[i] = NULL;
 }
 
-/* mod rows reuse the pause row on off art and value bounds */
-u8 modRulePlus_TemplateRow(u8 row)
+void modRulePlusSave(MenuRulesPlusData* data)
 {
-    return modRulePlus_IsModRow(row) ? RULEPLUS_PAUSE : row;
+	bool changed = false;
+
+	if (modHazardsEnabled() != data->rule_values.x0.stage_hazards)
+	{
+		modHazardsSetEnabled(data->rule_values.x0.stage_hazards);
+		changed = true;
+	}
+
+	if (modStageFirstEnabled() != data->rule_values.x0.stage_first)
+	{
+		modStageFirstSetEnabled(data->rule_values.x0.stage_first);
+		changed = true;
+	}
+
+	if (changed)
+		lbCardGame_SaveChanges();
 }
 
-/* the hazards row opens the stage list only while hazards are on */
-bool modRulePlus_OpensStageSw(u8 row, u8 value)
+// NULL keeps the baked description of a vanilla row
+HSD_Text* modRulePlusCreateDesc(u8 row, u8 confirmed)
 {
-    return row == RULEPLUS_STAGE_SELECT ||
-           (row == RULEPLUS_STAGE_HAZARDS && value);
+	const Row* entry;
+
+	if (!modRulePlusOwns(row))
+		return NULL;
+
+	entry = &kRows[row - RULEPLUS_STAGE_HAZARDS];
+	return modLabelCreateDesc(kDescY, entry->desc[confirmed][0], entry->desc[confirmed][1]);
 }
 
-u8 modRulePlus_ReturnRow(void)
+void modRulePlusSetLabel(MenuRulesPlusData* data, u8 row, HSD_JObj* jobj)
 {
-    return modHazardList_IsOpen() ? RULEPLUS_STAGE_HAZARDS
-                                  : RULEPLUS_STAGE_SELECT;
+	s32 slot = row - RULEPLUS_STAGE_HAZARDS;
+
+	data->mod_label_jobjs[slot] = jobj;
+
+	if (!modRuleLabelApply(slot, &kRows[slot].art, jobj))
+	{
+		modLogDebug("rule label %s drawn as text", kRows[slot].label);
+		HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
+	}
 }
 
-void modRulePlus_Load(MenuRulesPlusData* data)
+void modRulePlusUpdateLabels(HSD_GObj* gobj, bool recolor)
 {
-    s32 i;
+	static GXColor selected = { 0x00, 0x00, 0x00, 0xFF };
+	static GXColor idle = { 0x80, 0x80, 0x80, 0xFF };
+	const f32 fontWidth = 0.033f;
+	const f32 fontHeight = 0.043f;
 
-    data->rule_values.x0.stage_hazards = modHazards_IsEnabled();
-    data->rule_values.x0.stage_first = modStageFirst_IsEnabled();
-    for (i = 0; i < RULEPLUS_MOD_COUNT; i++) {
-        data->mod_labels[i] = NULL;
-    }
+	// ends the label before the value plate like the baked ones
+	const f32 boxWidth = 255.0f;
+	MenuRulesPlusData* data = gobj->user_data;
+	s32 i;
+
+	if (data->state == MENU_STATE_EXIT_FROM || data->state == MENU_STATE_ENTER_FROM)
+	{
+		for (i = 0; i < RULEPLUS_MOD_COUNT; i++)
+			modLabelFree(&data->mod_labels[i]);
+
+		return;
+	}
+
+	for (i = 0; i < RULEPLUS_MOD_COUNT; i++)
+	{
+		HSD_Text** label = &data->mod_labels[i];
+		bool created = *label == NULL;
+
+		// the row animation puts the art of the template row back
+		if ((HSD_JObjGetFlags(data->mod_label_jobjs[i]) & JOBJ_HIDDEN) == 0)
+		{
+			modRuleLabelApply(i, &kRows[i].art, data->mod_label_jobjs[i]);
+			continue;
+		}
+
+		if (created)
+		{
+			*label = modLabelCreate(kRows[i].label, fontWidth, fontHeight);
+			(*label)->box_size_x = boxWidth;
+			(*label)->default_fitting = true;
+		}
+
+		modLabelFollow(*label, data->mod_label_jobjs[i]);
+
+		if (recolor || created)
+			HSD_SisLib_803A74F0(*label, 0, mn_804A04F0.hovered_selection == RULEPLUS_STAGE_HAZARDS + i ? &selected : &idle);
+	}
 }
 
-void modRulePlus_Save(MenuRulesPlusData* data)
+HSD_JObj* modRulePlusSlot(MenuRulesPlusData* data, s32 visible)
 {
-    bool changed = false;
+	if (visible < kSlots)
+		return data->xC[mn_803ED1D0.x0[visible]];
 
-    if (modHazards_IsEnabled() != data->rule_values.x0.stage_hazards) {
-        modHazards_SetEnabled(data->rule_values.x0.stage_hazards);
-        changed = true;
-    }
-    if (modStageFirst_IsEnabled() != data->rule_values.x0.stage_first) {
-        modStageFirst_SetEnabled(data->rule_values.x0.stage_first);
-        changed = true;
-    }
-    if (changed) {
-        lbCardGame_SaveChanges();
-    }
+	return data->extra_slot;
 }
 
-/* vanilla rows return NULL and keep their baked description */
-HSD_Text* modRulePlus_CreateDesc(u8 row, u8 confirmed)
+// the model has only 7 row slots so an 8th row gets a bare joint
+void modRulePlusCreateSlot(MenuRulesPlusData* data, s32 visible)
 {
-    const ModRuleRow* mod_row;
+	HSD_JObj* last;
 
-    if (!modRulePlus_IsModRow(row)) {
-        return NULL;
-    }
-    mod_row = &modRulePlus_Rows[row - RULEPLUS_STAGE_HAZARDS];
-    return modLabel_CreateDesc(DESC_Y, mod_row->desc[confirmed][0],
-                               mod_row->desc[confirmed][1]);
+	data->extra_slot = NULL;
+
+	if (visible <= kSlots)
+		return;
+
+	last = modRulePlusSlot(data, kSlots - 1);
+	data->extra_slot = HSD_JObjAlloc();
+	data->extra_slot->flags |= ((HSD_Joint*)last->id)->flags;
+	HSD_JObjAddChild(HSD_JObjGetParent(last), data->extra_slot);
 }
 
-/* a text joint without art is hidden and gets a text label instead */
-void modRulePlus_SetLabelJoint(MenuRulesPlusData* data, u8 row, HSD_JObj* jobj)
+s32 modRulePlusClamp(s32 visible) { return visible > kSlots ? kSlots : visible; }
+
+void modRulePlusSpreadSlots(MenuRulesPlusData* data)
 {
-    s32 slot = row - RULEPLUS_STAGE_HAZARDS;
+	const s32 rows = kSlots + 1;
+	Vec3 first;
+	Vec3 last;
+	Vec3 pos;
+	s32 i;
 
-    data->mod_label_jobjs[slot] = jobj;
-    if (!modRuleLabel_Apply(slot, &modRulePlus_Rows[slot].art, jobj)) {
-        HSD_JObjSetFlagsAll(jobj, JOBJ_HIDDEN);
-    }
-}
+	if (data->extra_slot == NULL)
+		return;
 
-void modRulePlus_UpdateLabels(HSD_GObj* gobj, bool recolor)
-{
-    static GXColor selected_color = { 0x00, 0x00, 0x00, 0xFF };
-    static GXColor idle_color = { 0x80, 0x80, 0x80, 0xFF };
-    const f32 font_width = 0.033f;
-    const f32 font_height = 0.043f;
-    /* text units so the label ends before the value plate like baked labels */
-    const f32 box_width = 255.0f;
-    MenuRulesPlusData* data = gobj->user_data;
-    s32 i;
+	HSD_JObjGetTranslation(modRulePlusSlot(data, 0), &first);
+	HSD_JObjGetTranslation(modRulePlusSlot(data, rows - 2), &last);
 
-    if (data->state == MENU_STATE_EXIT_FROM ||
-        data->state == MENU_STATE_ENTER_FROM)
-    {
-        for (i = 0; i < RULEPLUS_MOD_COUNT; i++) {
-            modLabel_Free(&data->mod_labels[i]);
-        }
-        return;
-    }
-    for (i = 0; i < RULEPLUS_MOD_COUNT; i++) {
-        HSD_Text** label = &data->mod_labels[i];
-        bool created = *label == NULL;
-
-        /* the row animation puts the template row's art back */
-        if (!(HSD_JObjGetFlags(data->mod_label_jobjs[i]) & JOBJ_HIDDEN)) {
-            modRuleLabel_Apply(i, &modRulePlus_Rows[i].art,
-                               data->mod_label_jobjs[i]);
-            continue;
-        }
-
-        if (created) {
-            *label = modLabel_Create(modRulePlus_Rows[i].label, font_width,
-                                     font_height);
-            (*label)->box_size_x = box_width;
-            (*label)->default_fitting = true;
-        }
-        modLabel_Follow(*label, data->mod_label_jobjs[i]);
-        if (recolor || created) {
-            HSD_SisLib_803A74F0(*label, 0,
-                                mn_804A04F0.hovered_selection ==
-                                        RULEPLUS_STAGE_HAZARDS + i
-                                    ? &selected_color
-                                    : &idle_color);
-        }
-    }
-}
-
-HSD_JObj* modRulePlus_GetSlot(MenuRulesPlusData* data, s32 visible)
-{
-    if (visible < SLOT_COUNT) {
-        return data->xC[mn_803ED1D0.x0[visible]];
-    }
-    return data->extra_slot;
-}
-
-/* the model has 7 row slots so an 8th row gets a bare joint beside them */
-void modRulePlus_CreateSlot(MenuRulesPlusData* data, s32 visible)
-{
-    HSD_JObj* last;
-
-    data->extra_slot = NULL;
-    if (visible <= SLOT_COUNT) {
-        return;
-    }
-    last = modRulePlus_GetSlot(data, SLOT_COUNT - 1);
-    data->extra_slot = HSD_JObjAlloc();
-    data->extra_slot->flags |= ((HSD_Joint*) last->id)->flags;
-    HSD_JObjAddChild(HSD_JObjGetParent(last), data->extra_slot);
-}
-
-/* row slots animate to the visible row count and stop at 7 */
-s32 modRulePlus_ClampVisible(s32 visible)
-{
-    return visible > SLOT_COUNT ? SLOT_COUNT : visible;
-}
-
-/* all rows share the 7 row span evenly */
-void modRulePlus_SpreadSlots(MenuRulesPlusData* data)
-{
-    const s32 rows = SLOT_COUNT + 1;
-    Vec3 first;
-    Vec3 last;
-    Vec3 pos;
-    s32 i;
-
-    if (data->extra_slot == NULL) {
-        return;
-    }
-    HSD_JObjGetTranslation(modRulePlus_GetSlot(data, 0), &first);
-    HSD_JObjGetTranslation(modRulePlus_GetSlot(data, rows - 2), &last);
-    for (i = 1; i < rows; i++) {
-        lbVector_Lerp(&first, &last, &pos, (f32) i / (rows - 1));
-        HSD_JObjSetTranslate(modRulePlus_GetSlot(data, i), &pos);
-    }
+	for (i = 1; i < rows; i++)
+	{
+		lbVector_Lerp(&first, &last, &pos, (f32)i / (rows - 1));
+		HSD_JObjSetTranslate(modRulePlusSlot(data, i), &pos);
+	}
 }

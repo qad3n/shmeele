@@ -303,7 +303,7 @@ void grGarden_80203250(Ground_GObj* gobj)
     switch (gp->u.garden2.xc8) {
     case 0:
 #ifndef MUST_MATCH
-        if (!modHazards_IsActive(St_Kind_Garden)) {
+        if (!modHazardsActive(St_Kind_Garden)) {
             break;
         }
 #endif

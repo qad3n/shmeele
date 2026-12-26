@@ -1,42 +1,48 @@
 #include "heap.h"
 
+#include "log.h"
 #include <dolphin/os.h>
 #include <dolphin/os/OSAlloc.h>
 #include <sysdolphin/baselib/initialize.h>
 
-/* one free block of this size always stays behind for the game */
-#define GAME_RESERVE 0x20000
+// the game asserts on a full heap so this much always stays free for it
+#define kReserve 0x20000
 
-/* takes scene heap memory only while the game keeps its reserve since the
- * game's own allocations stop on an assert when the heap is full */
-void* modHeap_Alloc(size_t size)
+void* modHeapAlloc(size_t size)
 {
-    bool enabled = OSDisableInterrupts();
-    OSHeapHandle heap = HSD_GetHeap();
-    void* block = OSAllocFromHeap(heap, size);
-    void* reserve;
+	bool enabled = OSDisableInterrupts();
+	OSHeapHandle heap = HSD_GetHeap();
+	void* block = OSAllocFromHeap(heap, size);
 
-    if (block != NULL) {
-        reserve = OSAllocFromHeap(heap, GAME_RESERVE);
-        if (reserve != NULL) {
-            OSFreeToHeap(heap, reserve);
-        } else {
-            OSFreeToHeap(heap, block);
-            block = NULL;
-        }
-    }
-    OSRestoreInterrupts(enabled);
-    return block;
+	if (block != NULL)
+	{
+		void* reserve = OSAllocFromHeap(heap, kReserve);
+
+		if (reserve != NULL)
+			OSFreeToHeap(heap, reserve);
+		else
+		{
+			OSFreeToHeap(heap, block);
+			block = NULL;
+		}
+	}
+
+	OSRestoreInterrupts(enabled);
+
+	if (block == NULL)
+		modLogDebug("heap refused %d bytes", size);
+
+	return block;
 }
 
-void modHeap_Free(void* block)
+void modHeapFree(void* block)
 {
-    bool enabled;
+	bool enabled;
 
-    if (block == NULL) {
-        return;
-    }
-    enabled = OSDisableInterrupts();
-    OSFreeToHeap(HSD_GetHeap(), block);
-    OSRestoreInterrupts(enabled);
+	if (block == NULL)
+		return;
+
+	enabled = OSDisableInterrupts();
+	OSFreeToHeap(HSD_GetHeap(), block);
+	OSRestoreInterrupts(enabled);
 }

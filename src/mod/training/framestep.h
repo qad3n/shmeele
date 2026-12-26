@@ -1,8 +1,8 @@
-#ifndef MOD_FRAMESTEP_H
-#define MOD_FRAMESTEP_H
+#ifndef MOD_TRAINING_FRAMESTEP_H
+#define MOD_TRAINING_FRAMESTEP_H
 
 #include <Runtime/platform.h>
 
-void modFrameStep_Poll(void);
+void modFrameStepPoll(void);
 
 #endif

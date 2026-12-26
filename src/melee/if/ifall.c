@@ -249,11 +249,11 @@ void ifAll_802F390C(void)
     un_802FF1B4();
     un_802FF498();
 #ifndef MUST_MATCH
-    modHud_Create();
-    modBanner_Load();
-    modCostumeArt_LoadStocks();
+    modHudCreate();
+    modBannerLoad();
+    modCostumeArtLoadStocks();
 #ifdef MOD_STAGE_SMOKE
-    modSmoke_Watch();
+    modSmokeWatch();
 #endif
 #endif
 }
@@ -263,7 +263,7 @@ void ifAll_802F3A64(void)
     struct ifAll_804A0FD8_t* data;
 
 #ifndef MUST_MATCH
-    modHud_Destroy();
+    modHudDestroy();
 #endif
     un_802FE390();
     ifStock_802FB390();
@@ -275,8 +275,8 @@ void ifAll_802F3A64(void)
     ifStatus_802F6804();
     ifStatus_802F7220();
 #ifndef MUST_MATCH
-    modBanner_Unload();
-    modCostumeArt_UnloadStocks();
+    modBannerUnload();
+    modCostumeArtUnloadStocks();
 #endif
 
     data = &ifAll_804A0FD8;

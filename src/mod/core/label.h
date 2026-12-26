@@ -1,5 +1,5 @@
-#ifndef MOD_LABEL_H
-#define MOD_LABEL_H
+#ifndef MOD_CORE_LABEL_H
+#define MOD_CORE_LABEL_H
 
 #include <Runtime/platform.h>
 
@@ -7,13 +7,25 @@
 
 #include <dolphin/mtx.h>
 
-bool modLabel_OpenHeap(u8 scene);
-HSD_Text* modLabel_CreateBlank(s32 font, s32 canvas, f32 font_width,
-                               f32 font_height);
-HSD_Text* modLabel_Create(const char* str, f32 font_width, f32 font_height);
-HSD_Text* modLabel_CreateDesc(f32 y, const char* first, const char* second);
-void modLabel_Free(HSD_Text** text);
-void modLabel_Place(HSD_Text* text, const Vec3* pos);
-void modLabel_Follow(HSD_Text* text, HSD_JObj* jobj);
+#define kLabelMenuFont 0
+// unused by the game so the canvas indices it hardcodes never shift
+#define kLabelSpareFont 4
+#define kLabelGlyphHeight 32.0f
+
+// values of default_alignment in the text library
+typedef enum LabelAlign
+{
+	LabelAlignLeft,
+	LabelAlignCenter,
+	LabelAlignRight,
+} LabelAlign;
+
+bool modLabelOpenHeap(u8 scene);
+HSD_Text* modLabelCreateBlank(s32 font, s32 canvas, f32 fontWidth, f32 fontHeight);
+HSD_Text* modLabelCreate(const char* str, f32 fontWidth, f32 fontHeight);
+HSD_Text* modLabelCreateDesc(f32 y, const char* first, const char* second);
+void modLabelFree(HSD_Text** text);
+void modLabelPlace(HSD_Text* text, const Vec3* pos);
+void modLabelFollow(HSD_Text* text, HSD_JObj* jobj);
 
 #endif

@@ -126,7 +126,7 @@ void ifStatus_802F7034(IfStatusCb arg0)
     }
     ifStatus_802F6EA4(5, a, b, c, arg0, NULL);
 #ifndef MUST_MATCH
-    modBanner_Apply(ifStatus_803F9628[5].x0);
+    modBannerApply(ifStatus_803F9628[5].x0);
 #endif
 }
 

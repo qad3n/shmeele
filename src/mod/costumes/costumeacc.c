@@ -2,7 +2,6 @@
 
 #include "costumedrift.h"
 #include "costumelist.h"
-#include <dolphin/os.h>
 #include <melee/ft/dobjlist.h>
 #include <melee/ft/ftdata.h>
 #include <melee/ft/ftparts.h>
@@ -11,293 +10,305 @@
 #include <melee/lb/lb_00F9.h>
 #include <melee/lb/lbspdisplay.h>
 #include <melee/lb/types.h>
+#include <mod/core/log.h>
 #include <sysdolphin/baselib/archive.h>
 #include <sysdolphin/baselib/gobj.h>
 #include <sysdolphin/baselib/jobj.h>
 
-/* a dressed fighter at a time, four players plus nana and the zelda or sheik
- * twin */
-#define MOD_ACCESSORY_FIGHTERS 8
-/* ftParts_80075650 asserts past this many meshes */
-#define MOD_ACCESSORY_DOBJS 32
-#define MOD_ACCESSORY_ATTACHED                                                \
-    (JOBJ_USER_DEF_MTX | JOBJ_MTX_INDEP_PARENT | JOBJ_MTX_INDEP_SRT)
+// four players plus nana and the zelda or sheik twin
+#define kWearers 8
+// ftParts_80075650 asserts past this many meshes
+#define kMeshes 32
+// mirrors Dress in tools/costumepack.py
+#define kAccessories 2
+#define kDynamics 4
+#define kAttached (JOBJ_USER_DEF_MTX | JOBJ_MTX_INDEP_PARENT | JOBJ_MTX_INDEP_SRT)
 
-/* the m-ex costume extras under an archive's mexCostume root, checked by
- * check_dress in tools/costumepack.py */
-typedef struct modCostumeAcc_Desc {
-    /* +0 */ HSD_Joint* joint;
-    /* +4 */ s32 bone;
-    /* +8 */ s32 dynamics_num;
-    /* +C */ BoneDynamicsTemplate** dynamics;
-    /* +10 */ FtPartsDesc parts;
-} modCostumeAcc_Desc;
-
-typedef struct modCostumeAcc_Dress {
-    /* +0 */ FtPartsDesc* parts;
-    /* +4 */ void* materials;
-    /* +8 */ s32 count;
-    /* +C */ modCostumeAcc_Desc** accessories;
-} modCostumeAcc_Dress;
-
-typedef struct modCostumeAcc_Model {
-    HSD_JObj* jobj;
-    s32 bone;
-    FtPartsVis vis;
-    DObjList dobjs;
-    HSD_DObj* dobj_data[MOD_ACCESSORY_DOBJS];
-    s32 dynamics_num;
-    DynamicsDesc dynamics[MOD_ACCESSORY_DYNAMICS];
-} modCostumeAcc_Model;
-
-typedef struct modCostumeAcc_Fighter {
-    Fighter* fp;
-    s32 count;
-    modCostumeAcc_Model models[MOD_ACCESSORY_MAX];
-} modCostumeAcc_Fighter;
-
-static const char modCostumeAcc_Symbol[] = "mexCostume";
-
-static modCostumeAcc_Fighter modCostumeAcc_Fighters[MOD_ACCESSORY_FIGHTERS];
-
-/* vanilla costumes never look, so they stay on the vanilla path */
-static modCostumeAcc_Dress* modCostumeAcc_Find(Fighter* fp)
+// checked by check_dress in tools/costumepack.py
+typedef struct Accessory
 {
-    UnkCostumeStruct* list;
+	/* +0 */ HSD_Joint* joint;
+	/* +4 */ s32 bone;
+	/* +8 */ s32 dynamicsCount;
+	/* +C */ BoneDynamicsTemplate** dynamics;
+	/* +10 */ FtPartsDesc parts;
+} Accessory;
 
-    if (modCostumeList_Base(fp->kind, fp->costume_id) == fp->costume_id) {
-        return NULL;
-    }
-    list = CostumeListsForeachCharacter[fp->kind].costume_list;
-    if (list[fp->costume_id].x14_archive == NULL) {
-        return NULL;
-    }
-    return HSD_ArchiveGetPublicAddress(list[fp->costume_id].x14_archive,
-                                       modCostumeAcc_Symbol);
+typedef struct Dress
+{
+	/* +0 */ FtPartsDesc* parts;
+	/* +4 */ void* materials;
+	/* +8 */ s32 count;
+	/* +C */ Accessory** accessories;
+} Dress;
+
+typedef struct Model
+{
+	HSD_JObj* jobj;
+	s32 bone;
+	FtPartsVis vis;
+	DObjList dobjs;
+	HSD_DObj* meshes[kMeshes];
+	s32 dynamicsCount;
+	DynamicsDesc dynamics[kDynamics];
+} Model;
+
+typedef struct Wearer
+{
+	Fighter* fighter;
+	s32 count;
+	Model models[kAccessories];
+} Wearer;
+
+static const char kSymbol[] = "mexCostume";
+
+static Wearer g_wearers[kWearers];
+
+// vanilla costumes never look so they stay on the vanilla path
+static Dress* findDress(Fighter* fighter)
+{
+	UnkCostumeStruct* list;
+
+	if (modCostumeListBase(fighter->kind, fighter->costume_id) == fighter->costume_id)
+		return NULL;
+
+	list = CostumeListsForeachCharacter[fighter->kind].costume_list;
+	if (list[fighter->costume_id].x14_archive == NULL)
+		return NULL;
+
+	return HSD_ArchiveGetPublicAddress(list[fighter->costume_id].x14_archive, kSymbol);
 }
 
-/* the costume's own body parts table, only when it lists the same models
- * the fighter code switches */
-static FtPartsDesc* modCostumeAcc_Parts(Fighter* fp)
+// only valid when it lists the same models the fighter code switches
+static FtPartsDesc* findParts(Fighter* fighter)
 {
-    modCostumeAcc_Dress* dress = modCostumeAcc_Find(fp);
+	Dress* dress = findDress(fighter);
 
-    if (dress == NULL || dress->parts == NULL) {
-        return NULL;
-    }
-    if (dress->parts->model_num != fp->ft_data->x8->x0.model_num) {
-        OSReport("mod: costume parts refused, %d models for kind %d\n",
-                 dress->parts->model_num, fp->kind);
-        return NULL;
-    }
-    return dress->parts;
+	if (dress == NULL || dress->parts == NULL)
+		return NULL;
+
+	if (dress->parts->model_num != fighter->ft_data->x8->x0.model_num)
+	{
+		modLogWarn("costume parts refused, %d models for kind %d", dress->parts->model_num, fighter->kind);
+		return NULL;
+	}
+
+	return dress->parts;
 }
 
-void modCostumeAcc_InitParts(Fighter* fp)
+static Wearer* findWearer(Fighter* fighter)
 {
-    FtPartsDesc* parts = modCostumeAcc_Parts(fp);
+	s32 i;
 
-    if (parts != NULL) {
-        ftParts_8007487C(parts, &fp->x5AC, 0, &fp->dobj_list, &fp->x203C);
-        return;
-    }
-    ftParts_8007487C(&fp->ft_data->x8->x0, &fp->x5AC,
-                     modCostumeList_Base(fp->kind, fp->costume_id),
-                     &fp->dobj_list, &fp->x203C);
+	for (i = 0; i < kWearers; i++)
+	{
+		if (g_wearers[i].fighter == fighter)
+			return &g_wearers[i];
+	}
+
+	return NULL;
 }
 
-/* a costume with its own parts table reads them as costume 0, like m-ex */
-u32 modCostumeAcc_PartsIndex(Fighter* fp)
+static void follow(Model* model, Mtx bone)
 {
-    if (modCostumeAcc_Parts(fp) != NULL) {
-        return 0;
-    }
-    return modCostumeList_Base(fp->kind, fp->costume_id);
+	HSD_JObjCopyMtx(model->jobj, bone);
+	model->jobj->flags |= kAttached;
+	HSD_JObjSetMtxDirty(model->jobj);
 }
 
-static modCostumeAcc_Fighter* modCostumeAcc_Slot(Fighter* fp)
+static void add(Fighter_GObj* gobj, Model* model, Accessory* desc)
 {
-    s32 i;
+	Fighter* fighter = GET_FIGHTER(gobj);
+	s32 i;
 
-    for (i = 0; i < MOD_ACCESSORY_FIGHTERS; i++) {
-        if (modCostumeAcc_Fighters[i].fp == fp) {
-            return &modCostumeAcc_Fighters[i];
-        }
-    }
-    return NULL;
+	ftPartsPObjSetDefaultClass();
+	model->jobj = HSD_JObjLoadJoint(desc->joint);
+	ftPartsPObjClearDefaultClass();
+
+	model->bone = desc->bone;
+	model->dobjs.count = 0;
+	model->dobjs.data = model->meshes;
+
+	ftParts_80075650(gobj, model->jobj, &model->dobjs);
+
+	if (desc->parts.model_num != 0)
+		ftParts_8007487C(&desc->parts, &model->vis, 0, &model->dobjs, &model->dobjs);
+	else
+	{
+		for (i = 0; i < (s32)ARRAY_SIZE(model->vis.xC); i++)
+			model->vis.xC[i] = NULL;
+
+		model->vis.model_num = 0;
+	}
+
+	follow(model, fighter->parts[model->bone].joint->mtx);
+
+	model->dynamicsCount = 0;
+	for (i = 0; i < desc->dynamicsCount && i < kDynamics; i++)
+	{
+		BoneDynamicsTemplate* bones = desc->dynamics[i];
+		HSD_JObj* jobj = NULL;
+
+		lb_80011E24(model->jobj, &jobj, bones->bone_id, -1);
+		lb_8000FD48(jobj, &model->dynamics[i], bones->dyn_desc.count);
+		lb_80011710(&bones->dyn_desc, &model->dynamics[i]);
+		model->dynamicsCount++;
+	}
 }
 
-static void modCostumeAcc_Follow(modCostumeAcc_Model* model, Mtx bone)
+static void show(Model* model, s32 index, bool shown)
 {
-    HSD_JObjCopyMtx(model->jobj, bone);
-    model->jobj->flags |= MOD_ACCESSORY_ATTACHED;
-    HSD_JObjSetMtxDirty(model->jobj);
+	if (shown)
+		ftParts_80074CA0(&model->vis, index, &model->dobjs);
+	else
+		ftParts_80074D7C(&model->vis, index, &model->dobjs);
 }
 
-static void modCostumeAcc_Add(Fighter_GObj* gobj, modCostumeAcc_Model* model,
-                              modCostumeAcc_Desc* desc)
+void modCostumeAccInitParts(Fighter* fighter)
 {
-    Fighter* fp = GET_FIGHTER(gobj);
-    s32 i;
+	FtPartsDesc* parts = findParts(fighter);
 
-    ftPartsPObjSetDefaultClass();
-    model->jobj = HSD_JObjLoadJoint(desc->joint);
-    ftPartsPObjClearDefaultClass();
-    model->bone = desc->bone;
-    model->dobjs.count = 0;
-    model->dobjs.data = model->dobj_data;
-    ftParts_80075650(gobj, model->jobj, &model->dobjs);
-    if (desc->parts.model_num != 0) {
-        ftParts_8007487C(&desc->parts, &model->vis, 0, &model->dobjs,
-                         &model->dobjs);
-    } else {
-        for (i = 0; i < 5; i++) {
-            model->vis.xC[i] = NULL;
-        }
-        model->vis.model_num = 0;
-    }
+	if (parts != NULL)
+	{
+		ftParts_8007487C(parts, &fighter->x5AC, 0, &fighter->dobj_list, &fighter->x203C);
+		return;
+	}
 
-    modCostumeAcc_Follow(model, fp->parts[model->bone].joint->mtx);
-
-    model->dynamics_num = 0;
-    for (i = 0; i < desc->dynamics_num && i < MOD_ACCESSORY_DYNAMICS; i++) {
-        BoneDynamicsTemplate* bones = desc->dynamics[i];
-        HSD_JObj* jobj = NULL;
-
-        lb_80011E24(model->jobj, &jobj, bones->bone_id, -1);
-        lb_8000FD48(jobj, &model->dynamics[i], bones->dyn_desc.count);
-        lb_80011710(&bones->dyn_desc, &model->dynamics[i]);
-        model->dynamics_num++;
-    }
+	ftParts_8007487C(&fighter->ft_data->x8->x0, &fighter->x5AC, modCostumeListBase(fighter->kind, fighter->costume_id), &fighter->dobj_list, &fighter->x203C);
 }
 
-/* a match ends by wiping its heap, so its fighters are never destroyed */
-void modCostumeAcc_Forget(void)
+// a costume with its own parts table reads them as costume 0
+u32 modCostumeAccPartsIndex(Fighter* fighter)
 {
-    s32 i;
+	if (findParts(fighter) != NULL)
+		return 0;
 
-    for (i = 0; i < MOD_ACCESSORY_FIGHTERS; i++) {
-        modCostumeAcc_Fighters[i].fp = NULL;
-    }
+	return modCostumeListBase(fighter->kind, fighter->costume_id);
 }
 
-void modCostumeAcc_Create(Fighter_GObj* gobj)
+// a match ends by wiping its heap so its fighters are never destroyed
+void modCostumeAccForget(void)
 {
-    Fighter* fp = GET_FIGHTER(gobj);
-    modCostumeAcc_Fighter* slot;
-    modCostumeAcc_Dress* dress = modCostumeAcc_Find(fp);
-    s32 i;
+	s32 i;
 
-    if (dress == NULL || dress->count == 0) {
-        return;
-    }
-    slot = modCostumeAcc_Slot(NULL);
-    if (slot == NULL) {
-        OSReport("mod: costume accessories skipped, no free slot\n");
-        return;
-    }
-    slot->fp = fp;
-    slot->count = 0;
-    for (i = 0; i < dress->count && i < MOD_ACCESSORY_MAX; i++) {
-        modCostumeAcc_Add(gobj, &slot->models[i], dress->accessories[i]);
-        slot->count++;
-    }
-    OSReport("mod: costume accessories %d on kind %d costume %d\n",
-             slot->count, fp->kind, fp->costume_id);
+	for (i = 0; i < kWearers; i++)
+		g_wearers[i].fighter = NULL;
 }
 
-void modCostumeAcc_Destroy(Fighter* fp)
+void modCostumeAccCreate(Fighter_GObj* gobj)
 {
-    modCostumeAcc_Fighter* slot = modCostumeAcc_Slot(fp);
-    s32 i;
-    s32 j;
+	Fighter* fighter = GET_FIGHTER(gobj);
+	Wearer* wearer;
+	Dress* dress = findDress(fighter);
+	s32 i;
 
-    if (slot == NULL) {
-        return;
-    }
-    for (i = 0; i < slot->count; i++) {
-        modCostumeAcc_Model* model = &slot->models[i];
+	if (dress == NULL || dress->count == 0)
+		return;
 
-        for (j = 0; j < model->dynamics_num; j++) {
-            lb_8000FD18(&model->dynamics[j]);
-        }
-        HSD_JObjRemoveAll(model->jobj);
-    }
-    slot->fp = NULL;
+	wearer = findWearer(NULL);
+	if (wearer == NULL)
+	{
+		modLogWarn("costume accessories skipped, no free slot");
+		return;
+	}
+
+	wearer->fighter = fighter;
+	wearer->count = 0;
+	for (i = 0; i < dress->count && i < kAccessories; i++)
+	{
+		add(gobj, &wearer->models[i], dress->accessories[i]);
+		wearer->count++;
+	}
+
+	modLogDebug("costume accessories %d on kind %d costume %d", wearer->count, fighter->kind, fighter->costume_id);
 }
 
-/* sways only against the body spheres, the ground test stays off so no stage
- * collision is queried */
-void modCostumeAcc_Update(Fighter_GObj* gobj)
+void modCostumeAccDestroy(Fighter* fighter)
 {
-    Fighter* fp = GET_FIGHTER(gobj);
-    modCostumeAcc_Fighter* slot = modCostumeAcc_Slot(fp);
-    s32 i;
-    s32 j;
+	Wearer* wearer = findWearer(fighter);
+	s32 i;
+	s32 j;
 
-    modCostumeDrift_Update(fp);
-    if (slot == NULL) {
-        return;
-    }
-    for (i = 0; i < slot->count; i++) {
-        modCostumeAcc_Model* model = &slot->models[i];
+	if (wearer == NULL)
+		return;
 
-        if (model->dynamics_num == 0) {
-            continue;
-        }
-        /* reads the bone's matrix as it stands, never sets it up */
-        modCostumeAcc_Follow(model, fp->parts[model->bone].joint->mtx);
-        for (j = 0; j < model->dynamics_num; j++) {
-            lb_8001044C(&model->dynamics[j], fp->x1670, fp->x166C,
-                        fp->cur_pos.y, fp->x2228_b1, 0, 0, false);
-        }
-    }
+	for (i = 0; i < wearer->count; i++)
+	{
+		Model* model = &wearer->models[i];
+
+		for (j = 0; j < model->dynamicsCount; j++)
+			lb_8000FD18(&model->dynamics[j]);
+
+		HSD_JObjRemoveAll(model->jobj);
+	}
+
+	wearer->fighter = NULL;
 }
 
-static void modCostumeAcc_Show(modCostumeAcc_Model* model, s32 idx, bool show)
+// the ground test stays off so no stage collision is queried
+void modCostumeAccUpdate(Fighter_GObj* gobj)
 {
-    if (show) {
-        ftParts_80074CA0(&model->vis, idx, &model->dobjs);
-    } else {
-        ftParts_80074D7C(&model->vis, idx, &model->dobjs);
-    }
+	Fighter* fighter = GET_FIGHTER(gobj);
+	Wearer* wearer = findWearer(fighter);
+	s32 i;
+	s32 j;
+
+	modCostumeDriftUpdate(fighter);
+
+	if (wearer == NULL)
+		return;
+
+	for (i = 0; i < wearer->count; i++)
+	{
+		Model* model = &wearer->models[i];
+
+		if (model->dynamicsCount == 0)
+			continue;
+
+		// reads the bone matrix as it stands and never sets it up
+		follow(model, fighter->parts[model->bone].joint->mtx);
+
+		for (j = 0; j < model->dynamicsCount; j++)
+			lb_8001044C(&model->dynamics[j], fighter->x1670, fighter->x166C, fighter->cur_pos.y, fighter->x2228_b1, 0, 0, false);
+	}
 }
 
-/* mirrors ftParts_800750C8 so the accessory's high and low poly meshes
- * follow the body's */
-void modCostumeAcc_Toggle(Fighter* fp, s32 idx, bool show)
+// mirrors ftParts_800750C8 so high and low poly meshes follow the body
+void modCostumeAccToggle(Fighter* fighter, s32 index, bool shown)
 {
-    modCostumeAcc_Fighter* slot = modCostumeAcc_Slot(fp);
-    s32 i;
+	Wearer* wearer = findWearer(fighter);
+	s32 i;
 
-    if (slot == NULL) {
-        return;
-    }
-    for (i = 0; i < slot->count; i++) {
-        if (idx == 2) {
-            modCostumeAcc_Show(&slot->models[i], 2, show);
-            modCostumeAcc_Show(&slot->models[i], 3, show);
-        } else {
-            modCostumeAcc_Show(&slot->models[i], idx, show);
-        }
-    }
+	if (wearer == NULL)
+		return;
+
+	for (i = 0; i < wearer->count; i++)
+	{
+		if (index == 2)
+		{
+			show(&wearer->models[i], 2, shown);
+			show(&wearer->models[i], 3, shown);
+		}
+		else
+			show(&wearer->models[i], index, shown);
+	}
 }
 
-/* drawn like kirby's hat, and hidden with it by the same subaction flag */
-void modCostumeAcc_Draw(Fighter_GObj* gobj, s32 pass, Mtx vmtx)
+// hidden with kirby's hat by the same subaction flag
+void modCostumeAccDraw(Fighter_GObj* gobj, s32 pass, Mtx view)
 {
-    Fighter* fp = GET_FIGHTER(gobj);
-    modCostumeAcc_Fighter* slot = modCostumeAcc_Slot(fp);
-    s32 i;
+	Fighter* fighter = GET_FIGHTER(gobj);
+	Wearer* wearer = findWearer(fighter);
+	s32 i;
 
-    if (slot == NULL || !fp->x2225_b2) {
-        return;
-    }
-    for (i = 0; i < slot->count; i++) {
-        modCostumeAcc_Model* model = &slot->models[i];
+	if (wearer == NULL || !fighter->x2225_b2)
+		return;
 
-        modCostumeAcc_Follow(model,
-                             HSD_JObjGetMtxPtr(fp->parts[model->bone].joint));
-        HSD_JObjDispAll(model->jobj, vmtx, HSD_GObj_80390EB8(pass), 0);
-    }
+	for (i = 0; i < wearer->count; i++)
+	{
+		Model* model = &wearer->models[i];
+
+		follow(model, HSD_JObjGetMtxPtr(fighter->parts[model->bone].joint));
+		HSD_JObjDispAll(model->jobj, view, HSD_GObj_80390EB8(pass), 0);
+	}
 }

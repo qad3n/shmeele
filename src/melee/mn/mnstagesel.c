@@ -119,6 +119,9 @@ int mnStageSel_802599EC(void)
     bool var_r29 = true;
     int i;
 
+#ifndef MUST_MATCH
+    modStagePageHoldLast(mnStageSel_803F06D0);
+#endif
     for (i = 0; i < NUM_STAGES; i++) {
         if (mnStageSel_803F06D0[i].x4 >= 0 &&
             (u8) gm_80164330(mnStageSel_803F06D0[i].xA))
@@ -168,6 +171,9 @@ int mnStageSel_802599EC(void)
             mnStageSel_803F06D0[var_r0].x4 = 3;
         }
     }
+#ifndef MUST_MATCH
+    modStagePageDrawn(mnStageSel_803F06D0[i].stkind);
+#endif
     return i;
 }
 
@@ -204,7 +210,7 @@ void mnStageSel_80259C28(void)
         return;
     }
 #ifndef MUST_MATCH
-    if (modStagePage_Random(&mnStageSel_804D6CAE)) {
+    if (modStagePageRandom(&mnStageSel_804D6CAE)) {
         goto skip_randomize;
     }
 #endif
@@ -302,7 +308,7 @@ void mnStageSel_80259ED8(int id)
         do_anim(jobj, 20.0F * mnStageSel_803F06D0[id].x9);
     }
 #ifndef MUST_MATCH
-    modStagePage_Name(jobj, id);
+    modStagePageName(jobj, id);
 #endif
 }
 
@@ -324,7 +330,7 @@ void fn_8025A090(HSD_GObj* gobj)
         var_r3 = 0x1E;
     }
 #ifndef MUST_MATCH
-    var_r3 = modStagePage_Preview(var_r3);
+    var_r3 = modStagePagePreview(var_r3);
 #endif
     if (temp_r30->x0 != var_r3) {
         temp_r30->x0 = var_r3;
@@ -832,8 +838,8 @@ void mnStageSel_Scene_OnEnter(void* arg0)
 
         lbAudioAx_80023F28(gmMainLib_8015ECB0());
 #ifndef MUST_MATCH
-        modStagePage_Create(mnStageSel_803F06D0);
-        modStageMusic_Create(mnStageSel_804D6C9C);
+        modStagePageCreate(mnStageSel_803F06D0);
+        modStageMusicCreate(mnStageSel_804D6C9C);
 #endif
     }
 }
@@ -903,10 +909,10 @@ void mnStageSel_Scene_OnFrame(void)
         return;
     }
 #ifndef MUST_MATCH
-    modStageMusic_Think(&mnStageSel_804D6CA0, &mnStageSel_804D6CAC,
+    modStageMusicThink(&mnStageSel_804D6CA0, &mnStageSel_804D6CAC,
                         &mnStageSel_804D6CAD, mnStageSel_804D50A0,
                         mnStageSel_804D6CAF != 0, mnStageSel_804D6CAE);
-    modStagePage_Think(mnStageSel_804D6CA0, mnStageSel_804D6CAF != 0,
+    modStagePageThink(mnStageSel_804D6CA0, mnStageSel_804D6CAF != 0,
                        &mnStageSel_804D6CAE);
 #endif
     if (sss_data->x1 == 0 && (mnStageSel_804D6CA0 & 0x200) &&
@@ -932,8 +938,8 @@ void mnStageSel_Scene_OnExit(UNUSED void* exit_data)
         SSSData* sss = sss_data;
         sss->start_game = mnStageSel_804D6CAF == 2 ? true : false;
 #ifndef MUST_MATCH
-        modStageMusic_Close(sss->start_game, mnStageSel_804D6CAE);
-        modStagePage_Close(sss, mnStageSel_804D6CAE);
+        modStageMusicClose(sss->start_game, mnStageSel_804D6CAE);
+        modStagePageClose(sss, mnStageSel_804D6CAE);
 #endif
         if (sss->start_game) {
             PreloadedGameModeState* cache = lbDvd_GetPreloadCacheScene();
@@ -946,7 +952,7 @@ void mnStageSel_Scene_OnExit(UNUSED void* exit_data)
 int mnSelStageRandom(void)
 {
 #ifndef MUST_MATCH
-    int kind = modStagePage_ForceRandom(mnStageSel_803F06D0);
+    int kind = modStagePageForceRandom(mnStageSel_803F06D0);
 
     if (kind >= 0) {
         return kind;

@@ -876,7 +876,7 @@ void fn_80229BF4(HSD_GObj* gobj)
     }
     mn_8022ED6C(sp20, &mn_803EB354);
 #ifndef MUST_MATCH
-    modHazardList_UpdateTitle(temp_r28, data);
+    modHazardListUpdateTitle(temp_r28, data);
 #endif
 }
 
@@ -917,7 +917,7 @@ HSD_GObj* mn_80229DC0(void)
     user_data->prev_menu = tmp;
     user_data->state = 0;
 #ifndef MUST_MATCH
-    modHazardList_ResetTitle(user_data);
+    modHazardListResetTitle(user_data);
 #endif
     return temp_r31;
 }

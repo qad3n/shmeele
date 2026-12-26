@@ -2,7 +2,6 @@
 
 #include <stdio.h>
 
-#include <dolphin/os.h>
 #include <melee/gr/granime.h>
 #include <melee/gr/grdisplay.h>
 #include <melee/gr/grmaterial.h>
@@ -11,334 +10,332 @@
 #include <melee/gr/grtseak.h>
 #include <melee/gr/stage.h>
 #include <melee/gr/types.h>
+#include <mod/core/log.h>
+#include <mod/rules/hazards.h>
 #include <sysdolphin/baselib/gobj.h>
 #include <sysdolphin/baselib/gobjgxlink.h>
 #include <sysdolphin/baselib/gobjproc.h>
 #include <sysdolphin/baselib/mobj.h>
 
-#define NO_BGM (-1)
-/* ground code reads one callback row per archive set and Dream Land has 9 */
-#define GENERIC_SETS 9
-#define LIGHTS_AND_FOG 0xC0000000
-/* the far background pass, drawn before everything else */
-#define SKY_PASS 2
-#define SKY_RENDER (RENDER_ZMODE_ALWAYS | RENDER_NO_ZUPDATE)
-#define MAP_GX_LINK 3
-#define MAP_PROC_PRIO 4
+// ground code reads one callback row per archive set and Dream Land has 9
+#define kSets 9
+#define kLights 0xC0000000
+// the far pass draws before everything else
+#define kSkyPass 2
+#define kSkyRender (RENDER_ZMODE_ALWAYS | RENDER_NO_ZUPDATE)
+#define kMapLink 3
+#define kMapPrio 4
 
-/* a base descriptor the stage in play runs on with some words replaced */
-typedef struct modStageLoad_Swap {
-    StageData* data;
-    StageCallbacks* callbacks;
-    Event on_init;
-} modStageLoad_Swap;
+typedef struct Swap
+{
+	StageData* data;
+	StageCallbacks* callbacks;
+	Event on_init;
+} Swap;
 
-/* tools/stagepack.py installs every stage under these names */
-static const char modStageLoad_FileFormat[] = "/GrMd%02d.dat";
-static const char modStageLoad_TrackFormat[] = "md%02d_%d.hps";
+// tools/stagepack.py installs every stage under these names
+static const char kFileFormat[] = "/GrMd%02d.dat";
+static const char kTrackFormat[] = "md%02d_%d.hps";
 
-/* list indices of the stage being preloaded and of the stage in play */
-static s32 modStageLoad_preload = MOD_STAGE_NONE;
-static s32 modStageLoad_current = MOD_STAGE_NONE;
-static s32 modStageLoad_bgm = NO_BGM;
-static u8 modStageLoad_turn;
-static char modStageLoad_file[16];
-static char modStageLoad_track[16];
-static modStageLoad_Swap modStageLoad_swap;
-static StageCallbacks modStageLoad_Callbacks[GENERIC_SETS];
+static s32 g_preload = kStageNone;
+static s32 g_current = kStageNone;
+static s32 g_bgm = kStageNoBgm;
+static u8 g_turn;
+static char g_file[16];
+static char g_track[16];
+static Swap g_swap;
+static StageCallbacks g_callbacks[kSets];
 
-/* bases whose descriptor a pack may change, tools/stagepack.py checks it */
-static StageData* const modStageLoad_Descriptors[] = {
-    &grOp_StageData,
-    &grTSk_StageData,
+// tools/stagepack.py refuses a pack that changes any other base
+static StageData* const kDescriptors[] = {
+	&grOp_StageData,
+	&grTSk_StageData,
 };
 
-static s32 modStageLoad_Pick(StKind kind)
+static s32 pick(StKind kind)
 {
-    if (modStageList_Find(kind) == NULL) {
-        return MOD_STAGE_NONE;
-    }
-    return modStageList_Index(kind);
+	if (modStageListFind(kind) == NULL)
+		return kStageNone;
+
+	return modStageListIndex(kind);
 }
 
-static char* modStageLoad_Name(s32 index)
+static char* nameFile(s32 index)
 {
-    sprintf(modStageLoad_file, modStageLoad_FileFormat, index);
-    return modStageLoad_file;
+	sprintf(g_file, kFileFormat, index);
+	return g_file;
 }
 
-/* the game reads its id map and each archive's param rows with the base id */
-StKind modStageLoad_Base(StKind kind)
+static StageData* findDescriptor(StKind base)
 {
-    const modStageList_Row* row = modStageList_Find(kind);
+	GrKind grkind = Stage_8022519C(base);
+	s32 i;
 
-    if (row != NULL) {
-        return row->base;
-    }
-    if (modStageList_Index(kind) != MOD_STAGE_NONE) {
-        OSReport("mod: stage %d is not in the stage list\n", kind);
-        return St_Kind_Battle;
-    }
-    return kind;
+	for (i = 0; i < ARRAY_SIZE(kDescriptors); i++)
+	{
+		if (kDescriptors[i]->grkind == grkind)
+			return kDescriptors[i];
+	}
+
+	return NULL;
 }
 
-StKind modStageLoad_Preload(StKind kind)
+// the same draw setup as grOldPupupu_80211110
+static void setupSky(Ground_GObj* gobj)
 {
-    modStageLoad_preload = modStageLoad_Pick(kind);
-    return modStageLoad_Base(kind);
+	Ground* ground = gobj->user_data;
+
+	ground->x11_flags.b012 = kSkyPass;
+	grMaterial_801C8858(gobj->hsd_obj, kSkyRender);
 }
 
-static StageData* modStageLoad_Descriptor(StKind base)
+static void initAnim(Ground_GObj* gobj)
 {
-    GrKind grkind = Stage_8022519C(base);
-    s32 i;
+	Ground* ground = gobj->user_data;
 
-    for (i = 0; i < ARRAY_SIZE(modStageLoad_Descriptors); i++) {
-        if (modStageLoad_Descriptors[i]->grkind == grkind) {
-            return modStageLoad_Descriptors[i];
-        }
-    }
-    return NULL;
+	grAnime_801C8138(gobj, ground->map_id, 0);
 }
 
-/* the same draw setup as an in-file copy of grOldPupupu_80211110 */
-static void modStageLoad_Sky(Ground_GObj* gobj)
+static void initSky(Ground_GObj* gobj)
 {
-    Ground* gp = gobj->user_data;
-
-    gp->x11_flags.b012 = SKY_PASS;
-    grMaterial_801C8858(gobj->hsd_obj, SKY_RENDER);
+	initAnim(gobj);
+	setupSky(gobj);
 }
 
-static void modStageLoad_InitSky(Ground_GObj* gobj)
+static void initColl(Ground_GObj* gobj)
 {
-    Ground* gp = gobj->user_data;
+	Ground* ground = gobj->user_data;
 
-    grAnime_801C8138(gobj, gp->map_id, 0);
-    modStageLoad_Sky(gobj);
+	Ground_InitMapColl(gobj->hsd_obj, ground->map_id);
+	initAnim(gobj);
 }
 
-static void modStageLoad_InitAnim(Ground_GObj* gobj)
-{
-    Ground* gp = gobj->user_data;
+static void updateColl(Ground_GObj* gobj) { Ground_UpdateMapColl(gobj); }
 
-    grAnime_801C8138(gobj, gp->map_id, 0);
+// mirrors the map gobj setup every stage file does for its own table
+static void create(s32 set)
+{
+	StageCallbacks* callbacks = &g_callbacks[set];
+	Ground_GObj* gobj = Ground_GetStageGObj(set);
+	Ground* ground;
+
+	if (gobj == NULL)
+	{
+		modLogError("stage init has no gobj for set %d", set);
+		return;
+	}
+
+	ground = gobj->user_data;
+	ground->x8_callback = NULL;
+	ground->xC_callback = NULL;
+	GObj_SetupGXLink(gobj, grDisplay_801C5DB0, kMapLink, 0);
+	callbacks->on_init(gobj);
+
+	if (callbacks->gobj_proc != NULL)
+		HSD_GObj_SetupProc(gobj, callbacks->gobj_proc, kMapPrio);
 }
 
-static void modStageLoad_InitColl(Ground_GObj* gobj)
+// replaces an in file init that only creates the map sets
+static void initGeneric(void)
 {
-    Ground* gp = gobj->user_data;
+	const StageRow* row = modStageLoadCurrent();
+	s32 set;
 
-    Ground_InitMapColl(gobj->hsd_obj, gp->map_id);
-    grAnime_801C8138(gobj, gp->map_id, 0);
+	if ((row->flags & kStageRespawn) != 0)
+		stage_info.unk8C.b5 = true;
+
+	for (set = 0; set < row->sets; set++)
+		create(set);
+
+	Ground_801C39C0();
+	Ground_801C3BB4();
 }
 
-static void modStageLoad_UpdateColl(Ground_GObj* gobj)
+static void initBase(void)
 {
-    Ground_UpdateMapColl(gobj);
+	Ground_GObj* gobj;
+
+	g_swap.on_init();
+	gobj = Ground_GetMapGObj(modStageLoadCurrent()->sky);
+	if (gobj == NULL)
+	{
+		modLogError("stage init has no sky set");
+		return;
+	}
+
+	((Ground*)gobj->user_data)->x10_flags.b2 = 0;
+	setupSky(gobj);
 }
 
-/* mirrors the map gobj setup every stage file does for its own table */
-static void modStageLoad_Create(s32 set)
+static void build(const StageRow* row)
 {
-    StageCallbacks* callbacks = &modStageLoad_Callbacks[set];
-    Ground_GObj* gobj = Ground_GetStageGObj(set);
-    Ground* gp;
+	s32 set;
 
-    if (gobj == NULL) {
-        OSReport("mod: stage init has no gobj for set %d\n", set);
-        return;
-    }
-    gp = gobj->user_data;
-    gp->x8_callback = NULL;
-    gp->xC_callback = NULL;
-    GObj_SetupGXLink(gobj, grDisplay_801C5DB0, MAP_GX_LINK, 0);
-    callbacks->on_init(gobj);
-    if (callbacks->gobj_proc != NULL) {
-        HSD_GObj_SetupProc(gobj, callbacks->gobj_proc, MAP_PROC_PRIO);
-    }
+	for (set = 0; set < kSets; set++)
+	{
+		StageCallbacks* callbacks = &g_callbacks[set];
+
+		// a set the pack's own init never binds may carry junk bind counts
+		bool collision = (row->collision >> set) & 1;
+
+		callbacks->on_init = initAnim;
+		callbacks->gobj_proc = NULL;
+
+		if (collision)
+		{
+			callbacks->on_init = initColl;
+			callbacks->gobj_proc = updateColl;
+		}
+		else if (set == row->sky)
+			callbacks->on_init = initSky;
+
+		callbacks->callback1 = NULL;
+		callbacks->callback3 = NULL;
+		callbacks->x10.flags = set == row->lights ? kLights : 0;
+	}
 }
 
-/* replaces an m-ex in-file init, which only creates the map sets */
-static void modStageLoad_InitGeneric(void)
+static void restore(void)
 {
-    const modStageList_Row* row = modStageLoad_Current();
-    s32 set;
+	if (g_swap.data == NULL)
+		return;
 
-    if (row->flags & MOD_STAGE_RESPAWN) {
-        stage_info.unk8C.b5 = true;
-    }
-    for (set = 0; set < row->sets; set++) {
-        modStageLoad_Create(set);
-    }
-    Ground_801C39C0();
-    Ground_801C3BB4();
+	g_swap.data->callbacks = g_swap.callbacks;
+	g_swap.data->on_init = g_swap.on_init;
+	g_swap.data = NULL;
 }
 
-/* the base init as it is then its backdrop set drawn like Dream Land's */
-static void modStageLoad_InitBase(void)
+// ground code reads its descriptor so swapping words there needs no hook
+static void replace(const StageRow* row)
 {
-    Ground_GObj* gobj;
+	StageData* data;
 
-    modStageLoad_swap.on_init();
-    gobj = Ground_GetMapGObj(modStageLoad_Current()->sky);
-    if (gobj == NULL) {
-        OSReport("mod: stage init has no sky set\n");
-        return;
-    }
-    ((Ground*) gobj->user_data)->x10_flags.b2 = 0;
-    modStageLoad_Sky(gobj);
+	if (row->sets == 0 && row->sky == kStageNoSet)
+		return;
+
+	data = findDescriptor(row->base);
+	if (data == NULL || row->sets > kSets)
+	{
+		modLogError("stage init cannot change base %d", row->base);
+		return;
+	}
+
+	g_swap.data = data;
+	g_swap.callbacks = data->callbacks;
+	g_swap.on_init = data->on_init;
+
+	if (row->sets != 0)
+	{
+		build(row);
+		data->callbacks = g_callbacks;
+		data->on_init = initGeneric;
+		modLogDebug("stage init generic %d sets, sky %d, lights %d, collision %x", row->sets, row->sky, row->lights, row->collision);
+	}
+	else
+	{
+		data->on_init = initBase;
+		modLogDebug("stage init base with sky %d", row->sky);
+	}
 }
 
-static void modStageLoad_BuildCallbacks(const modStageList_Row* row)
+// the game reads its id map and param rows with the base id
+StKind modStageLoadBase(StKind kind)
 {
-    s32 set;
+	const StageRow* row = modStageListFind(kind);
 
-    for (set = 0; set < GENERIC_SETS; set++) {
-        StageCallbacks* callbacks = &modStageLoad_Callbacks[set];
-        /* a set the pack's own init never binds may carry junk bind counts */
-        bool collision = (row->collision >> set) & 1;
+	if (row != NULL)
+		return row->base;
 
-        callbacks->on_init = modStageLoad_InitAnim;
-        callbacks->gobj_proc = NULL;
-        if (collision) {
-            callbacks->on_init = modStageLoad_InitColl;
-            callbacks->gobj_proc = modStageLoad_UpdateColl;
-        } else if (set == row->sky) {
-            callbacks->on_init = modStageLoad_InitSky;
-        }
-        callbacks->callback1 = NULL;
-        callbacks->callback3 = NULL;
-        callbacks->x10.flags = set == row->lights ? LIGHTS_AND_FOG : 0;
-    }
+	if (modStageListIndex(kind) != kStageNone)
+	{
+		modLogError("stage %d is not in the stage list", kind);
+		return St_Kind_Battle;
+	}
+
+	return kind;
 }
 
-static void modStageLoad_Restore(void)
+StKind modStageLoadPreload(StKind kind)
 {
-    if (modStageLoad_swap.data == NULL) {
-        return;
-    }
-    modStageLoad_swap.data->callbacks = modStageLoad_swap.callbacks;
-    modStageLoad_swap.data->on_init = modStageLoad_swap.on_init;
-    modStageLoad_swap.data = NULL;
+	g_preload = pick(kind);
+	return modStageLoadBase(kind);
 }
 
-/* like m-ex the pack replaces words of its base descriptor until the next
- * stage load so ground code needs no hook and vanilla stages see none */
-static void modStageLoad_Replace(const modStageList_Row* row)
+StKind modStageLoadEnter(StKind kind)
 {
-    StageData* data;
+	restore();
+	g_current = pick(kind);
+	if (g_current != kStageNone)
+	{
+		modLogInfo("stage load %s on base %d", nameFile(g_current), modStageLoadBase(kind));
+		replace(modStageLoadCurrent());
+	}
 
-    if (row->sets == 0 && row->sky == MOD_STAGE_NO_SET) {
-        return;
-    }
-    data = modStageLoad_Descriptor(row->base);
-    if (data == NULL || row->sets > GENERIC_SETS) {
-        OSReport("mod: stage init cannot change base %d\n", row->base);
-        return;
-    }
-    modStageLoad_swap.data = data;
-    modStageLoad_swap.callbacks = data->callbacks;
-    modStageLoad_swap.on_init = data->on_init;
-    if (row->sets != 0) {
-        modStageLoad_BuildCallbacks(row);
-        data->callbacks = modStageLoad_Callbacks;
-        data->on_init = modStageLoad_InitGeneric;
-        OSReport("mod: stage init generic %d sets, sky %d, lights %d, "
-                 "collision %x\n",
-                 row->sets, row->sky, row->lights, row->collision);
-    } else {
-        data->on_init = modStageLoad_InitBase;
-        OSReport("mod: stage init base with sky %d\n", row->sky);
-    }
+	modHazardsReport(modStageLoadBase(kind));
+	return modStageLoadBase(kind);
 }
 
-StKind modStageLoad_Enter(StKind kind)
+// target tests spawn targets and items from map points
+bool modStageLoadSpawns(void) { return g_current == kStageNone; }
+
+const char* modStageLoadPreloadFile(const char* file)
 {
-    modStageLoad_Restore();
-    modStageLoad_current = modStageLoad_Pick(kind);
-    if (modStageLoad_current != MOD_STAGE_NONE) {
-        OSReport("mod: stage load %s on base %d\n",
-                 modStageLoad_Name(modStageLoad_current),
-                 modStageLoad_Base(kind));
-        modStageLoad_Replace(modStageLoad_Current());
-    }
-    return modStageLoad_Base(kind);
+	if (g_preload == kStageNone)
+		return file;
+
+	return nameFile(g_preload);
 }
 
-/* target tests spawn targets and items from map points, mod stages do not */
-bool modStageLoad_Spawns(void)
+char* modStageLoadFile(char* file)
 {
-    return modStageLoad_current == MOD_STAGE_NONE;
+	if (g_current == kStageNone)
+		return file;
+
+	return nameFile(g_current);
 }
 
-const char* modStageLoad_PreloadFile(const char* file)
+const StageRow* modStageLoadCurrent(void) { return modStageListFind(modStageListKind(g_current)); }
+
+s32 modStageLoadIndex(void) { return g_current; }
+
+// the match scene starts the music last so a load line with no ready line is a load that hung
+void modStageLoadReady(void)
 {
-    if (modStageLoad_preload == MOD_STAGE_NONE) {
-        return file;
-    }
-    return modStageLoad_Name(modStageLoad_preload);
+	g_bgm = kStageNoBgm;
+
+	if (modStageLoadCurrent() != NULL)
+		modLogInfo("stage ready %s", nameFile(g_current));
 }
 
-char* modStageLoad_File(char* file)
+void modStageLoadArmTrack(s32 bgm, s32 index, s32 track)
 {
-    if (modStageLoad_current == MOD_STAGE_NONE) {
-        return file;
-    }
-    return modStageLoad_Name(modStageLoad_current);
+	sprintf(g_track, kTrackFormat, index, track);
+	g_bgm = bgm;
 }
 
-const modStageList_Row* modStageLoad_Current(void)
+// tracks take turns so the pick never touches the gameplay rng
+void modStageLoadArmMusic(s32 bgm)
 {
-    return modStageList_Find(modStageList_Kind(modStageLoad_current));
+	const StageRow* row = modStageLoadCurrent();
+
+	modStageLoadReady();
+
+	if (row == NULL || row->tracks == 0)
+		return;
+
+	modStageLoadArmTrack(bgm, g_current, g_turn++ % row->tracks);
 }
 
-/* list index of the stage in play, -1 on a vanilla stage */
-s32 modStageLoad_Index(void)
+// one shot so the same bgm id plays its own file everywhere else
+const char* modStageLoadTrack(s32 bgm, const char* file)
 {
-    return modStageLoad_current;
-}
+	bool armed = g_bgm == bgm;
 
-/* the match scene starts the music last, so a load line with no ready line
- * after it is a load that hung */
-void modStageLoad_Ready(void)
-{
-    modStageLoad_bgm = NO_BGM;
-    if (modStageLoad_Current() != NULL) {
-        OSReport("mod: stage ready %s\n",
-                 modStageLoad_Name(modStageLoad_current));
-    }
-}
+	g_bgm = kStageNoBgm;
 
-/* the next start of bgm plays track of stage index instead */
-void modStageLoad_ArmTrack(s32 bgm, s32 index, s32 track)
-{
-    sprintf(modStageLoad_track, modStageLoad_TrackFormat, index, track);
-    modStageLoad_bgm = bgm;
-}
+	if (!armed)
+		return file;
 
-/* tracks take turns so the pick never touches the gameplay rng */
-void modStageLoad_ArmMusic(s32 bgm)
-{
-    const modStageList_Row* row = modStageLoad_Current();
-
-    modStageLoad_Ready();
-    if (row == NULL || row->tracks == 0) {
-        return;
-    }
-    modStageLoad_ArmTrack(bgm, modStageLoad_current,
-                          modStageLoad_turn++ % row->tracks);
-}
-
-/* one shot so the same bgm id plays its own file everywhere else */
-const char* modStageLoad_Track(s32 bgm, const char* file)
-{
-    bool armed = modStageLoad_bgm == bgm;
-
-    modStageLoad_bgm = NO_BGM;
-    if (!armed) {
-        return file;
-    }
-    OSReport("mod: stage music %s\n", modStageLoad_track);
-    return modStageLoad_track;
+	modLogInfo("stage music %s", g_track);
+	return g_track;
 }

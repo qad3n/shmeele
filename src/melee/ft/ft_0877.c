@@ -312,7 +312,7 @@ s32 ft_80087D0C(Fighter* fighter, s32 sfx_id)
 #ifdef MUST_MATCH
     enum_t sfx = lbAudioAx_800233EC(sfx_id);
 #else
-    enum_t sfx = lbAudioAx_800233EC(modCostumeVoice_Map(fighter, sfx_id));
+    enum_t sfx = lbAudioAx_800233EC(modCostumeVoiceMap(fighter, sfx_id));
 #endif
     enum_t ssm_id = lbAudioAx_80023130(sfx);
 
@@ -428,7 +428,11 @@ s32 ft_80087D0C(Fighter* fighter, s32 sfx_id)
         break;
     }
 
+#ifndef MUST_MATCH
+    return modCostumeVoiceMark(fighter, sfx);
+#else
     return sfx;
+#endif
 }
 
 void ft_8008805C(Fighter* arg0, s32 arg1)

@@ -2780,7 +2780,7 @@ void ftKb_SpecialN_800EED50(s32 arg0, s32 arg1)
     Fighter_CostumeStrings* cs;
 
 #ifndef MUST_MATCH
-    arg1 = modCostumeList_Base(Ft_Kind_Kirby, arg1);
+    arg1 = modCostumeListBase(Ft_Kind_Kirby, arg1);
 #endif
     if (arg0 != -1 && arg0 != 4) {
         if (ftKb_Init_803CA9D0[arg0].filename != NULL) {
@@ -2870,7 +2870,7 @@ void ftKb_SpecialN_800EF040(Fighter_GObj* gobj, int arg1, KirbyHatStruct* hat)
         struct Fighter_804D6540_t* ft_data = Fighter_804D6540[fp->kind];
         int count = ft_data->x4;
 #ifndef MUST_MATCH
-        HSD_Joint* joint = ftKb_Init_803C9FC8[arg1][modCostumeList_Base(fp->kind, fp->costume_id)].joint;
+        HSD_Joint* joint = ftKb_Init_803C9FC8[arg1][modCostumeListBase(fp->kind, fp->costume_id)].joint;
 #else
         HSD_Joint* joint = ftKb_Init_803C9FC8[arg1][fp->costume_id].joint;
 #endif
@@ -2949,7 +2949,7 @@ void ftKb_SpecialN_800EF0E4(Fighter_GObj* gobj, int arg1, u8* arg2)
 
     ftPartsPObjSetDefaultClass();
 #ifndef MUST_MATCH
-    root = ftKb_Init_803C9FC8[arg1][modCostumeList_Base(fp->kind, fp->costume_id)].joint;
+    root = ftKb_Init_803C9FC8[arg1][modCostumeListBase(fp->kind, fp->costume_id)].joint;
 #else
     root = ftKb_Init_803C9FC8[arg1][fp->costume_id].joint;
 #endif
@@ -3020,7 +3020,7 @@ void ftKb_SpecialN_800EF35C(Fighter_GObj* gobj, int arg1, u8* arg2)
     Fighter* fp = GET_FIGHTER(gobj);
     ftKirby_CostumeArchive* costume_data = ftKb_Init_803C9FC8[arg1];
 #ifndef MUST_MATCH
-    HSD_MatAnimJoint* matanimjoint = costume_data[modCostumeList_Base(fp->kind, fp->costume_id)].matanim;
+    HSD_MatAnimJoint* matanimjoint = costume_data[modCostumeListBase(fp->kind, fp->costume_id)].matanim;
 #else
     HSD_MatAnimJoint* matanimjoint = costume_data[fp->costume_id].matanim;
 #endif
@@ -3617,7 +3617,7 @@ static inline void ftKb_LoadHatParts(Fighter_GObj* gobj, int arg1,
     ftKb_SpecialN_800EF35C(gobj, arg1, part_dobj_indices);
     ftKb_SpecialN_800EF438(gobj, hat);
 #ifndef MUST_MATCH
-    ftParts_8007487C((FtPartsDesc*) hat, &fp->u.kb.hat.x24, modCostumeList_Base(fp->kind, fp->costume_id),
+    ftParts_8007487C((FtPartsDesc*) hat, &fp->u.kb.hat.x24, modCostumeListBase(fp->kind, fp->costume_id),
                      &fp->u.kb.hat.x14, &fp->u.kb.hat.x1C);
 #else
     ftParts_8007487C((FtPartsDesc*) hat, &fp->u.kb.hat.x24, fp->costume_id,

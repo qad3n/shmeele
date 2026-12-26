@@ -852,7 +852,7 @@ void grZebes_801D99E0(HSD_GObj* gobj)
         break;
     case 1: {
 #ifndef MUST_MATCH
-        if (!modHazards_IsActive(St_Kind_Zebes)) {
+        if (!modHazardsActive(St_Kind_Zebes)) {
             break;
         }
 #endif

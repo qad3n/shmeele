@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include <string.h>
 
+#include "log.h"
 #include <dolphin/base/PPCArch.h>
 #include <dolphin/os.h>
 #include <dolphin/os/OSAlarm.h>
@@ -14,287 +15,277 @@
 #include <mod/stages/stageload.h>
 #include <sysdolphin/baselib/perf.h>
 
-/* the watchdog ticks four times a second, a load gets 15 seconds before the
- * first match frame and a match 5 seconds per frame */
-static const struct {
-    s32 tick_ms;
-    u32 load_ticks;
-    u32 frame_ticks;
-} Limits = {
-    250,
-    60,
-    20,
-};
+// a load gets 15 seconds before the first match frame and a match gets 5 per frame
+static const struct
+{
+	s32 tickMs;
+	u32 loadTicks;
+	u32 frameTicks;
+} kLimits = { 250, 60, 20 };
 
-typedef enum {
-    Phase_Idle,
-    Phase_Enter,
-    Phase_Frames,
+typedef enum Phase
+{
+	PhaseIdle,
+	PhaseEnter,
+	PhaseFrames,
 } Phase;
 
-/* cpu exceptions a broken stage archive can raise */
-typedef struct {
-    OSError error;
-    const char* name;
-    OSErrorHandler chain;
+typedef struct ErrorRow
+{
+	OSError error;
+	const char* name;
+	OSErrorHandler chain;
 } ErrorRow;
 
-static ErrorRow modRecover_Errors[] = {
-    { OS_ERROR_DSI, "DSI", NULL },
-    { OS_ERROR_ISI, "ISI", NULL },
-    { OS_ERROR_ALIGNMENT, "alignment", NULL },
-    { OS_ERROR_PROGRAM, "program", NULL },
+static ErrorRow g_errors[] = {
+	{ OS_ERROR_DSI, "DSI", NULL },
+	{ OS_ERROR_ISI, "ISI", NULL },
+	{ OS_ERROR_ALIGNMENT, "alignment", NULL },
+	{ OS_ERROR_PROGRAM, "program", NULL },
 };
 
-/* where the scene loop resumes after a catch, saved once per scene */
-static OSContext modRecover_jump;
-static OSThread* modRecover_thread;
-static OSAlarm modRecover_alarm;
-static u8 modRecover_phase = Phase_Idle;
-static bool modRecover_armed;
-static bool modRecover_caught;
-static bool modRecover_stuck;
-static u32 modRecover_frame;
-static u32 modRecover_idle;
+static OSContext g_jump;
+static OSThread* g_thread;
+static OSAlarm g_alarm;
+static u8 g_phase = PhaseIdle;
+static bool g_armed;
+static bool g_caught;
+static bool g_stuck;
+static u32 g_frame;
+static u32 g_idle;
 
-static struct {
-    const char* cause;
-    const char* file;
-    u32 address;
-    u32 detail;
-    u8 phase;
-} modRecover_catch;
+static struct
+{
+	const char* cause;
+	const char* file;
+	u32 address;
+	u32 detail;
+	u8 phase;
+} g_catch;
 
-static const char* const modRecover_Phases[] = {
-    "between scenes",
-    "during load",
-    "in match",
+static const char* const kPhases[] = {
+	"between scenes",
+	"during load",
+	"in match",
 };
 
-/* the render pass fills the gx fifo and leaving it half written desyncs the
- * gpu so a catch there falls through to the vanilla handler */
-static bool modRecover_Drawing(void)
+// a half written gx fifo desyncs the gpu so a catch while drawing is refused
+static bool drawing(void)
 {
-    u32 cpu;
-    u32 draw;
+	u32 cpu;
+	u32 draw;
 
-    if (modRecover_phase != Phase_Frames) {
-        return false;
-    }
-    memcpy(&cpu, &HSD_PerfCurrentStat.cpu_time, sizeof(cpu));
-    memcpy(&draw, &HSD_PerfCurrentStat.draw_time, sizeof(draw));
-    return cpu != 0 && draw == 0;
+	if (g_phase != PhaseFrames)
+		return false;
+
+	memcpy(&cpu, &HSD_PerfCurrentStat.cpu_time, sizeof(cpu));
+	memcpy(&draw, &HSD_PerfCurrentStat.draw_time, sizeof(draw));
+	return cpu != 0 && draw == 0;
 }
 
-/* only the main thread with interrupts on can drop its stack, a critical
- * section or an interrupt handler would leave os state half updated */
-static bool modRecover_Reachable(bool main, bool enabled)
+// a critical section or an interrupt handler would leave os state half updated
+static bool reachable(bool main, bool enabled) { return g_armed && !g_caught && main && enabled && !drawing(); }
+
+static bool reachableFrom(OSContext* context) { return reachable(g_thread != NULL && context == &g_thread->context, (context->srr1 & MSR_EE) != 0); }
+
+static void note(const char* cause, const char* file, u32 address, u32 detail)
 {
-    return modRecover_armed && !modRecover_caught && main && enabled &&
-           !modRecover_Drawing();
+	g_caught = true;
+	g_catch.cause = cause;
+	g_catch.file = file;
+	g_catch.address = address;
+	g_catch.detail = detail;
+	g_catch.phase = g_phase;
 }
 
-static bool modRecover_ReachableFrom(OSContext* context)
+// the os loads this context when the handler returns
+static void redirect(OSContext* context)
 {
-    return modRecover_Reachable(modRecover_thread != NULL &&
-                                    context == &modRecover_thread->context,
-                                (context->srr1 & MSR_EE) != 0);
+	memcpy(context->gpr, g_jump.gpr, sizeof(context->gpr));
+	memcpy(context->gqr, g_jump.gqr, sizeof(context->gqr));
+	context->cr = g_jump.cr;
+	context->lr = g_jump.lr;
+	context->ctr = g_jump.ctr;
+	context->xer = g_jump.xer;
+	context->srr0 = g_jump.srr0;
+	context->srr1 = g_jump.srr1;
 }
 
-static void modRecover_Note(const char* cause, const char* file, u32 address,
-                            u32 detail)
+static ErrorRow* findRow(OSError error)
 {
-    modRecover_caught = true;
-    modRecover_catch.cause = cause;
-    modRecover_catch.file = file;
-    modRecover_catch.address = address;
-    modRecover_catch.detail = detail;
-    modRecover_catch.phase = modRecover_phase;
+	s32 i;
+
+	for (i = 0; i < (s32)ARRAY_SIZE(g_errors); i++)
+	{
+		if (g_errors[i].error == error)
+			return &g_errors[i];
+	}
+
+	return NULL;
 }
 
-/* the os loads this context when the handler returns */
-static void modRecover_Redirect(OSContext* context)
+static void exception(OSError error, OSContext* context, ...)
 {
-    memcpy(context->gpr, modRecover_jump.gpr, sizeof(context->gpr));
-    memcpy(context->gqr, modRecover_jump.gqr, sizeof(context->gqr));
-    context->cr = modRecover_jump.cr;
-    context->lr = modRecover_jump.lr;
-    context->ctr = modRecover_jump.ctr;
-    context->xer = modRecover_jump.xer;
-    context->srr0 = modRecover_jump.srr0;
-    context->srr1 = modRecover_jump.srr1;
+	ErrorRow* row = findRow(error);
+	va_list args;
+	u32 dsisr;
+	u32 dar;
+
+	va_start(args, context);
+	dsisr = va_arg(args, u32);
+	dar = va_arg(args, u32);
+	va_end(args);
+
+	if (reachableFrom(context))
+	{
+		note(row->name, NULL, context->srr0, dar);
+		redirect(context);
+		return;
+	}
+
+	modLogError("recover cannot back out of %s at %08x", row->name, context->srr0);
+
+	if (row->chain == NULL)
+	{
+		// the instruction faults again and takes the sdk unhandled path
+		OSSetErrorHandler(error, NULL);
+		return;
+	}
+
+	row->chain(error, context, dsisr, dar);
 }
 
-static ErrorRow* modRecover_Row(OSError error)
+static void watch(OSAlarm* alarm, OSContext* context)
 {
-    s32 i;
+	u32 frame = gm_801A4BA8();
+	u32 limit = g_phase == PhaseEnter ? kLimits.loadTicks : kLimits.frameTicks;
 
-    for (i = 0; i < (s32) ARRAY_SIZE(modRecover_Errors); i++) {
-        if (modRecover_Errors[i].error == error) {
-            return &modRecover_Errors[i];
-        }
-    }
-    return NULL;
+	if (frame != g_frame)
+	{
+		g_frame = frame;
+		g_idle = 0;
+		return;
+	}
+
+	if (++g_idle < limit)
+		return;
+
+	if (!reachableFrom(context))
+	{
+		if (!g_stuck)
+		{
+			g_stuck = true;
+			modLogError("recover sees a hang it cannot leave");
+		}
+
+		return;
+	}
+
+	note("hang", NULL, context->srr0, 0);
+	redirect(context);
 }
 
-static void modRecover_Exception(OSError error, OSContext* context, ...)
+static void disarm(void)
 {
-    ErrorRow* row = modRecover_Row(error);
-    va_list args;
-    u32 dsisr;
-    u32 dar;
+	s32 i;
 
-    va_start(args, context);
-    dsisr = va_arg(args, u32);
-    dar = va_arg(args, u32);
-    va_end(args);
+	if (!g_armed)
+		return;
 
-    if (modRecover_ReachableFrom(context)) {
-        modRecover_Note(row->name, NULL, context->srr0, dar);
-        modRecover_Redirect(context);
-        return;
-    }
-    OSReport("mod: recover cannot back out of %s at %08x\n", row->name,
-             context->srr0);
-    if (row->chain == NULL) {
-        /* the instruction faults again and takes the sdk unhandled path */
-        OSSetErrorHandler(error, NULL);
-        return;
-    }
-    row->chain(error, context, dsisr, dar);
+	g_armed = false;
+	OSCancelAlarm(&g_alarm);
+
+	for (i = 0; i < (s32)ARRAY_SIZE(g_errors); i++)
+		OSSetErrorHandler(g_errors[i].error, g_errors[i].chain);
+
+	modLogDebug("recover disarmed");
 }
 
-static void modRecover_Watch(OSAlarm* alarm, OSContext* context)
+// the game's own reset path tears the scene down and boots to title
+static void back(void)
 {
-    u32 frame = gm_801A4BA8();
-    u32 limit = modRecover_phase == Phase_Enter ? Limits.load_ticks
-                                                : Limits.frame_ticks;
+	char* stage = modStageLoadFile(NULL);
+	const char* phase = kPhases[g_catch.phase];
 
-    if (frame != modRecover_frame) {
-        modRecover_frame = frame;
-        modRecover_idle = 0;
-        return;
-    }
-    if (++modRecover_idle < limit) {
-        return;
-    }
-    if (!modRecover_ReachableFrom(context)) {
-        if (!modRecover_stuck) {
-            modRecover_stuck = true;
-            OSReport("mod: recover sees a hang it cannot leave\n");
-        }
-        return;
-    }
-    modRecover_Note("hang", NULL, context->srr0, 0);
-    modRecover_Redirect(context);
+	disarm();
+
+	if (g_catch.file != NULL)
+		modLogError("recover caught %s in %s line %d %s on %s", g_catch.cause, g_catch.file, g_catch.detail, phase, stage);
+	else
+		modLogError("recover caught %s at %08x (%08x) %s on %s", g_catch.cause, g_catch.address, g_catch.detail, phase, stage);
+
+	modLogWarn("recover backs out to title");
+	g_caught = false;
+	g_stuck = false;
+	g_phase = PhaseIdle;
+	gmMainLib_8046B0F0.resetting = true;
 }
 
-static void modRecover_Disarm(void)
+// the watchdog alarm must see phase and count change together
+static void enter(Phase phase)
 {
-    s32 i;
+	bool enabled = OSDisableInterrupts();
 
-    if (!modRecover_armed) {
-        return;
-    }
-    modRecover_armed = false;
-    OSCancelAlarm(&modRecover_alarm);
-    for (i = 0; i < (s32) ARRAY_SIZE(modRecover_Errors); i++) {
-        OSSetErrorHandler(modRecover_Errors[i].error,
-                          modRecover_Errors[i].chain);
-    }
+	g_phase = phase;
+	g_frame = gm_801A4BA8();
+	g_idle = 0;
+
+	OSRestoreInterrupts(enabled);
 }
 
-/* the game's own reset switch path tears the scene down and boots to title */
-static void modRecover_Back(void)
+// a catch lands back on OSSaveContext with the scene stack dropped
+void modRecoverRun(GameScene* scene, GameSceneInfo* info)
 {
-    char* stage = modStageLoad_File(NULL);
-    const char* phase = modRecover_Phases[modRecover_catch.phase];
+	if (OSSaveContext(&g_jump) != 0)
+	{
+		back();
+		return;
+	}
 
-    modRecover_Disarm();
-    if (modRecover_catch.file != NULL) {
-        OSReport("mod: recover caught %s in %s line %d %s on %s\n",
-                 modRecover_catch.cause, modRecover_catch.file,
-                 modRecover_catch.detail, phase, stage);
-    } else {
-        OSReport("mod: recover caught %s at %08x (%08x) %s on %s\n",
-                 modRecover_catch.cause, modRecover_catch.address,
-                 modRecover_catch.detail, phase, stage);
-    }
-    OSReport("mod: recover backs out to title\n");
-    modRecover_caught = false;
-    modRecover_stuck = false;
-    modRecover_phase = Phase_Idle;
-    gmMainLib_8046B0F0.resetting = true;
+	g_thread = OSGetCurrentThread();
+	g_phase = PhaseEnter;
+
+	if (scene->on_enter != NULL)
+		scene->on_enter(info->enter_data);
+
+	enter(PhaseFrames);
+	gm_801A4D34(scene->on_frame, info);
+	disarm();
+	g_phase = PhaseIdle;
 }
 
-/* each phase starts its own count so load time never counts against a frame,
- * interrupts stay off so the watchdog alarm sees phase and count change
- * together */
-static void modRecover_Watched(Phase phase)
+void modRecoverArm(void)
 {
-    bool enabled = OSDisableInterrupts();
+	OSTime period;
+	s32 i;
 
-    modRecover_phase = phase;
-    modRecover_frame = gm_801A4BA8();
-    modRecover_idle = 0;
-    OSRestoreInterrupts(enabled);
+	if (g_armed || g_phase != PhaseEnter || modStageLoadIndex() == kStageNone)
+		return;
+
+	g_armed = true;
+	g_stuck = false;
+	enter(PhaseEnter);
+
+	for (i = 0; i < (s32)ARRAY_SIZE(g_errors); i++)
+		g_errors[i].chain = OSSetErrorHandler(g_errors[i].error, exception);
+
+	period = OSMillisecondsToTicks((OSTime)kLimits.tickMs);
+	OSCreateAlarm(&g_alarm);
+	OSSetPeriodicAlarm(&g_alarm, OSGetTime() + period, period, watch);
+	modLogDebug("recover armed for %s", modStageLoadFile(NULL));
 }
 
-/* runs the scene like gm_801A4014 does, behind a jump point that a catch
- * lands on with the scene stack dropped */
-void modRecover_Run(GameScene* scene, GameSceneInfo* info)
+// only returns when it cannot back out
+void modRecoverPanic(const char* file, u32 line)
 {
-    if (OSSaveContext(&modRecover_jump) != 0) {
-        modRecover_Back();
-        return;
-    }
-    modRecover_thread = OSGetCurrentThread();
-    modRecover_phase = Phase_Enter;
-    if (scene->on_enter != NULL) {
-        scene->on_enter(info->enter_data);
-    }
-    modRecover_Watched(Phase_Frames);
-    gm_801A4D34(scene->on_frame, info);
-    modRecover_Disarm();
-    modRecover_phase = Phase_Idle;
-}
+	if (!reachable(OSGetCurrentThread() == g_thread, (PPCMfmsr() & MSR_EE) != 0))
+	{
+		if (g_armed)
+			modLogError("recover cannot back out of panic in %s", file);
 
-/* called once the match scene picked its stage, armed only on a mod stage */
-void modRecover_Arm(void)
-{
-    OSTime period;
-    s32 i;
+		return;
+	}
 
-    if (modRecover_armed || modRecover_phase != Phase_Enter ||
-        modStageLoad_Index() == MOD_STAGE_NONE)
-    {
-        return;
-    }
-    modRecover_armed = true;
-    modRecover_stuck = false;
-    modRecover_Watched(Phase_Enter);
-    for (i = 0; i < (s32) ARRAY_SIZE(modRecover_Errors); i++) {
-        modRecover_Errors[i].chain = OSSetErrorHandler(
-            modRecover_Errors[i].error, modRecover_Exception);
-    }
-    period = OSMillisecondsToTicks((OSTime) Limits.tick_ms);
-    OSCreateAlarm(&modRecover_alarm);
-    OSSetPeriodicAlarm(&modRecover_alarm, OSGetTime() + period, period,
-                       modRecover_Watch);
-    OSReport("mod: recover armed for %s\n", modStageLoad_File(NULL));
-}
-
-/* asserts reach here through HSD_Panic, returns when it cannot back out */
-void modRecover_Panic(const char* file, u32 line)
-{
-    if (!modRecover_Reachable(OSGetCurrentThread() == modRecover_thread,
-                              (PPCMfmsr() & MSR_EE) != 0))
-    {
-        if (modRecover_armed) {
-            OSReport("mod: recover cannot back out of panic in %s\n", file);
-        }
-        return;
-    }
-    modRecover_Note("assert", file, 0, line);
-    OSLoadContext(&modRecover_jump);
+	note("assert", file, 0, line);
+	OSLoadContext(&g_jump);
 }
