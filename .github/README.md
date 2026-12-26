@@ -4,16 +4,97 @@ A Super Smash Bros. Melee mod I make for my friends and me. It adds skins, stage
 
 It is built on the [doldecomp/melee](https://github.com/doldecomp/melee) decompilation and runs offline in Dolphin. Slippi, netplay and Gecko codes are not supported.
 
-## What it adds
+## Features
 
-- **Skins**: extra costumes, picked with X/Y like the normal ones.
-- **Stages**: custom stages on their own stage select page. Press Z to switch pages.
-- **Music**: press X on a stage to pick its song.
-- **Training and debug display**: inputs, hitboxes, frame data, ledge info, combo counter and frame step. It is on the Deflicker screen in Options.
-- **Rules**: turn stage hazards off (all stages or one at a time), or pick the stage before the characters. Both are in Additional Rules and off by default.
-- **Small extras**: a random character card that hides the pick, a NICE banner for winning on 69%, and a new title logo.
+- **Extra costumes**: picked with X/Y like the normal ones.
+- **Custom stages**: on their own stage select page, press Z to switch. They join random and can be turned off on Random Stage Select. A stage that crashes drops you back to the title screen.
+- **Stage music**: press X on a stage to pick its song.
+- **Random character card**: on character select, hides the pick until the match.
+- **Training display**, on the Deflicker screen in Options:
+  - inputs
+  - hitboxes and hurtboxes
+  - L-cancel and tech timing
+  - landing and launch paths
+  - frame data
+  - ledge info
+  - combo counter
+  - frame step (Training mode)
+- **NICE banner**: ends a match instead of "Game!" when a survivor has 69%.
+- **Title logo**: "Melee" reads "ShMelee".
+
+## Changes to the base game
+
+- **Stage hazards** can be turned off, for all stages or one at a time. In Additional Rules, on by default.
+- **Stage Select First** picks the stage before the characters. In Additional Rules, off by default.
+- **Random stage** never picks the same stage twice in a row. Always on.
 
 These work in VS modes and Training. The 1P modes play like vanilla, and your saves still work in the unmodded game.
+
+## Stages
+
+- Cool Cool Mountain
+- Edo Town
+- Gerudo Valley
+- Great Plateau Tower
+- Hyrule Castle 64
+- Maple Treeway
+- Peach's Castle 64
+- Pumpkin Hill
+- Shifting Sand Land
+- Sky Ruins
+- Small Battlefield
+- Smashville
+- Treasure Hunt
+- WarioWare
+- Yoshi's Forest
+
+## New models
+
+Extra costumes that play exactly like the character they are on.
+
+| Costume | Character | New voice |
+| --- | --- | --- |
+| Wolf | Fox | yes |
+| Lucina | Marth | yes |
+| Daisy | Peach | yes |
+| Lucas | Ness | yes |
+| Dr. Luigi | Dr. Mario | yes (Luigi's) |
+| Shadow Mewtwo | Mewtwo | yes |
+| Blastoise | Bowser | yes |
+| Raichu | Pikachu | yes |
+| Lavender and White, with hats | Jigglypuff | no |
+| Cyan and Yellow, with accessories | Pichu | no |
+
+## Skins
+
+105 colors. Metal and Gold are shiny metal, Cosmic is a moving starfield.
+
+- **Bowser**: Glacier, White, Yellow
+- **Captain Falcon**: Aqua, Blood Falcon, Phoenix, Yellow
+- **Donkey Kong**: Ginger, White, Yellow
+- **Dr. Mario**: Lavender, Surgeon, Yellow
+- **Falco**: Midnight, Orange, Parrot, Pink, Pink ACE, Shadow
+- **Fox**: Midnight, Pink, Purple, Shadow, Yellow
+- **Ganondorf**: Gerudo, White, Yellow
+- **Ice Climbers**: Berry, Blue, Brown
+- **Jigglypuff**: Mint
+- **Kirby**: Brown, Lavender, Meta
+- **Link**: Cyan, Vio, Yellow
+- **Luigi**: Gold, Lavender, Metal, Pumpkin, Yellow
+- **Mario**: Aqua, Cosmic, Explorer, Gold, Metal, Pink, White
+- **Marth**: Lavender, Rose, Yellow
+- **Mewtwo**: Black, Shadow, Yellow
+- **Mr. Game & Watch**: Amber, Brown, Cyan, Indigo, Lavender, Lime, Magenta, Orange, Pink, Pink ACE, Purple, Silver, Sky, Teal, White, Yellow
+- **Ness**: Black, Pink, Pink ACE, Tangerine
+- **Peach**: Black, Red, Rosalina
+- **Pichu**: Violet
+- **Pikachu**: Black, Detective, White
+- **Roy**: Emerald, Obsidian, Pink, Purple
+- **Samus**: Aqua, Fusion, White
+- **Sheik**: Black, Pink, Snow, Yellow, Zora
+- **Yoshi**: Black, Grape, White
+- **Young Link**: Fairy, Lavender, Orange
+- **Zelda**: Black, Pink, Snow, Yellow, Zora
 
 ## Play
 
