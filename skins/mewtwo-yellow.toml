@@ -4,7 +4,7 @@ name = "Yellow"
 pack = "Mewtwo - Yellow"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 belly = ["#3c3408", "#8a7e18", "#b4a628", "#c4b838"]
 body = "#f2eedc"

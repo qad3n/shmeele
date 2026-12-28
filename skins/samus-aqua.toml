@@ -4,7 +4,7 @@ name = "Aqua"
 pack = "Samus - Aqua"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 armor = "#109473"
 visor = "#007b5a"

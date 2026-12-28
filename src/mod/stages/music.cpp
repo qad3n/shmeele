@@ -53,7 +53,7 @@ namespace music
 			HintCount,
 		};
 
-		// draws over every stage select model
+		// draw over every stage select model
 		const struct
 		{
 			u16 kind;
@@ -136,7 +136,7 @@ namespace music
 			{ 0x60, "Yoshi's Story" },
 		};
 
-		// songs of each stage's grGroundParam row
+		// songs of each stage grGroundParam row
 		struct Stage
 		{
 			u8 kind;
@@ -177,7 +177,7 @@ namespace music
 			{ St_Kind_Last, 0x4E, 0x27 },
 		};
 
-		// mod track when bgm is loader::kSilent
+		// mod track when bgm loader::kSilent
 		struct Entry
 		{
 			void write(char* name) const;
@@ -383,7 +383,7 @@ namespace music
 			return text;
 		}
 
-		// sis aligns a line around its x origin
+		// sis aligns line around x origin
 		f32 origin(label::Align align, f32 box)
 		{
 			switch (align)
@@ -478,7 +478,7 @@ namespace music
 			g_counter = print(left, peak() - kLayout.header / 2, width, label::Right, kLayout.hint.font, name, kIdle);
 		}
 
-		// hints end at the STAGE SELECT logo
+		// hints end at STAGE SELECT logo
 		void place(Hint hint, const char* text) { g_hints[hint] = print(kLayout.hint.right - kLayout.hint.width, kLayout.hint.bottom + kLayout.hint.pitch * (HintCount - 1 - hint), kLayout.hint.width, label::Right, kLayout.hint.font, text, kHint); }
 
 		void refresh()
@@ -579,7 +579,7 @@ namespace music
 			log::info("stage music picks %s", name);
 		}
 
-		// a soft reset never closes the screen
+		// soft reset never close screen
 		void forget()
 		{
 			g_picked = false;
@@ -612,7 +612,7 @@ namespace music
 		prepare();
 	}
 
-	// a pick hands the screen an A press
+	// pick pass A press to screen
 	void think(u32* trigger, s8* stickX, s8* stickY, s32 port, bool busy, u8 hover)
 	{
 		if (g_hints[HintPage] != NULL && g_page != page::current())
@@ -681,7 +681,7 @@ namespace music
 		forget();
 	}
 
-	// runs after the vanilla pick
+	// run after vanilla pick
 	s32 start(s32 bgm)
 	{
 		const Entry* pick = &g_pick;

@@ -26,10 +26,10 @@ namespace loader
 {
 	namespace
 	{
-		// Dream Land has 9 archive sets
+		// Dream Land have 9 archive set
 		const s32 kSets = 9;
 		const u32 kLights = 0xC0000000;
-		// the far pass draws first
+		// far pass draw first
 		const s32 kPass = 2;
 		const s32 kRender = RENDER_ZMODE_ALWAYS | RENDER_NO_ZUPDATE;
 		const s32 kLink = 3;
@@ -42,7 +42,7 @@ namespace loader
 			Event on_init;
 		};
 
-		// names tools/stagepack.py installs
+		// names tools/stagepack.py install
 		const char kFile[] = "/GrMd%02d.dat";
 		const char kTrack[] = "md%02d_%d.hps";
 
@@ -55,7 +55,7 @@ namespace loader
 		Swap g_swap;
 		StageCallbacks g_callbacks[kSets];
 
-		// only bases tools/stagepack.py lets change
+		// only bases tools/stagepack.py let change
 		StageData* const kDescriptors[] =
 		{
 			&grOp_StageData,
@@ -124,7 +124,7 @@ namespace loader
 
 		void update(Ground_GObj* gobj) { Ground_UpdateMapColl(gobj); }
 
-		// mirrors the stage files map gobj setup
+		// mirror stage files map gobj setup
 		void create(s32 set)
 		{
 			StageCallbacks* callbacks = &g_callbacks[set];
@@ -148,7 +148,7 @@ namespace loader
 				HSD_GObj_SetupProc(gobj, callbacks->gobj_proc, kPrio);
 		}
 
-		// replaces an init inside the stage file
+		// replace init inside stage file
 		void generic()
 		{
 			const stages::Pack* row = current();
@@ -185,7 +185,7 @@ namespace loader
 			{
 				StageCallbacks* callbacks = &g_callbacks[set];
 
-				// unbound sets may carry junk bind counts
+				// unbound sets may carry junk bind count
 				bool collision = (row.collision >> set) & 1;
 
 				callbacks->on_init = animate;
@@ -249,7 +249,7 @@ namespace loader
 		}
 	}
 
-	// the game only knows the base id
+	// game only know base id
 	StKind base(StKind kind)
 	{
 		const stages::Pack* row = stages::find(kind);
@@ -288,7 +288,7 @@ namespace loader
 		return base(kind);
 	}
 
-	// no target test spawns on mod stages
+	// no target test spawn on mod stages
 	bool spawns() { return g_current == stages::kNone; }
 
 	const char* redirect(const char* file)
@@ -311,7 +311,7 @@ namespace loader
 
 	s32 index() { return g_current; }
 
-	// music starts last in match setup
+	// music start last in match setup
 	void ready()
 	{
 		g_bgm = kSilent;
@@ -327,7 +327,7 @@ namespace loader
 		g_bgm = bgm;
 	}
 
-	// tracks take turns without rng
+	// track take turn without rng
 	void arm(s32 bgm)
 	{
 		const stages::Pack* row = current();

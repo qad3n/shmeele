@@ -9,7 +9,7 @@ to = "#b49ce8"
 range = 40
 stock = []
 
-# body on the stock icon
+# body on stock icon
 [[swap]]
 from = "#399408"
 to = "#b49ce8"

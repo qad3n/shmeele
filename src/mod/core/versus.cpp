@@ -36,6 +36,6 @@ namespace versus
 		return false;
 	}
 
-	// tournament brackets carry their own stage
+	// tournament brackets carry own stage
 	bool match(u8 mode) { return (applies(mode) && mode != GM_TOURNAMENT) || mode == GM_TRAINING; }
 }

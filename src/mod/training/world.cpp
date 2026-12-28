@@ -64,7 +64,7 @@ namespace world
 			}
 		}
 
-		// sweeps from last frame's position
+		// sweep from last frame position
 		void hit(const HitCapsule& hit, f32 scale, f32 strongest) { shapes::capsule(hit.x58, hit.x4C, NULL, hit.x43_b1 ? hit.scale : hit.scale * scale, pick(hit, strongest)); }
 
 		f32 stronger(const HitCapsule& hit, f32 strongest)
@@ -75,7 +75,7 @@ namespace world
 			return MAX(hit.damage, strongest);
 		}
 
-		// the first hitbox draws on top
+		// first hitbox draw on top
 		void attack(Fighter* fighter)
 		{
 			f32 strongest = 0.0f;
@@ -108,7 +108,7 @@ namespace world
 			shapes::merge();
 		}
 
-		// flat fighters use their own matrix
+		// flat fighters use own matrix
 		MtxPtr matrix(HSD_JObj* bone, MtxPtr flat, Mtx out)
 		{
 			if (flat == NULL)
@@ -118,7 +118,7 @@ namespace world
 			return out;
 		}
 
-		// reads the position the game tested
+		// read position game tested
 		void bubble(HurtCapsule& hurt, HurtCapsuleState state, MtxPtr flat, f32 depth)
 		{
 			Vec3 start;
@@ -169,7 +169,7 @@ namespace world
 			MtxPtr flat = ftCommon_8007F804(fighter);
 			f32 depth = fighter->cur_pos.z;
 
-			// parts that can be hit draw last
+			// parts can be hit draw last
 			for (s32 state = ARRAY_SIZE(kBodies) - 1; state >= static_cast<s32>(protection); state--)
 			{
 				for (s32 i = 0; i < fighter->hurt_capsules_len; i++)
@@ -256,7 +256,7 @@ namespace world
 				item(gobj::data<Item>(gobj));
 		}
 
-		// runs after every body
+		// run after every body
 		void hits()
 		{
 			for (HSD_GObj* gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj != NULL; gobj = gobj->next)
@@ -304,7 +304,7 @@ namespace world
 			shapes::loop(points, kCorners, kLedge);
 		}
 
-		// only on frames with a ledge inside
+		// only on frames with ledge inside
 		void ledge(CollData* coll)
 		{
 			f32 half = 0.5f * coll->ledge_snap_height;

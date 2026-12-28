@@ -21,7 +21,7 @@ enum RulePlusOption {
 };
 
 #ifndef MUST_MATCH
-/* mod rows start at the hazards row */
+/* mod rows start at hazards row */
 #define RULEPLUS_MODS (RULEPLUS_COUNT - RULEPLUS_HAZARDS)
 #endif
 

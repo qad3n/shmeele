@@ -4,7 +4,7 @@ name = "Lavender"
 pack = "Dr. Mario - Lavender"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 headband = "#392039"
 glove = "#5a3152"

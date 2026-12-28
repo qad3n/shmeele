@@ -62,7 +62,7 @@ static u8 mnStageSw_stageIcons[NUM_STAGES] = {
 };
 
 #ifndef MUST_MATCH
-/* stage queries below go through the hazards list */
+/* stage queries below go through hazards list */
 #define gm_80164430 picker_selectable
 #define gm_IsStageUnlocked picker_on
 #define gm_801641E4 picker_set

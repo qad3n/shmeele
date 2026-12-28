@@ -42,7 +42,7 @@ class Offset:
 class Letter:
 
     model: int
-    place: int  # position among the letters of that banner
+    place: int  # position among letters of banner
     width: int
 
 
@@ -50,11 +50,11 @@ class Letter:
 class DrawnLetter:
 
     notch: tuple  # upper opening corners as column and row
-    curve: float  # superellipse power of the outline
+    curve: float  # superellipse power of outline
     width: int
 
 
-# thinner strokes than the smear
+# thinner strokes than smear
 DRAWN_S = DrawnLetter(
     notch=(
         (14, 6.5),
@@ -72,12 +72,11 @@ DRAWN_S = DrawnLetter(
     width=36,
 )
 
-# left to right in front of the M
+# left to right in front of M
 LETTERS = [DRAWN_S, Letter(banner.Model.DEATH, -1, 36)]
 
 
 class Row:
-    """Letter placement in texture pixels."""
 
     GAP = 4
     TOP = 3
@@ -195,16 +194,15 @@ def widen(vanilla: np.ndarray, added: np.ndarray) -> np.ndarray:
 
 
 def render() -> list:
-    """The three textures in the order of Art."""
     plain, lit, glow = vanilla_word()
-    # heavier letters without the ring
+    # heavier letters without ring
     mask = letters(plain.shape[0], ringed=False)
     heavy = banner.coverage(letters(plain.shape[0], ringed=True))
     face = banner.coverage(mask)
     core = banner.coverage(banner.inside(mask, Finish.EDGE))
     edges = face * Finish.LIT_EDGE - core * (Finish.LIT_EDGE - Finish.LIT_FACE)
 
-    # only the added glow is laid over
+    # only added glow laid over
     pad = Finish.GLOW_PAD
     word = np.pad(smear(heavy), ((0, 0), (pad, plain.shape[1] + pad)))
     halo = ndimage.uniform_filter(word, Finish.GLOW_SPREAD, mode="constant")
@@ -218,7 +216,6 @@ def render() -> list:
 
 
 def write_art(path: Path, images: list) -> None:
-    """Archive layout mirrors Art in src/mod/title/logo.cpp."""
     descs = 4 * len(images)
     size = descs + stagepack.IMAGE_DESC_SIZE * len(images)
     body = bytearray(stagepack.align(size, stagepack.IMAGE_ALIGN))

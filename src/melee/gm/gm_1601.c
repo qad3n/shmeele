@@ -4074,7 +4074,7 @@ f32 gm_80168B34(CharacterKind ckind, int arg1, int arg2)
 {
     int base;
 #ifndef MUST_MATCH
-    /* vanilla leaves this unset below zelda */
+    /* vanilla leave unset below zelda */
     base = ckind;
     arg2 = costume_icon(ckind, arg1, arg2);
 #endif

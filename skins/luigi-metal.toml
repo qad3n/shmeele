@@ -5,7 +5,7 @@ name = "Metal"
 [metal]
 # darkest reflection to brightest light
 ramp = ["#000000", "#ffffff"]
-# the letter on the cap
+# letter on cap
 engrave = [11]
 # eyes and brows with every blink
 face = [9, 37, 38, 39, 40, 41]

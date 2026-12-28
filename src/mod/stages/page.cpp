@@ -24,7 +24,7 @@ namespace page
 {
 	namespace
 	{
-		// mirrors StageListInfo in mnstagesel.c
+		// mirror StageListInfo in mnstagesel.c
 		struct Slot
 		{
 			/* +00 */ HSD_JObj* icon;
@@ -51,12 +51,12 @@ namespace page
 		const s32 kRandom = 29;
 		const s32 kNone = 30;
 
-		// display objects with the swapped art
+		// display objects with swapped art
 		const s32 kName = 0;
 		const s32 kIcon = 1;
 		const u32 kButton = HSD_PAD_Z;
 
-		// the vanilla picker lowers cooldowns before drawing
+		// vanilla picker lowers cooldowns before drawing
 		const s32 kHold = 2;
 
 		const char kVanilla[] = "Melee";
@@ -72,7 +72,7 @@ namespace page
 		s32 g_first;
 		s32 g_shown;
 
-		// force_stage_id is only s8
+		// force_stage_id only s8
 		s32 g_forced = stages::kNone;
 
 		s32 g_last = stages::kNone;
@@ -121,7 +121,7 @@ namespace page
 				HSD_JObjClearFlagsAll(jobj, JOBJ_HIDDEN);
 		}
 
-		// vanilla slots keep their cursor boxes
+		// vanilla slots keep cursor boxes
 		void apply()
 		{
 			g_hidden = 0;
@@ -158,7 +158,7 @@ namespace page
 			}
 		}
 
-		// objects are already freed on scene exit
+		// objects already freed on scene exit
 		void restore(bool objects)
 		{
 			for (s32 i = 0; i < kRandom; i++)
@@ -227,7 +227,7 @@ namespace page
 			s32 mods = total(last);
 			s32 vanilla = tally(slots, last);
 
-			// the only stage on may repeat
+			// only stage on may repeat
 			if (mods + vanilla == 0)
 			{
 				last = stages::kNone;
@@ -262,7 +262,7 @@ namespace page
 		log::debug("random stage draws kind %d", kind);
 	}
 
-	// refills an empty vanilla bag early
+	// refills empty vanilla bag early
 	void hold(void* slots)
 	{
 		Slot* table = static_cast<Slot*>(slots);
@@ -309,7 +309,7 @@ namespace page
 		stages::open(count() != 0);
 	}
 
-	// clearing the hover reloads the name tag
+	// clearing hover reload name tag
 	void think(u32 trigger, bool busy, u8* hover)
 	{
 		s32 pages = count();

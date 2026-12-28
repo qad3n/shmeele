@@ -1,4 +1,3 @@
-# the fusion suit
 character = "Samus"
 base = "Nr"
 name = "Fusion"
@@ -21,7 +20,7 @@ textures = [5, 6, 11, 13, 16, 18, 20, 21, 24, 25, 26, 28, 30, 31, 32, 35, 37, 38
 art = false
 paint = true
 
-# helmet on the stock icon
+# helmet on stock icon
 [[swap]]
 from = "#b50500"
 to = "#dc8c14"

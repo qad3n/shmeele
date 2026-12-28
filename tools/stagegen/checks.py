@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from . import geometry, layout
 from .design import Layout
 
-# vanilla ranges in game units
+# vanilla range in game units
 LEDGE_X = (50.0, 90.0)
 PLATFORM_HEIGHT = (18.0, 60.0)
 PLATFORM_WIDTH = (20.0, 50.0)

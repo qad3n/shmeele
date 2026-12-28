@@ -38,7 +38,7 @@ namespace HsdGen.Build
 			Console.WriteLine($"hsdgen: wrote {output}");
 		}
 
-		// the base names every texture as root
+		// base names every texture as root
 		private static void dropImages(HSDRawFile file)
 		{
 			file.Roots.RemoveAll((HSDRootNode node) => Array.Exists(StageBuilder.kImageRoots, (string suffix) => node.Name.EndsWith(suffix, StringComparison.Ordinal)));

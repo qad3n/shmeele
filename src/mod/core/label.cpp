@@ -13,11 +13,11 @@ namespace label
 	namespace
 	{
 		const s32 kCanvas = 1;
-		// a full Random Stage Select page takes 18KB
+		// full Random Stage Select page take 18KB
 		const s32 kHeap = 0x6000;
 	}
 
-	// the text library panics on a full heap
+	// text library panics on full heap
 	bool open(u8 scene)
 	{
 		switch (scene)
@@ -51,7 +51,7 @@ namespace label
 		return text;
 	}
 
-	// matches the vanilla description box
+	// match vanilla description box
 	HSD_Text* desc(f32 y, const char* first, const char* second)
 	{
 		const f32 x = -9.5f;
@@ -88,12 +88,12 @@ namespace label
 		}
 	}
 
-	// the engine only reads the color
+	// engine only read color
 	void tint(HSD_Text* text, s32 line, const GXColor& color) { HSD_SisLib_803A74F0(text, line, const_cast<GXColor*>(&color)); }
 
 	void place(HSD_Text* text, const Vec3& pos)
 	{
-		// glyphs hang below the text origin
+		// glyphs hang below text origin
 		text->pos_x = pos.x;
 		text->pos_y = -pos.y - text->font_size.y * kGlyph / 2;
 		text->pos_z = pos.z;

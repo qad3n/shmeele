@@ -139,7 +139,7 @@ namespace menu
 			}
 		}
 
-		// the screen animations own these joints
+		// screen animations own joints
 		void hide(HSD_JObj* root)
 		{
 			for (s32 i = 0; i < ARRAY_SIZE(kJoints); i++)
@@ -228,7 +228,7 @@ namespace menu
 			else if ((events & (MenuInput_Right | MenuInput_AButton)) != 0)
 				step(1);
 
-			// page two swallows all input
+			// page two swallow all input
 			return true;
 		}
 
@@ -302,7 +302,7 @@ namespace menu
 			label::free(g_rows[i]);
 	}
 
-	// already freed by the previous screen
+	// already freed by previous screen
 	void reset()
 	{
 		g_page = PageScreen;

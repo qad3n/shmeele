@@ -4,7 +4,7 @@ name = "Black"
 pack = "Ness - Black"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 cap = "#5a2900"
 brim = "#ecece4"

@@ -14,10 +14,10 @@ namespace prefs
 	{
 		const s32 kBits = 8;
 
-		// set bits turn a stage off
+		// set bits turn stage off
 		bool enabled(const u8* off, s32 index) { return (off[index / kBits] & (1 << (index % kBits))) == 0; }
 
-		// the lists store every row on close
+		// lists store every row on close
 		void set(const char* name, u8* off, s32 index, bool on)
 		{
 			if (enabled(off, index) == (on != 0))

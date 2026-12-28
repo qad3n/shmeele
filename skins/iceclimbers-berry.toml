@@ -1,4 +1,3 @@
-# popo in blackberry and nana in apricot
 character = "Popo"
 base = "Nr"
 name = "Berry"
@@ -11,14 +10,14 @@ range = 22
 textures = [3, 4, 8, 12, 15, 17, 18, 20, 21]
 art = false
 
-# shine of the parka
+# shine of parka
 [[swap]]
 from = "#281e99"
 to = "#6a1c3c"
 range = 8
 stock = []
 
-# fur on the stock icon
+# fur on stock icon
 [[swap]]
 from = "#c6b5ef"
 to = "#e0b8c8"
@@ -45,7 +44,7 @@ range = 30
 textures = [3, 4, 8, 12, 15, 17, 18, 20, 21]
 art = false
 
-# shine of the parka
+# shine of parka
 [[partner.swap]]
 from = "#281e99"
 to = "#8a5430"

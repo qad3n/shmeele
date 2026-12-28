@@ -42,12 +42,12 @@ TRACK_MAX = 9
 FLAG_HAZARDS = 1 << 0
 FLAG_RESPAWN = 1 << 1
 NO_SET = -1
-# Dream Land has 9 archive sets
+# Dream Land have 9 archive set
 GENERIC_SETS = 9
 # one collision bit per set
 COLLISION_SETS = 8
 GENERIC_BASE = "Op"
-# base init with a wrapped backdrop set
+# base init with wrapped backdrop set
 SKY_BASE = "TSk"
 
 ICON_SIZE = (64, 56)
@@ -391,7 +391,6 @@ def name_bytes(text: str) -> bytes:
 
 
 def write_list(path: Path, stages: list) -> None:
-    """Archive layout mirrors Table in src/mod/stages/stages.cpp."""
     body = bytearray(TABLE_SIZE + ROW_SIZE * len(stages))
     struct.pack_into(">iIi", body, 0, len(stages), TABLE_SIZE, 1)
     struct.pack_into(f"{NAME_SIZE}s", body, TABLE_HEAD, name_bytes(PAGE_NAME))
@@ -413,7 +412,6 @@ def write_list(path: Path, stages: list) -> None:
 
 
 def write_art(path: Path, stages: list) -> None:
-    """Archive layout mirrors Art in src/mod/stages/stages.cpp."""
     descs = ART_SIZE * len(stages)
     images = align(descs + IMAGE_DESC_SIZE * 2 * len(stages), IMAGE_ALIGN)
     body = bytearray(images)
@@ -504,7 +502,6 @@ class Archive:
 
 
 def broken_binds(archive: Archive) -> list:
-    """Model sets with binds but no table."""
     head = archive.symbols["map_head"]
     sets, count = struct.unpack(">Ii", archive.body[head + 8 : head + 16])
     return [
@@ -554,7 +551,6 @@ def stage_kinds(path: Path) -> list:
 
 
 def retarget(path: Path, kind: int) -> None:
-    """m-ex reads row 0 for any StKind."""
     archive = Archive(path)
     rows, count = param_rows(archive)
     if count == 0:
@@ -779,7 +775,7 @@ class Init:
     sky: int = NO_SET
     lights: int = NO_SET
     respawn: bool = False
-    # sets whose init binds collision
+    # set whose init bind collision
     collision: list = field(default_factory=list)
 
 
@@ -793,7 +789,7 @@ class Pack:
     banner: Path | None = None
     tracks: list = field(default_factory=list)
     init: Init = field(default_factory=Init)
-    # model set to its GrJoint rows
+    # model set to GrJoint rows
     joints: dict = field(default_factory=dict)
 
 
@@ -1025,7 +1021,7 @@ def mex_art(files: Path) -> dict:
     map_root = menu.symbols["mexMapData"]
     icons = tex_images(menu, menu.pointer(map_root + Mex.map_icons))
     names = tex_images(menu, menu.pointer(map_root + Mex.map_names))
-    # the locked and blank icons
+    # locked and blank icons
     lead = len(icons) - len(names)
     art = {}
     for index in range(min(count, len(names))):
@@ -1040,7 +1036,6 @@ def track_file(label: str) -> str:
 
 
 def disc_file(folder: Path, name: str) -> Path:
-    """The disc file system ignores case."""
     wanted = name.lstrip("/").lower()
     match = next(
         (path for path in folder.iterdir() if path.name.lower() == wanted), None
@@ -1051,7 +1046,6 @@ def disc_file(folder: Path, name: str) -> Path:
 
 
 class Code:
-    """Vanilla 1.02 addresses m-ex code uses."""
 
     sky_init = 0x80211110  # grOldPupupu_80211110
     map_anim = 0x802239F0  # grTSeak stageGObj0_OnInit
@@ -1063,7 +1057,7 @@ class Code:
     stage_info_high = 0x8049
     stage_info_low = 0xE6C8
     unk8c = 0x8C
-    respawn_bits = 0x0400  # oris value that sets stage_info.unk8C.b5
+    respawn_bits = 0x0400  # oris value set stage_info.unk8C.b5
 
 
 GR_FUNCTION_SIZE = 20
@@ -1137,7 +1131,6 @@ def file_init(archive: Archive) -> Init:
         return archive.word(code + offset)
 
     def calls(start: int, callee: int) -> list:
-        """Direct calls and calls through pointer words."""
         found = []
         loaded = None
         for offset in span(start):
@@ -1221,7 +1214,6 @@ def file_init(archive: Archive) -> Init:
 
 
 def descriptor_sky(data: Archive, desc: int) -> int:
-    """A base row with Dream Land's sky init."""
     table = data.pointer(desc + Mex.desc_callbacks)
     if table is None:
         return NO_SET
@@ -1246,7 +1238,6 @@ def descriptor_joints(data: Archive, desc: int) -> dict:
 
 
 def bind_joints(path: Path, joints: dict) -> None:
-    """Descriptor joints become the set's binds."""
     archive = Archive(path)
     head = archive.symbols["map_head"]
     sets = archive.follow(head + 8)

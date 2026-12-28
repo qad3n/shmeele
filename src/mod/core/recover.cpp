@@ -80,7 +80,7 @@ namespace recover
 			"in match",
 		};
 
-		// the gx fifo is half written while drawing
+		// gx fifo half written while drawing
 		bool drawing()
 		{
 			u32 cpu;
@@ -109,7 +109,7 @@ namespace recover
 			g_catch.phase = g_phase;
 		}
 
-		// loaded when the handler returns
+		// loaded when handler return
 		void redirect(OSContext* context)
 		{
 			memcpy(context->gpr, g_jump.gpr, sizeof(context->gpr));
@@ -158,7 +158,7 @@ namespace recover
 
 			if (row->chain == NULL)
 			{
-				// the fault repeats into the sdk handler
+				// fault repeat into sdk handler
 				OSSetErrorHandler(error, NULL);
 				return;
 			}
@@ -244,7 +244,7 @@ namespace recover
 		}
 	}
 
-	// a catch lands back on OSSaveContext
+	// catch land back on OSSaveContext
 	void run(GameScene* scene, GameSceneInfo* info)
 	{
 		if (OSSaveContext(&g_jump) != 0)
@@ -289,7 +289,7 @@ namespace recover
 		log::debug("recover armed for %s", loader::file(NULL));
 	}
 
-	// only returns when it cannot back out
+	// only return when it cannot back out
 	void panic(const char* file, u32 line)
 	{
 		if (!reachable(OSGetCurrentThread() == g_thread, (PPCMfmsr() & MSR_EE) != 0))

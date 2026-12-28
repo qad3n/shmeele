@@ -34,20 +34,20 @@ namespace shapes
 		const f32 kBias = 0.05f;
 		const s32 kStops = 5;
 		const f32 kTiny = 0.0001f;
-		// half of the soft edge width
+		// half of soft edge width
 		const f32 kFeather = 0.35f;
-		// points closer than this have no direction
+		// point closer than have no direction
 		const f32 kGap = 0.2f;
-		// longest a corner reaches past its line
+		// longest corner reach past line
 		const f32 kMitre = 0.2f;
-		// sharper turns cut the path in two
+		// sharper turn cut path in two
 		const f32 kHairpin = -0.8f;
 		const f32 kBarb = 2.6f;
 		const f32 kHead = 0.35f;
 		const f32 kCos = 0.8660254f;
 		const f32 kSin = 0.5f;
 
-		// unit circle to the outline on screen
+		// unit circle to outline on screen
 		struct Outline
 		{
 			f32 xx;
@@ -70,7 +70,7 @@ namespace shapes
 
 		struct Stroke;
 
-		// from the line middle to its rim
+		// from line middle to rim
 		struct Profile
 		{
 			void stop(f32 offset, GXColor color);
@@ -153,7 +153,7 @@ namespace shapes
 			return scale;
 		}
 
-		// depth is the distance to the edge
+		// depth distance to edge
 		void Stroke::emit(s32 i, f32 offset, f32 level, GXColor color) const
 		{
 			f32 depth = g_sheet + level * g_step;
@@ -181,7 +181,7 @@ namespace shapes
 			GXEnd();
 		}
 
-		// distances only need the outermost stop
+		// distances only need outermost stop
 		void Stroke::flank(const Profile& profile, f32 side, bool colored) const
 		{
 			if (!colored)
@@ -254,7 +254,7 @@ namespace shapes
 			stop(reach + style.edge + kFeather, clear(kEdge));
 		}
 
-		// the inner rim ends where fill starts
+		// inner rim end where fill start
 		void Profile::core(const Stroke& stroke)
 		{
 			count = 0;
@@ -358,7 +358,7 @@ namespace shapes
 			count++;
 		}
 
-		// outside of a counterclockwise shape
+		// outside of counterclockwise shape
 		void outward(const Vec2& from, const Vec2& to, Vec2& normal)
 		{
 			f32 x = to.x - from.x;
@@ -369,7 +369,7 @@ namespace shapes
 			normal.y = -x / length;
 		}
 
-		// both segments of a corner share points
+		// both segments of corner share point
 		void Stroke::finish()
 		{
 			Vec2 before;
@@ -397,7 +397,7 @@ namespace shapes
 			g_count++;
 		}
 
-		// body radius is in bone space
+		// body radius in bone space
 		bool measure(MtxPtr bone, f32 radius, Outline& outline)
 		{
 			Mtx mtx;
@@ -432,7 +432,7 @@ namespace shapes
 			return outline.xx > kTiny && outline.yy > kTiny;
 		}
 
-		// half the outline around one end
+		// half outline around one end
 		void Stroke::curve(const Vec2& center, f32 scale, const Outline& outline, const Arc& arc, Vec2& turn)
 		{
 			for (s32 i = 0; i <= arc.steps; i++)
@@ -535,7 +535,7 @@ namespace shapes
 		place();
 	}
 
-	// merging leaves depth in front
+	// merging leave depth in front
 	void end()
 	{
 		merge();
@@ -543,7 +543,7 @@ namespace shapes
 		if (g_layer != 0)
 			HSD_CObjEraseScreen(HSD_CObjGetCurrent(), 0, 0, 1);
 
-		// drops the engine's state cache
+		// drop engine state cache
 		HSD_StateInvalidate(-1);
 		HSD_StateInitTev();
 
@@ -564,7 +564,7 @@ namespace shapes
 		if (base == 0.0f || tail == 0.0f || !measure(bone, radius, outline))
 			return;
 
-		// turned where the outline is a circle
+		// turned where outline circle
 		dir.x = (to.x - from.x) / outline.xx;
 		dir.y = (to.y - from.y - outline.yx * dir.x) / outline.yy;
 

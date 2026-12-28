@@ -20,7 +20,7 @@ namespace HsdGen.Build
 
 			LightWriter.root(file, LightWriter.kFighterLights).Data = LightWriter.root(donor, LightWriter.kFighterLights).Data;
 
-			// the table marks lights by address
+			// table marks lights by address
 			head._s.SetReferenceStruct(LightWriter.kFlagTable, donorHead._s.GetReference<HSDAccessor>(LightWriter.kFlagTable)?._s);
 			head._s.SetInt32(LightWriter.kFlagCount, donorHead._s.GetInt32(LightWriter.kFlagCount));
 

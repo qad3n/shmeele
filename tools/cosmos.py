@@ -8,7 +8,7 @@ import costumepack
 import portrait
 from costumepack import Archive, PackError, TextureFormat
 
-# the extra texture of the installed copy
+# extra texture of installed copy
 LAYER = costumepack.DRIFT_NAME
 WHITE = np.ones(3)
 LUMA = portrait.LUMA
@@ -27,15 +27,15 @@ class Stars:
     CELL = 0.05
     SPACING = 0.42
     RADIUS = (0.035, 0.1)
-    # power that keeps big stars rare
+    # power keep big stars rare
     RARITY = 4.0
     GLOW = (0.45, 1.0)
-    # the painted ones are far away
+    # painted ones far away
     FAR = 0.4
     HALO = 0.35
     TEXELS = 0.6
     REACH = 4.0
-    # units one texel may cover under a star
+    # units one texel may cover under star
     SMEAR = 0.3
 
 
@@ -99,7 +99,7 @@ class Patch:
     texel: np.ndarray
     point: np.ndarray
     size: float
-    # texels that stay free of stars
+    # texels stay free of stars
     smeared: np.ndarray
 
 
@@ -196,7 +196,6 @@ def blend(base: np.ndarray, color: np.ndarray, amount: np.ndarray) -> np.ndarray
 
 
 def stretch(corners: np.ndarray, coords: np.ndarray) -> np.ndarray:
-    """Most units a texel covers per triangle."""
     edges = corners[:, 1:] - corners[:, :1]
     sides = coords[:, 1:] - coords[:, :1]
     flat = np.abs(np.linalg.det(sides)) < 1e-6
@@ -206,7 +205,6 @@ def stretch(corners: np.ndarray, coords: np.ndarray) -> np.ndarray:
 
 
 def touched(coords: np.ndarray, layer: costumepack.Layer) -> np.ndarray:
-    """Texels the filter reads at triangle edges."""
     ends = np.roll(coords, 1, 0)
     steps = int(np.ceil(np.abs(coords - ends).max())) * 2 + 1
     share = np.linspace(0, 1, steps)[:, None, None]
@@ -439,7 +437,7 @@ def pictures(archive: Archive, textures) -> tuple:
     ):
         colors = None
         if texture_format in costumepack.PALETTED:
-            # face frames and palettes share an order
+            # face frames and palettes share order
             lut, (tlut_format, count) = next(palettes)
             colors = costumepack.palette_colors(archive.body, lut, tlut_format, count)
             tables[number] = lut, tlut_format, count
@@ -479,13 +477,12 @@ def write_materials(
     for material in textures.materials:
         tone = plain if material in bare else painted
         shade = bytes(np.rint(tone * 255).astype(np.uint8))
-        # ambient and diffuse with their alpha
+        # ambient and diffuse with alpha
         for offset in (material, material + 4):
             costumepack.patch(data, offset, shade)
 
 
 def face_frames(tables: dict, found: dict) -> dict:
-    """A face frame shows where the first does."""
     faces = [number for number in tables if number in found]
     return {number: faces[0] for number in tables if number not in found and faces}
 
@@ -529,7 +526,7 @@ def paint_costume(archive: Archive, textures, cosmos: Cosmos, data: bytearray) -
 def paint_art(rgba: np.ndarray, cosmos: Cosmos, kind: str) -> np.ndarray:
     small = kind == "stock"
     rgb = rgba[..., :3] / 255
-    # the drop shadow is black
+    # drop shadow black
     tinged = (rgba[..., 3] > 0) & (np.ptp(rgb, axis=-1) > Art.TINGE)
     solid = portrait.figure(rgba) | tinged
     if not small:

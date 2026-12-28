@@ -68,7 +68,7 @@ def prepare() -> None:
     config_dir.mkdir(parents=True, exist_ok=True)
     PIPES_DIR.mkdir(parents=True, exist_ok=True)
     (config_dir / "GCPadNew.ini").write_text(pad_ini())
-    # keeps pipe input while unfocused
+    # keep pipe input while unfocused
     (config_dir / "Dolphin.ini").write_text("[Input]\nBackgroundInput = True\n")
     if not PAD_PIPE.exists():
         os.mkfifo(PAD_PIPE)
@@ -113,7 +113,7 @@ def start() -> None:
     PID_FILE.unlink(missing_ok=True)
     options = ["-u", str(USER_DIR), "-b", *config_args(LAUNCH_OVERRIDES)]
     dolphin = shlex.join(["dolphin-emu", *options, "-e", str(GAME_DOL)])
-    # exec keeps the shell pid
+    # exec keep shell pid
     command = f"sh -c {shlex.quote(f'echo $$ > {shlex.quote(str(PID_FILE))}; exec {dolphin}')}"
     workspace = headless_workspace()
     hypr(

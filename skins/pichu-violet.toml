@@ -1,4 +1,3 @@
-# violet goggles and scarf against the yellow
 character = "Pichu"
 base = "Bu"
 name = "Violet"
@@ -10,7 +9,7 @@ to = "#7430a4"
 range = 35
 stock = []
 
-# goggles on the stock icon
+# goggles on stock icon
 [[swap]]
 from = "#4a38f0"
 to = "#8440c0"

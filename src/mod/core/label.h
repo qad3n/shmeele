@@ -14,11 +14,11 @@ extern "C"
 namespace label
 {
 	const s32 kMenu = 0;
-	// font slot the game never uses
+	// font slot game never use
 	const s32 kSpare = 4;
 	const f32 kGlyph = 32.0f;
 
-	// values of default_alignment in the text library
+	// values of default_alignment in text library
 	enum Align
 	{
 		Left,

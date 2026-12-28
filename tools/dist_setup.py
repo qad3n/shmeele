@@ -24,7 +24,7 @@ MOD_FILES = PACKAGE / "files"
 TITLE = "Melee Mod"
 DISC_KIND = "NTSC 1.02 Melee disc (GALE01, revision 2)"
 
-# every file name the mod owns
+# every file name mod own
 OWNED = (
     "GrMd[0-9][0-9].dat",
     "MdList.dat",
@@ -93,18 +93,16 @@ def die(text: str) -> NoReturn:
 
 
 def unquote(answer: str) -> str:
-    """The path of a dragged file."""
     if dolphin.WINDOWS:
         return answer.strip('"')
     try:
         return " ".join(shlex.split(answer))
     except ValueError:
-        # a typed name with an apostrophe
+        # typed name with apostrophe
         return answer
 
 
 def ask(question: str, accept: Callable[[str], Found | None]) -> Found | None:
-    """Asks until an answer fits."""
     while sys.stdin.isatty():
         answer = unquote(input(f"{question}, or press Enter to stop: ").strip())
         if not answer:
@@ -117,7 +115,6 @@ def ask(question: str, accept: Callable[[str], Found | None]) -> Found | None:
 
 
 def is_clean(path: Path) -> bool:
-    """Checks a disc by its main.dol."""
     return disc.is_melee(path) and disc.dol_sha1(path) in (None, dolpatch.VANILLA_SHA1)
 
 
@@ -247,7 +244,7 @@ def install(args: argparse.Namespace) -> None:
     say(f"start it next time with {TITLE}: {launcher_path()}")
     if not args.no_launch:
         say("starting Dolphin...")
-        # dolphin drops config files where it starts
+        # dolphin drop config files where it start
         subprocess.Popen(
             command,
             cwd=DEST,

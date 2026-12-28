@@ -26,7 +26,7 @@ namespace banner
 	{
 		const s32 kNice = 69;
 
-		// order mirrors BANNERS in tools/banner.py
+		// order mirror BANNERS in tools/banner.py
 		enum Kind
 		{
 			KindNice,
@@ -78,7 +78,7 @@ namespace banner
 
 	void load()
 	{
-		// already freed with the last match heap
+		// already freed with last match heap
 		g_archive = NULL;
 		g_art = NULL;
 

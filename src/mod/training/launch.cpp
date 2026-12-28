@@ -72,7 +72,7 @@ namespace launch
 			const Vec3* launch = &fighter->x8c_kb_vel;
 
 			crouched = kCrouch.holds(motion);
-			// other knockback fields are already cleared
+			// other knockback fields already cleared
 			knockback = static_cast<s32>(fighter->dmg.x18d8.kb_applied1);
 			angle = static_cast<s32>(MTXRadToDeg(atan2f(launch->y, ABS(launch->x))));
 			di = 0;
@@ -141,7 +141,7 @@ namespace launch
 
 		void arrow(const HitCapsule& hit, f32 angle, bool right) { shapes::arrow(hit.x4C, right ? angle : M_PI_F - angle, kLength, kArrow); }
 
-		// always away from the attacker's position
+		// always away from attacker position
 		void angles(Fighter* fighter)
 		{
 			Fighter* target = aim(fighter);
@@ -161,7 +161,7 @@ namespace launch
 					continue;
 				}
 
-				// weak knockback slides a grounded target flat
+				// weak knockback slide grounded target flat
 				if (target != NULL && target->ground_or_air == GA_Ground)
 				{
 					arrow(hit, 0.0f, right);

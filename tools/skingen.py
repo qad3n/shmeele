@@ -51,7 +51,7 @@ STOCK_ARCHIVE = "IfAll.usd"
 CSP_SIZE = (136, 188)
 STOCK_SIZE = (24, 24)
 FINISHES = {"cosmos": cosmos, "metal": metal}
-# base + costume * this in gm_80168B34
+# base + costume * in gm_80168B34
 ART = (
     (CSP_NAME, CSP_ARCHIVE, CSP_SIZE, TextureFormat.C8, "portrait"),
     (STOCK_NAME, STOCK_ARCHIVE, STOCK_SIZE, TextureFormat.C4, "stock"),
@@ -61,7 +61,7 @@ ART_COLORS = {
     "stock": costumepack.STOCK_ART.colors,
 }
 FRAMES_PER_COSTUME = 30
-# folder of a recipe with a [partner]
+# folder of recipe with [partner]
 PAIR_NAME = "Ice Climbers"
 CKIND_ZELDA = 0x12
 CKIND_SEAK = 0x13
@@ -103,16 +103,16 @@ class Anim:
     MATANIM_TEXANIM = 0x08
 
 
-# lowest saturation a swap moves
+# lowest saturation swap move
 GRAY = 0.15
 FEATHER = 0.5
-# extra saturation a gray swap takes
+# extra saturation gray swap take
 GRAY_SPREAD = 0.06
 LIGHT_FEATHER = 0.04
-# saturation share of a full match
+# saturation share of full match
 SHARE_KEEP = 0.45
 SHARE_DROP = 0.25
-# swap strength that moves a stock pixel
+# swap strength move stock pixel
 SOLID = 0.5
 DARK = 0.25
 RAGGED_SHARE = 0.05
@@ -121,7 +121,7 @@ DEFAULT_VALUE_RANGE = 0.25
 PALETTE_SAMPLE = 200000
 REPORT_COLORS = 12
 CATCH_REPORT = 0.2
-# distance printed as a comment
+# distance printed as comment
 SAME_COLOR = 0.04
 
 
@@ -142,11 +142,11 @@ class Swap:
     light: tuple = (0.0, 1.0)
     # sheet numbers or None for all
     textures: frozenset = None
-    # hue degrees of a gray swap or None
+    # hue degrees of gray swap or None
     tint: float = None
-    # false skips the stock icon
+    # false skip stock icon
     art: bool = True
-    # repaints every pixel in reach
+    # repaint every pixel in reach
     paint: bool = False
     # stock icon boxes or None for all
     stock: tuple = None
@@ -159,15 +159,15 @@ class Recipe:
     base: int
     name: str
     swaps: list
-    # imported pack folder this recipe draws for
+    # imported pack folder recipe draw for
     pack: str = None
-    # keeps the imported pack's stock icon
+    # keep imported pack stock icon
     own_stock: bool = False
     finish: object = None
     painter: object = None
     # dark to light colors by part name
     parts: dict = None
-    # the other climber's base and swaps
+    # other climber base and swaps
     partner: object = None
 
     @property
@@ -206,7 +206,7 @@ def load_swaps(path: Path, tables: list) -> list:
         default = DEFAULT_VALUE_RANGE if gray else DEFAULT_HUE_RANGE
         low, high = swap.get("value", (0.0, 1.0))
         paint = bool(swap.get("paint", False))
-        # no range takes every visible pixel
+        # no range take every visible pixel
         whole = paint and "range" not in swap
         reach = None if whole else float(swap.get("range", default))
         textures = frozenset(swap["textures"]) if "textures" in swap else None
@@ -421,7 +421,6 @@ def shift(color: np.ndarray, swap: Swap) -> np.ndarray:
 
 
 def keys(archive: Archive, fobj: int) -> list:
-    """Start frames and values of a stepped track."""
     data = archive.pointer(fobj + Anim.FOBJ_DATA)
     end = data + archive.word(fobj + Anim.FOBJ_LENGTH)
     frac_value, frac_slope = (
@@ -510,7 +509,6 @@ def texanims(archive: Archive, size: tuple, texture_format: int) -> int:
 
 
 def art_frame(character: costumepack.Character, costume: int, portrait: bool) -> int:
-    """Mirrors the frame math of gm_80168B34."""
     if character.kind == FT_KIND_SEAK and portrait:
         base = FRAME_ZELDA
     elif character.kind == FT_KIND_SEAK:
@@ -536,7 +534,7 @@ def vanilla_art(
     frame = art_frame(character, costume, file == CSP_ARCHIVE)
     image = at(track(archive, texanim, HSD_A_T_TIMG), frame)
     palettes = track(archive, texanim, HSD_A_T_TCLT)
-    # images keep the palette of their index
+    # images keep palette of index
     tlut = at(palettes, frame) if palettes else image
     descriptor = archive.pointer(
         archive.pointer(texanim + Anim.TEXANIM_IMAGES) + image * 4
@@ -554,7 +552,6 @@ def vanilla_art(
 
 
 def loose(hsv: np.ndarray, swap: Swap) -> np.ndarray:
-    """Pixels a swap may take for gaps."""
     if swap.reach is None:
         return np.ones(hsv.shape[:-1], bool)
     source = rgb_to_hsv(swap.source[None])[0]
@@ -658,12 +655,11 @@ def eyeless(rgba: np.ndarray, eyes: dict, kind: str) -> np.ndarray:
     if kind == "stock":
         return portrait.closed(rgba, inside(shape, eyes["stock"]))
     drawn = portrait.outlined(shape, eyes["eyes"] + eyes["brows"])
-    # the soft edge goes with it
+    # soft edge go with it
     return portrait.closed(rgba, ndimage.binary_dilation(drawn))
 
 
 def draw_portrait(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
-    """Sheik's door shows the Zelda portrait."""
     if not recipe.parts:
         return rgba
     arts, names, labels = portrait_parts(recipe.character.code, recipe.base)
@@ -673,7 +669,6 @@ def draw_portrait(rgba: np.ndarray, recipe: Recipe) -> np.ndarray:
 
 
 def ragged(rgba: np.ndarray, swaps: list) -> list:
-    """Swaps that leave their hue behind."""
     kept = stock_swaps(swaps)
     if not kept:
         return []
@@ -825,7 +820,7 @@ def recolor_cmpr(
     )
     low, high = np.minimum(new_first, new_second), np.maximum(new_first, new_second)
     new_first, new_second = np.where(four, high, low), np.where(four, low, high)
-    # equal ends read as a cutout block
+    # equal end read as cutout block
     collapsed = four & (new_first == new_second)
     indices = np.where(collapsed[:, None, None] & (indices == 3), 0, indices)
     raw[:, 0], raw[:, 1] = new_first >> 8, new_first & 0xFF
@@ -1090,7 +1085,7 @@ def preview(names: list) -> None:
     for recipe in recipes(names):
         target = write_pack(recipe)
         before = Archive(costumepack.vanilla_file(recipe.character, recipe.base))
-        # the sheet shows art only
+        # sheet show art only
         after = None
         if not recipe.pack:
             after = Archive(

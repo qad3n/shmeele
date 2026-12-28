@@ -22,7 +22,7 @@ namespace hud
 	const char kPlus[] = "\x81\x7B";
 	const char kPercent[] = "\x81\x93";
 
-	// text over its own drop shadow
+	// text over own drop shadow
 	class Line
 	{
 	public:

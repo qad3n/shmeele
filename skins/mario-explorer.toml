@@ -1,9 +1,8 @@
-# mario dressed for the jungle
 character = "Mario"
 base = "Nr"
 name = "Explorer"
 
-# cap around the badge and its M
+# cap around badge and M
 [[swap]]
 from = "#b50003"
 to = "#b39a62"
@@ -35,7 +34,7 @@ textures = [0, 1, 2, 4]
 art = false
 paint = true
 
-# shirt and overalls of the far body
+# shirt and overalls of far body
 [[swap]]
 from = "#b50003"
 to = "#b39a62"
@@ -58,7 +57,7 @@ textures = [23, 25]
 art = false
 paint = true
 
-# cap on the stock icon
+# cap on stock icon
 [[swap]]
 from = "#d31118"
 to = "#b39a62"

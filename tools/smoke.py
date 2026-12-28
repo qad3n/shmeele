@@ -24,7 +24,7 @@ TOOLS = ROOT / "build" / "tools"
 REPORTS = ROOT / ".cache" / "stagefix"
 LOG = uitest.USER_DIR / "Logs" / "dolphin.log"
 
-# the smoke dol builds from a copy
+# smoke dol build from copy
 MIRROR_DIRS = ["src", "libs", "config", "orig"]
 MIRROR_FILES = ["configure.py", "flake.lock"]
 MAGIC = b"SMOK"
@@ -146,7 +146,7 @@ def check_idle() -> None:
     sys.exit("the test dolphin already runs")
 
 
-# sys/ sits beside files/
+# sys/ sit beside files/
 def prepare_game(dol: Path, first: int) -> Path:
     sys_dir = GAME / "sys"
     sys_dir.mkdir(parents=True, exist_ok=True)
@@ -257,7 +257,7 @@ def note(row: Row, line: str) -> None:
         row.lines.append(line)
 
 
-# the stage it hung on or None
+# stage it hung on or None
 def session(dol: Path, rows: dict[int, Row], options: Options) -> int | None:
     tail = Tail()
     process = launch(dol, options.mmu)

@@ -20,10 +20,10 @@ namespace tech
 	{
 		const s32 kHold = 60;
 		const s32 kNone = -1;
-		// frames off that count as an attempt
+		// frames off count as attempt
 		const s32 kEarly = 20;
 		const s32 kLate = 15;
-		// stick timer value after an sdi input
+		// stick timer value after sdi input
 		const s32 kSpent = 254;
 
 		enum Attempt
@@ -88,7 +88,7 @@ namespace tech
 			hold = kHold;
 		}
 
-		// the landing frame still holds the timer
+		// landing frame still hold timer
 		void Slot::cancel(Fighter* fighter)
 		{
 			s32 window = p_ftCommonData->xE4;
@@ -111,7 +111,7 @@ namespace tech
 		{
 			s32 window = static_cast<s32>(p_ftCommonData->x250);
 
-			// an earlier press locked this one out
+			// earlier press locked one out
 			if (fighter->x680 < window)
 				remark("TECH LOCKED OUT", 0);
 			else if (fighter->x680 < window + kEarly)
@@ -125,7 +125,7 @@ namespace tech
 			}
 		}
 
-		// a press after landing counts as late
+		// press after landing count as late
 		void Slot::wait(Fighter* fighter)
 		{
 			bool cancel = attempt == AttemptCancel;
@@ -162,7 +162,7 @@ namespace tech
 			this->motion = motion;
 		}
 
-		// only an sdi stamps both timers
+		// only sdi stamps both timers
 		void Slot::count(Fighter* fighter)
 		{
 			f32 hitlag = fighter->dmg.x195c_hitlag_frames;
@@ -198,7 +198,7 @@ namespace tech
 			return true;
 		}
 
-		// meteor cancel opens after its own wait
+		// meteor cancel open after own wait
 		bool meteor(Fighter* fighter, char* str)
 		{
 			const ftCommon_MotionVars::ftCommon_MotionVars_damage* damage = &fighter->mv.co.damage;

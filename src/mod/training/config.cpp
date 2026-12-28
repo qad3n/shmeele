@@ -62,7 +62,7 @@ namespace config
 		}
 	}
 
-	// saves may hold unknown values
+	// save may hold unknown values
 	u8 value(Setting setting)
 	{
 		const Field* desc = &kSettings[setting];

@@ -23,11 +23,11 @@ namespace dress
 {
 	namespace
 	{
-		// four players and their twins
+		// four players and twins
 		const s32 kWearers = 8;
-		// ftParts_80075650 asserts past this
+		// ftParts_80075650 assert past limit
 		const s32 kMeshes = 32;
-		// mirrors Dress in tools/costumepack.py
+		// mirror Dress in tools/costumepack.py
 		const s32 kAccessories = 2;
 		const s32 kDynamics = 4;
 		const u32 kAttached = JOBJ_USER_DEF_MTX | JOBJ_MTX_INDEP_PARENT | JOBJ_MTX_INDEP_SRT;
@@ -87,7 +87,7 @@ namespace dress
 			return static_cast<Dress*>(HSD_ArchiveGetPublicAddress(list[fighter->costume_id].x14_archive, kSymbol));
 		}
 
-		// must list the models the fighter code switches
+		// must list models fighter code switch
 		FtPartsDesc* pick(Fighter* fighter)
 		{
 			Dress* dress = open(fighter);
@@ -188,7 +188,7 @@ namespace dress
 		ftParts_8007487C(&fighter->ft_data->x8->x0, &fighter->x5AC, costume::base(fighter->kind, fighter->costume_id), &fighter->dobj_list, &fighter->x203C);
 	}
 
-	// own parts table counts as costume 0
+	// own parts table count as costume 0
 	u32 index(Fighter* fighter)
 	{
 		if (pick(fighter) != NULL)
@@ -197,7 +197,7 @@ namespace dress
 		return costume::base(fighter->kind, fighter->costume_id);
 	}
 
-	// a match end wipes fighters without destroy
+	// match end wipes fighters without destroy
 	void forget()
 	{
 		for (s32 i = 0; i < kWearers; i++)
@@ -251,7 +251,7 @@ namespace dress
 		wearer->fighter = NULL;
 	}
 
-	// ground test stays off
+	// ground test stay off
 	void update(Fighter_GObj* gobj)
 	{
 		Fighter* fighter = gobj::data<Fighter>(gobj);
@@ -276,7 +276,7 @@ namespace dress
 		}
 	}
 
-	// mirrors ftParts_800750C8
+	// mirror ftParts_800750C8
 	void toggle(Fighter* fighter, s32 index, bool shown)
 	{
 		Wearer* wearer = find(fighter);
@@ -296,7 +296,7 @@ namespace dress
 		}
 	}
 
-	// shares the hide flag of kirby's hat
+	// share hide flag of kirby hat
 	void draw(Fighter_GObj* gobj, s32 pass, Mtx view)
 	{
 		Fighter* fighter = gobj::data<Fighter>(gobj);

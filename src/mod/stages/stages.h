@@ -16,7 +16,7 @@ namespace stages
 	const s32 kName = 24;
 
 	const s32 kHazards = 1 << 0;
-	// changes respawns through stage_info.unk8C.b5
+	// change respawns through stage_info.unk8C.b5
 	const s32 kRespawn = 1 << 1;
 	const s32 kUnset = -1;
 	const s32 kNone = -1;
@@ -31,20 +31,20 @@ namespace stages
 		/* +2 */ u8 tracks;
 		/* +3 */ u8 flags;
 
-		// set count for the generic init
+		// set count for generic init
 		/* +4 */ u8 sets;
 
-		// set drawn as the far backdrop
+		// set drawn as far backdrop
 		/* +5 */ s8 sky;
 
 		// set giving generic init lights and fog
 		/* +6 */ s8 lights;
 
-		// bit per set a generic init binds
+		// bit per set bound by generic init
 		/* +7 */ u8 collision;
 		/* +8 */ char name[kName];
 
-		// rows come sorted by this group
+		// rows sorted by group
 		/* +20 */ u8 page;
 		/* +21 */ u8 pad[3];
 	};

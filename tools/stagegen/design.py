@@ -82,12 +82,10 @@ class Design:
 
     @property
     def generated(self) -> bool:
-        """False keeps the base stage model."""
         return self.section("model").get("source", "generated") == "generated"
 
     @property
     def copied(self) -> bool:
-        """True keeps the base collision and params."""
         return "layout" not in self.data
 
     @property

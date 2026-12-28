@@ -9,7 +9,7 @@ namespace HsdGen.Images
 		private static readonly byte[] kMagic = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 		private static readonly uint[] kCrcTable = Png.crcTable();
 
-		// pixels are bgra as HSDRaw decodes them
+		// pixels bgra as HSDRaw decode them
 		public static void write(string path, byte[] bgra, int width, int height)
 		{
 			const int kChannels = 4;

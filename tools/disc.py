@@ -47,7 +47,7 @@ GCZ_MAGIC = b"\x01\xc0\x0b\xb1"
 GCZ_HEADER = struct.Struct("<IIQQII")
 GCZ_RAW = 1 << 63
 WIA_MAGICS = (b"WIA\x01", b"RVZ\x01")
-# the first 0x80 disc bytes sit uncompressed
+# first 0x80 disc bytes sit uncompressed
 WIA_DISC_HEADER = 0x58
 MAGIC_SIZE = 4
 CHUNK = 1 << 20
@@ -93,7 +93,7 @@ def gcz_blocks(file: BinaryIO) -> Blocks:
     header = GCZ_HEADER.unpack(file.read(GCZ_HEADER.size))
     size, count = header[4:]
     pointers = struct.unpack(f"<{count}Q", file.read(8 * count))
-    # a 32 bit hash per block follows
+    # 32 bit hash per block follow
     data = GCZ_HEADER.size + 12 * count
     ends = [pointer & ~GCZ_RAW for pointer in pointers[1:]] + [header[2]]
 
@@ -169,7 +169,6 @@ def is_melee(path: Path) -> bool:
 
 
 def dol_sha1(path: Path) -> str | None:
-    """Tells a clean disc from another mod's."""
     with path.open("rb") as file:
         if file.read(MAGIC_SIZE) in WIA_MAGICS:
             return None

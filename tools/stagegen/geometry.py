@@ -14,7 +14,6 @@ def signed_area(loop: list) -> float:
 
 
 def outward_normal(start: list, end: list) -> tuple:
-    """Left of travel."""
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = math.hypot(dx, dy)
     return -dy / length, dx / length

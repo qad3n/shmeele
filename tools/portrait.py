@@ -14,10 +14,10 @@ LUMA_WEIGHT = 0.45
 STEP_COST = 1e-4
 # weight of color against stroke distance
 LIKENESS = 0.6
-# lowest alpha of the figure
+# lowest alpha of figure
 FIGURE_ALPHA = 200
 RIM_LUMA = 0.08
-# darkest pixel that fills a hole
+# darkest pixel fills hole
 FILL_LUMA = 0.25
 SHADE_ENDS = (0.5, 99.5)
 RANK_SHARE = 0.4
@@ -25,7 +25,7 @@ SHADE_BINS = 64
 SHADE_BLUR = 5
 # least brightness range with shading
 FLAT = 0.03
-# distance from a border with unmixed color
+# distance from border with unmixed color
 PURE_REACH = 1
 MIX_REACH = 3
 MIX_LEAST = 3
@@ -34,17 +34,17 @@ DEPTH_TOP = 1.2
 KEEP = "keep"
 # golden ratio
 MAP_STEP = 0.618
-# percentiles of a part's own color
+# percentiles of part own color
 MIDDLE = (35, 65)
-# guards the ratio of near black pixels
+# guard ratio of near black pixels
 LIGHT_FLOOR = 0.06
 GRAY = 0.15
-# share of overflow light that turns white
+# share of overflow light turn white
 CLOTH_GLINT = 0.4
 # percentile between folds and glints
 LIT_SHARE = 90
 LIT_ROOM = 1.15
-# pull of a blend toward its part
+# pull of blend toward part
 MIX_SHARPEN = 2.0
 # outline share of costumes in one pose
 POSE_MATCH = 0.995
@@ -83,7 +83,6 @@ def stroke_pixels(stroke: list) -> list:
 
 
 def figure(art: np.ndarray) -> np.ndarray:
-    """The drawn pixels without the drop shadow."""
     drawn = (art[..., 3] > 0) & (luma(art[..., :3] / 255) > RIM_LUMA)
     return (art[..., 3] >= FIGURE_ALPHA) | drawn
 
@@ -107,7 +106,7 @@ def closed(art: np.ndarray, hole: np.ndarray, vanilla: np.ndarray = None) -> np.
     index[hole] = np.arange(count)
     ys, xs = np.nonzero(hole)
     rows, columns = [], []
-    # pull toward the hole around a pixel
+    # pull toward hole around pixel
     degree, known = np.full(count, 1e-6), np.zeros((count, 3))
     for down, right in ((0, 1), (1, 0), (0, -1), (-1, 0)):
         y = (ys + down).clip(0, hole.shape[0] - 1)
@@ -150,7 +149,6 @@ def unlikeness(look: np.ndarray, lines: list, solid: np.ndarray) -> np.ndarray:
 
 
 def segment(arts: list, strokes: dict) -> np.ndarray:
-    """The part number of each pixel or -1."""
     solid = figure(arts[0])
     height, width = solid.shape
     look = features(arts)
@@ -197,7 +195,7 @@ def shade(arts: list, part: np.ndarray) -> np.ndarray:
     if high - low < FLAT:
         return np.ones(len(value))
     value = ((value - low) / (high - low)).clip(0, 1)
-    # mostly flat parts keep their folds
+    # mostly flat parts keep fold
     count, edges = np.histogram(value, SHADE_BINS, (0, 1))
     count = ndimage.gaussian_filter1d(count.astype(float), SHADE_BLUR)
     rank = np.interp(value, edges, np.append(0, count.cumsum()) / count.sum())
@@ -224,7 +222,7 @@ def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
     look, level = looks[nearest], levels[nearest]
     ratio = (luma(look) + LIGHT_FLOOR) / level
     ratio = ratio ** min(np.sqrt(level / target), 1)
-    # a few rim pixels sit far above
+    # few rim pixels sit far above
     ratio = ratio.clip(None, np.percentile(ratio, SHADE_ENDS[1]))
     # nearly full colors step down for folds
     top = max(np.percentile(ratio, LIT_SHARE), 1)
@@ -235,7 +233,7 @@ def tint(arts: list, part: np.ndarray, color: np.ndarray) -> np.ndarray:
     if top > room:
         ratio = np.where(ratio > 1, ratio ** (np.log(room) / np.log(top)), ratio)
     bright = target * ratio
-    # stops at the first full channel
+    # stop at first full channel
     gain = ratio.clip(0, room)
     lit = ((color + LIGHT_FLOOR) * gain[:, None] - LIGHT_FLOOR).clip(0, 1)
     missing = (bright - LIGHT_FLOOR - luma(lit)).clip(0, 1)
@@ -293,7 +291,6 @@ def holders(pure: np.ndarray, part: np.ndarray) -> np.ndarray:
 def unmix(
     arts: list, old: np.ndarray, new: np.ndarray, labels: np.ndarray, ramps: dict
 ) -> np.ndarray:
-    """Redoes border blends with new colors."""
     look = np.concatenate([art[..., :3] / 255 for art in arts], -1)
     size = 2 * PURE_REACH + 1
     low = ndimage.minimum_filter(labels, size)
@@ -336,7 +333,7 @@ def unmix(
         after = new[window][mine].mean(0) * crisp + new[window][theirs].mean(0) * (
             1 - crisp
         )
-        # an outline is darker than both parts
+        # outline darker than both parts
         depth = (luma(old[y, x]) + DEPTH_FLOOR) / (luma(before) + DEPTH_FLOOR)
         out[y, x] = after * min(depth, DEPTH_TOP)
     return out.clip(0, 1)

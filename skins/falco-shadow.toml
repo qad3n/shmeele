@@ -2,14 +2,14 @@ character = "Falco"
 base = "Nr"
 name = "Shadow"
 
-# feathers without the teal eyes
+# feathers without teal eyes
 [[swap]]
 from = "#3a3f87"
 to = "#3e3c48"
 range = 20
 stock = []
 
-# feathers on the stock icon
+# feathers on stock icon
 [[swap]]
 from = "#5a63c8"
 to = "#4a4854"
@@ -17,7 +17,7 @@ range = 40
 textures = []
 stock = [[0, 0, 24, 9], [0, 9, 8, 24], [11, 9, 24, 24], [8, 12, 11, 24]]
 
-# purple seam beside the red eye mark
+# purple seam beside red eye mark
 [[swap]]
 from = "#4a1f63"
 to = "#3a2228"
@@ -25,7 +25,7 @@ range = 40
 textures = [18]
 art = false
 
-# jacket and its yellow shading
+# jacket and yellow shading
 [[swap]]
 from = "#d0d18a"
 to = "#8c1f28"
@@ -33,7 +33,7 @@ textures = [19, 20, 21]
 art = false
 paint = true
 
-# jacket collar on the stock icon
+# jacket collar on stock icon
 [[swap]]
 from = "#d6cece"
 to = "#9a222c"
@@ -49,7 +49,7 @@ textures = [1, 2, 8]
 art = false
 paint = true
 
-# orange belt loops
+# orange belt loop
 [[swap]]
 from = "#8a3010"
 to = "#1d1d24"

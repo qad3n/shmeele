@@ -3,13 +3,13 @@ base = "Re"
 name = "Blood Falcon"
 pack = "Blood Falcon"
 
-# red helmet of the stock icon
+# red helmet of stock icon
 [[swap]]
 from = "#ce2118"
 to = "#2e1d66"
 range = 30
 textures = []
-# boxed to the helmet
+# boxed to helmet
 stock = [[0, 0, 24, 10], [0, 10, 5, 21], [18, 10, 24, 19], [5, 10, 11, 12]]
 
 [[swap]]

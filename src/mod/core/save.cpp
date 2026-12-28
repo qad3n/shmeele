@@ -7,7 +7,7 @@ extern "C"
 #include <melee/gm/types.h>
 }
 
-// ASSERT_SIZE is off in the mod build
+// ASSERT_SIZE off in mod build
 STATIC_ASSERT(sizeof(struct GamePrefs) == 0x20);
 STATIC_ASSERT(offsetof(struct GamePrefs, order) == 0x1);
 STATIC_ASSERT(offsetof(struct GamePrefs, hitbox) == 0x2);

@@ -9,7 +9,7 @@ from .design import Design, require
 sys.path.insert(0, str(paths.TOOLS))
 import stagepack  # noqa: E402
 
-# gx texture formats a stage archive may carry
+# gx texture formats stage archive may carry
 GX_FORMATS = {
     "I4",
     "I8",
@@ -23,7 +23,7 @@ GX_FORMATS = {
     "CI8",
 }
 COORD_TOLERANCE = 0.01
-# link fields the dump and the scene share
+# link fields dump and scene share
 LINK_KEYS = ("vertices", "previous", "next", "physics", "property", "material")
 
 
@@ -127,7 +127,7 @@ def check_model(design: Design, dump: dict, report: checks.Report) -> None:
 def check_archive(design: Design, archive: Path, expected: dict) -> checks.Report:
     report = checks.Report()
     size = archive.stat().st_size
-    # the largest vanilla archive is the limit
+    # largest vanilla archive limit
     vanilla = (
         path
         for path in paths.GAME_FILES.glob("Gr*.dat")

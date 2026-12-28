@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "PYTHON="
-rem the store python.exe does not run
+rem rem store python.exe do not run
 py -3 -c "" >nul 2>nul
 if not errorlevel 1 set "PYTHON=py -3"
 if defined PYTHON goto run

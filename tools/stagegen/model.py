@@ -15,9 +15,9 @@ BANNER_TEXT_SIZES = range(40, 7, -1)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 PREVIEW_SIZE = [640, 480]
-# 64 by 56 like the stage select art
+# 64 by 56 like stage select art
 ICON_RENDER_SIZE = [256, 224]
-# share of the camera limits and pitch
+# share of camera limits and pitch
 GAMEPLAY_FIT = 0.92
 GAMEPLAY_PITCH = 6.0
 CLOSEUP_FIT = 0.42

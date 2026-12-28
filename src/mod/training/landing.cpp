@@ -19,7 +19,7 @@ namespace landing
 {
 	namespace
 	{
-		// the second is Nana or Zelda's other form
+		// second Nana or Zelda other form
 		const s32 kBodies = 2;
 		const s32 kCorners = 4;
 		const f32 kSame = 0.001f;
@@ -42,7 +42,7 @@ namespace landing
 
 		bool same(f32 left, f32 right) { return ABS(left - right) < kSame; }
 
-		// false for moves with their own path
+		// false for moves with own path
 		bool dropping(Fighter* fighter, f32 before)
 		{
 			const ftCo_DatAttrs* attrs = &fighter->co_attrs;
@@ -53,7 +53,7 @@ namespace landing
 
 		void Body::track(Fighter* fighter)
 		{
-			// hitlag holds the speed still
+			// hitlag hold speed still
 			if (fighter->x2219_b5)
 				return;
 
@@ -110,7 +110,7 @@ namespace landing
 		{
 			flight::held(fighter, g_launch);
 
-			// the launch display draws this part
+			// launch display draw part
 			if (!launch::on())
 				trace(g_launch, fighter);
 			else if (g_launch.landed)

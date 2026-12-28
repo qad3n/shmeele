@@ -4,7 +4,7 @@ name = "Brown"
 pack = "Kirby - Brown"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 body = "#5a3918"
 feet = "#cd7b39"

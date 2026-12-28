@@ -553,19 +553,19 @@ def MeleeLib(lib_name: str, objects: Objects) -> Library:
     )
 
 
-# these override clang_flags_base
+# override clang_flags_base
 clang_flags_mod = [
     "-xc++",
     "-std=c++98",
-    # mwcc already checks the size asserts
+    # mwcc already checks size asserts
     "-ULINT",
-    # clang refuses the game's bool and wchar_t
+    # clang refuse game bool and wchar_t
     "-DSTDBOOL_H",
     "-Xclang",
     "-fno-wchar",
     # game functions take char* for read only text
     "-Wno-writable-strings",
-    # mwcc enums are signed
+    # mwcc enums signed
     "-Wno-tautological-constant-out-of-range-compare",
 ]
 
@@ -576,7 +576,7 @@ def ModLib(lib_name: str, objects: Objects) -> Library:
     return Lib(
         lib_name,
         objects,
-        # the game headers define both types themselves
+        # game headers define both types themselves
         cflags=[*cflags_base, "-bool off", "-wchar_t off"],
         category="game",
     )

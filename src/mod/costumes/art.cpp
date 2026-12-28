@@ -41,12 +41,12 @@ namespace art
 		const s32 kPortraits = kDoors * 8;
 		// ahead of fighter preloads at priority 2
 		const s32 kUrgent = 1;
-		// both fighters of an icon for every player
+		// both fighters of icon for every player
 		const s32 kStocks = kDoors * 2;
 		const s32 kSwaps = 16;
-		// results panel joint of a player's icon
+		// results panel joint of player icon
 		const s32 kIcon = 7;
-		// links freed with the select screen
+		// links freed with select screen
 		const s32 kClass = 4;
 		const s32 kLink = 5;
 		const s32 kPrio = 0x80;
@@ -73,7 +73,7 @@ namespace art
 			u16 count;
 		};
 
-		// the file has to come first
+		// file have to come first
 		struct Picture
 		{
 			DVDFileInfo file;
@@ -92,7 +92,7 @@ namespace art
 			u8 joint;
 		};
 
-		// lower is kept longer
+		// lower kept longer
 		enum Rank
 		{
 			RankShown,
@@ -118,7 +118,7 @@ namespace art
 		Swap g_swaps[kSwaps];
 		s32 g_swapped;
 
-		// a texture anim picks the palette by index
+		// texture anim pick palette by index
 		HSD_Tlut* palette(HSD_TObj* tobj)
 		{
 			if (tobj->tluttbl != NULL && tobj->tlut_no != static_cast<u8>(-1))
@@ -167,7 +167,7 @@ namespace art
 			restore();
 		}
 
-		// runs off the disc interrupt
+		// run off disc interrupt
 		void landed(s32 result, DVDFileInfo* file)
 		{
 			Picture* picture = reinterpret_cast<Picture*>(file);
@@ -405,7 +405,7 @@ namespace art
 			}
 		}
 
-		// runs when another menu replaces the screen
+		// run when another menu replace screen
 		void release(void* pool)
 		{
 			s32 count = g_count;
@@ -515,7 +515,7 @@ namespace art
 		}
 	}
 
-	// the pool is taken after the screen's objects
+	// pool taken after screen objects
 	void open()
 	{
 		drop();
@@ -549,7 +549,7 @@ namespace art
 		await();
 	}
 
-	// runs at every scene end
+	// run at every scene end
 	void close()
 	{
 		cancel(g_stocks, g_held);

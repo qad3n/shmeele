@@ -10,7 +10,7 @@ extern "C"
 
 #include <sysdolphin/baselib/controller.h>
 
-	// melee/ft/fighter.h only compiles as c
+	// melee/ft/fighter.h only compile as c
 	extern ftCommonData* p_ftCommonData;
 }
 

@@ -39,9 +39,9 @@ BANNED = {
     "OSReport": "a log line needs a level, use log::debug, info, warn or error",
 }
 ALLOWED = {
-    # the one allocator
+    # one allocator
     "core/heap.cpp": {"OSAllocFromHeap"},
-    # the one logger
+    # one logger
     "core/log.cpp": {"OSReport"},
     # one menu draw
     "stages/page.cpp": {"HSD_Randi"},
@@ -60,9 +60,8 @@ def git(*args: str) -> str:
 
 
 def matching_view(text: str) -> str:
-    """The source the matching build compiles."""
     kept: list[str] = []
-    # None for foreign or whether it is live
+    # None for foreign or whether live
     stack: list[bool | None] = []
     for line in text.splitlines():
         match = DIRECTIVE.match(line.strip())

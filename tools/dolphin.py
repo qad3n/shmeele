@@ -18,10 +18,10 @@ FLATPAK_ID = "org.DolphinEmu.dolphin-emu"
 APP_PROGRAM = Path("Contents", "MacOS", "Dolphin")
 WINDOWS_PROGRAM = "Dolphin.exe"
 LINUX_PROGRAM = "dolphin-emu"
-# its old dolphin forks take no -C option
+# old dolphin forks take no -C option
 FOREIGN_BUILD = "slippi"
 
-# bad reads only fault with the mmu
+# bad read only fault with mmu
 MMU_OVERRIDE = "Dolphin.Core.MMU=True"
 
 USER_FOLDERS = ("Games", "ROMs", "Emulation", "Downloads", "Documents", "Desktop")
@@ -32,7 +32,7 @@ ISO_PATH = re.compile(r"^ISOPath\d+\s*=\s*(.+?)\s*$", re.MULTILINE)
 
 class Dolphin(NamedTuple):
     command: list[str]
-    # holds Dolphin.ini
+    # hold Dolphin.ini
     config: Path
     log: Path
 
@@ -73,7 +73,7 @@ def user_folders() -> list[Path]:
         try:
             names = [path for path in root.iterdir() if path.name.lower() in wanted]
         except OSError:
-            # no such drive or an empty one
+            # no such drive or empty one
             continue
         found += sorted(names, key=lambda path: wanted[path.name.lower()])
     return found
@@ -89,7 +89,7 @@ def windows_value(key: str, name: str) -> str | None:
         return None
 
 
-# same order as SetUserDirectory in dolphin's UICommon.cpp
+# same order as SetUserDirectory in dolphin UICommon.cpp
 def windows_user_folder(program: Path) -> Path:
     settings = r"Software\Dolphin Emulator"
     shell = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
@@ -147,7 +147,6 @@ def program_at(path: Path) -> Path | None:
 
 
 def is_emulator(program: Path) -> bool:
-    """Tells the emulator from KDE's file manager."""
     foreign = FOREIGN_BUILD in str(program).lower()
     return (program.parent / "Sys").is_dir() and not foreign
 

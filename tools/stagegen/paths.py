@@ -18,7 +18,7 @@ HSDLIB_URL = "https://github.com/Ploaj/HSDLib.git"
 HSDLIB_COMMIT = "85567e40797de3c820a55476eca54c704921a848"
 SCENES_URL = "https://github.com/Cjag01/SSBM-Blender-Stage-Scenes.git"
 SCENES_COMMIT = "6bebaee2b3b995a1848743d2f4cd8b254460ed4a"
-# blender backup copies
+# blender backup copy
 SCENES_SPARSE = ["/*", "!*.blend1"]
 
 

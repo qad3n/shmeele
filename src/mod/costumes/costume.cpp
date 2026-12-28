@@ -24,7 +24,7 @@ namespace costume
 {
 	namespace
 	{
-		// results screen ids are 6 bits
+		// results screen ids 6 bits
 		const s32 kSlots = 64;
 		const s32 kPrio = 2;
 		const s32 kAlign = 32;
@@ -37,10 +37,10 @@ namespace costume
 
 		struct Icon
 		{
-			// fighter of the icon's first list row
+			// fighter of icon first list row
 			u8 kind;
 
-			// zero for an icon with no mod costume
+			// zero for icon with no mod costume
 			u8 extra;
 		};
 
@@ -58,7 +58,7 @@ namespace costume
 			// list row of each mod slot or negative
 			s16* rows;
 
-			// zero for a kind with no mod costume
+			// zero for kind with no mod costume
 			u8 vanilla;
 			u8 count;
 		};
@@ -118,7 +118,7 @@ namespace costume
 
 			u8 vanilla = CostumeListsForeachCharacter[row->kind].numCostumes;
 
-			// the vanilla loader asserts on missing files
+			// vanilla loader asserts on missing files
 			return row->base < vanilla && row->slot >= vanilla && row->slot < kSlots && archive::exists(row->file);
 		}
 
@@ -130,7 +130,7 @@ namespace costume
 			costume->x14_archive = NULL;
 		}
 
-		// empty slots wear the first vanilla costume
+		// empty slots wear first vanilla costume
 		void fill(s32 kind)
 		{
 			Kind* tables = &g_kinds[kind];
@@ -153,7 +153,7 @@ namespace costume
 			}
 		}
 
-		// vanilla rows carry their loaded state
+		// vanilla rows carry loaded state
 		void install(s32 kind, bool extended)
 		{
 			struct UnkCostumeList* list = &CostumeListsForeachCharacter[kind];
@@ -195,7 +195,7 @@ namespace costume
 			tables->count = tables->vanilla + extra;
 		}
 
-		// both fighters of an icon get every slot
+		// both fighters of icon get every slot
 		void survey()
 		{
 			for (s32 i = 0; i < g_count; i++)
@@ -232,7 +232,7 @@ namespace costume
 				Kind* tables = &g_kinds[g_rows[i].kind];
 				s32 slot = g_rows[i].slot - tables->vanilla;
 
-				// rows under another fighter's icon have no table
+				// rows under another fighter icon have no table
 				if (g_rows[i].slot < tables->count && tables->rows[slot] < 0)
 					tables->rows[slot] = i;
 			}
@@ -345,7 +345,7 @@ namespace costume
 
 	s32 partner(s32 index) { return seek(twin(g_rows[index].kind), g_rows[index].slot); }
 
-	// negative kind takes the slot's first row
+	// negative kind take slot first row
 	s32 find(u8 ckind, s32 kind, u8 slot)
 	{
 		u8 group = family(ckind);
@@ -424,7 +424,7 @@ namespace costume
 		return row < 0 ? 0 : g_rows[row].voice;
 	}
 
-	// the cache only holds vanilla costumes
+	// cache only hold vanilla costumes
 	HSD_Joint* hat(FighterKind kind, u32 costume, char** symbols, HSD_Joint** cache)
 	{
 		UnkCostumeStruct* list = CostumeListsForeachCharacter[kind].costume_list;
@@ -453,7 +453,7 @@ namespace costume
 		return row < 0 ? 0 : g_rows[row].base;
 	}
 
-	// runs before the mode preloads a fighter
+	// run before mode preloads fighter
 	void sync(u8 mode)
 	{
 		bool extended = g_count != 0 && versus::match(mode);
@@ -469,7 +469,7 @@ namespace costume
 		log::debug("costume tables %s", extended ? "extended" : "vanilla");
 	}
 
-	// runs before the game splits its memory
+	// run before game split memory
 	void boot()
 	{
 		Table* table = load();

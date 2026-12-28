@@ -1,4 +1,3 @@
-# dusty rose tunic under a wine cape
 character = "Marth"
 base = "Nr"
 name = "Rose"
@@ -11,7 +10,7 @@ textures = [7, 8, 16, 44]
 art = false
 paint = true
 
-# tunic with its trim
+# tunic with trim
 [[swap]]
 from = "#818ba5"
 to = "#a87480"
@@ -51,7 +50,7 @@ textures = [48]
 art = false
 paint = true
 
-# collar on the stock icon
+# collar on stock icon
 [[swap]]
 from = "#3a7cb0"
 to = "#bc8490"

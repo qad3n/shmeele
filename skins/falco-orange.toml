@@ -4,7 +4,7 @@ name = "Orange"
 pack = "Falco - Orange"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 pants = "#391800"
 scarf = "#5a0020"

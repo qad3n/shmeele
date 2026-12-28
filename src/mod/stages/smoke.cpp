@@ -31,7 +31,7 @@ namespace smoke
 #define kFaultAssert 1
 #define kFaultRead 2
 #define kFaultLoop 3
-	// same class and link as the match gobj
+	// same class and link as match gobj
 	const s32 kClass = 0xE;
 
 	namespace
@@ -44,7 +44,7 @@ namespace smoke
 			u8 prio;
 		} kLimits = { 300, 17 };
 
-		// patched in the dol by tools/smoke.py
+		// patched in dol by tools/smoke.py
 		volatile s32 g_first[2] = { kMagic, 0 };
 		s32 g_next = kIdle;
 		s32 g_stage = kIdle;
@@ -69,7 +69,7 @@ namespace smoke
 					break;
 
 				case kFaultRead:
-					// a word past null
+					// word past null
 					g_frames = bad[1];
 					break;
 
@@ -101,7 +101,7 @@ namespace smoke
 		}
 	}
 
-	// boot and recovery land on the title
+	// boot and recovery land on title
 	u8 mode(u8 mode)
 	{
 		if (g_done)
@@ -142,7 +142,7 @@ namespace smoke
 		log::info("smoke stage %d start", g_stage);
 	}
 
-	// runs at match hud create
+	// run at match hud create
 	void watch()
 	{
 		if (g_stage == kIdle || gm_GetCurrentGameMode() != GM_DEBUG_VS)

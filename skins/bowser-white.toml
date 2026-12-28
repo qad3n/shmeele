@@ -4,7 +4,7 @@ name = "White"
 pack = "Bowser - White"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 rim = "#f2e0a4"
 bands = ["#c8c8d0", "#e6e6ec"]

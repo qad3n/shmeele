@@ -27,12 +27,12 @@ namespace toggle
 		const s32 kToggle = 2;
 		const s32 kHover = 3;
 		const s32 kNone = -1;
-		// scale inside the vanilla name text data
+		// scale inside vanilla name text data
 		const f32 kScale = 138.0f / 256.0f;
 		const s32 kPrevious = 1 << 2;
 		const s32 kNext = 1 << 3;
 
-		// mirrors MnStageSwData in mnstagesw.c
+		// mirror MnStageSwData in mnstagesw.c
 		struct Data
 		{
 			/* +00 */ u8 menu;
@@ -138,10 +138,10 @@ namespace toggle
 			text->x34.x = kScale;
 			text->x34.y = kScale;
 
-			// measured before the line scale is set
+			// measured before line scale set
 			text->x80 = text->x34;
 
-			// right aligned lines end at their x origin
+			// right aligned lines end at x origin
 			HSD_SisLib_803A6B98(text, vanilla->box_size_x, 0.0f, "%s", name);
 			return text;
 		}
@@ -167,7 +167,7 @@ namespace toggle
 			}
 		}
 
-		// has to run before the page changes
+		// have to run before page change
 		void save(Data* data)
 		{
 			for (s32 row = 0; row < kRows; row++)

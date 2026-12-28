@@ -50,7 +50,7 @@ namespace hazards
 
 	void set(StKind kind, bool enabled)
 	{
-		// the list stores every row when it closes
+		// list store every row when it close
 		if (on(kind) == (enabled != 0))
 			return;
 
@@ -74,7 +74,7 @@ namespace hazards
 		return !versus::applies(gm_GetCurrentGameMode()) || (enabled() && live);
 	}
 
-	// ids past the stage bits have no setting
+	// ids past stage bits have no setting
 	void report(StKind kind)
 	{
 		if (kind < kBits && !active(kind))

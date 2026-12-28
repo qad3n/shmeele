@@ -25,7 +25,7 @@ GAME_DOL = GAME_DIR / "sys" / "main.dol"
 VANILLA_DOL = GAME_DIR / "sys" / "main.vanilla.dol"
 BUILT_DOL = ROOT / "build" / "GALE01" / "main.dol"
 DIST_DIR = ROOT / "dist"
-# dolphin drops config files where it starts
+# dolphin drop config files where it start
 CACHE_DIR = ROOT / ".cache"
 
 LOG_OVERRIDES = [
@@ -33,10 +33,10 @@ LOG_OVERRIDES = [
     "Logger.Logs.OSREPORT_HLE=True",
     "Logger.Options.WriteToFile=True",
 ]
-# the run command prints the log itself
+# run command print log itself
 QUIET_OVERRIDE = "Logger.Options.WriteToConsole=False"
 FOLLOW_POLL = 0.2
-# other configures build a different dol
+# other configures build different dol
 MOD_CONFIGURE = "configure_args = --non-matching"
 DOLPHIN_NAMES = ("dolphin-emu", "dolphin")
 WINDOWS_PROCESSES = """
@@ -60,7 +60,7 @@ def find_dolphin() -> dolphin.Dolphin:
     return found
 
 
-# a pip ninja sits in the venv
+# pip ninja sit in venv
 def find_ninja() -> str:
     folders = [str(Path(sys.executable).parent), os.environ.get("PATH", "")]
     ninja = shutil.which("ninja", path=os.pathsep.join(folders))
@@ -122,7 +122,7 @@ def costumes() -> None:
         sys.exit(f"costumepack: {error}")
 
 
-# a failed banner or logo is skipped
+# failed banner or logo skipped
 def banners() -> None:
     try:
         banner.build()
@@ -154,7 +154,7 @@ def processes() -> list[tuple[int, str]]:
     return [(int(row[0]), row[1]) for row in rows if len(row) == 2]
 
 
-# the uitest dolphin is left alone
+# uitest dolphin left alone
 def instances() -> list[int]:
     pids: list[int] = []
     for pid, line in processes():
@@ -195,7 +195,7 @@ def close() -> None:
     print(f"closed old dolphin {' '.join(map(str, pids))}")
 
 
-# whole lines past offset and their end
+# whole lines past offset and end
 def follow(path: Path, offset: int) -> int:
     if not path.exists():
         return 0

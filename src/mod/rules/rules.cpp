@@ -25,7 +25,7 @@ namespace rules
 	namespace
 	{
 		const s32 kSlots = static_cast<s32>(ARRAY_SIZE(mn_803ED1D0.x0));
-		// top of the vanilla description box
+		// top of vanilla description box
 		const f32 kTop = 8.0f;
 
 		struct Row
@@ -117,7 +117,7 @@ namespace rules
 			lbCardGame_SaveChanges();
 	}
 
-	// NULL keeps the baked vanilla description
+	// NULL keep baked vanilla description
 	HSD_Text* desc(u8 row, u8 confirmed)
 	{
 		if (!owns(row))
@@ -148,7 +148,7 @@ namespace rules
 		const f32 width = 0.033f;
 		const f32 height = 0.043f;
 
-		// ends the label before the value plate
+		// end label before value plate
 		const f32 box = 255.0f;
 		MenuRulesPlusData* data = gobj::data<MenuRulesPlusData>(gobj);
 
@@ -165,7 +165,7 @@ namespace rules
 			HSD_Text*& label = data->labels[i];
 			bool created = label == NULL;
 
-			// the row animation resets the art
+			// row animation reset art
 			if ((HSD_JObjGetFlags(data->joints[i]) & JOBJ_HIDDEN) == 0)
 			{
 				letters::apply(i, kRows[i].art, data->joints[i]);
@@ -194,7 +194,7 @@ namespace rules
 		return data->spare;
 	}
 
-	// the model has only 7 row slots
+	// model have only 7 row slots
 	void extend(MenuRulesPlusData* data, s32 visible)
 	{
 		data->spare = NULL;

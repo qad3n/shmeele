@@ -19,7 +19,7 @@ namespace fighter
 {
 	namespace
 	{
-		// HSD_PAD_LR is the analog trigger flag
+		// HSD_PAD_LR analog trigger flag
 		const HSD_Pad kShoulders = HSD_PAD_L | HSD_PAD_R;
 
 		const Span kFree[] =
@@ -31,7 +31,7 @@ namespace fighter
 			{ ftCo_MS_Guard, ftCo_MS_Guard },
 		};
 
-		// states with a valid hitstun timer
+		// state with valid hitstun timer
 		const Span kDamage = { ftCo_MS_DamageHi1, ftCo_MS_DamageFlyRoll };
 
 		const Span kGrabbed = { ftCo_MS_CapturePulledHi, ftCo_MS_CaptureFoot };
@@ -47,7 +47,7 @@ namespace fighter
 			{ ftCo_MS_DamageIce, ftCo_MS_DamageIceJump },
 		};
 
-		// busy states that still read buttons
+		// busy state still read buttons
 		const struct
 		{
 			Span range;
@@ -108,7 +108,7 @@ namespace fighter
 		return kGrabbed.holds(fighter->motion_id);
 	}
 
-	// a grabbed fighter's victim is its holder
+	// grabbed fighter victim holder
 	Fighter* grabber(Fighter* fighter)
 	{
 		if (fighter->victim_gobj == NULL || !kGrabbed.holds(fighter->motion_id))
@@ -134,7 +134,7 @@ namespace fighter
 	// out of play fighters get no hit test
 	bool touchable(Fighter* fighter) { return !fighter->is_sleeping && !fighter->x2219_b1; }
 
-	// disabled means invincible
+	// disabled mean invincible
 	HurtCapsuleState protection(Fighter* fighter) { return static_cast<HurtCapsuleState>(ftColl_8007B868(fighter->gobj)); }
 
 	HSD_Pad inputs(Fighter* fighter)
@@ -148,7 +148,7 @@ namespace fighter
 		return 0;
 	}
 
-	// ledges and walls and respawn set this
+	// set by ledges and walls and respawn
 	s32 intangible(Fighter* fighter) { return fighter->x1990; }
 
 	// attacks connect but do nothing
@@ -167,6 +167,6 @@ namespace fighter
 
 	s32 regrab(Fighter* fighter) { return fighter->x2064_ledgeCooldown; }
 
-	// another fighter holds that ledge
+	// another fighter hold ledge
 	bool refused(Fighter* fighter) { return fighter->x213C != kNone; }
 }

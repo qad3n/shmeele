@@ -21,7 +21,7 @@ COLORS = {
 RESET = "\033[0m"
 
 if os.name == "nt":
-    # turns on color codes in windows consoles
+    # turn on color codes in windows consoles
     os.system("")
 
 

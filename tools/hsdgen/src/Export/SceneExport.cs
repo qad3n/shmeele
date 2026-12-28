@@ -155,7 +155,7 @@ namespace HsdGen.Export
 					["material_tracks"] = materialTracks[index]
 				});
 
-				// splines and particles share this offset
+				// splines and particles share offset
 				bool plain = !node.Flags.HasFlag(JOBJ_FLAG.SPLINE) && !node.Flags.HasFlag(JOBJ_FLAG.PTCL);
 				if (plain && node.Dobj != null)
 				{
@@ -282,7 +282,7 @@ namespace HsdGen.Export
 			meshes.Add(entry);
 		}
 
-		// mirrors HSD_TObjSetupMtx
+		// mirror HSD_TObjSetupMtx
 		private static void coordinate(List<float> target, GXVector2 uv, HSD_TOBJ tobj)
 		{
 			if (tobj == null)

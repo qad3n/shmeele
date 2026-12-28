@@ -1,4 +1,3 @@
-# an amber monochrome screen
 character = "Mr. Game & Watch"
 base = "Re"
 name = "Amber"
@@ -10,7 +9,7 @@ to = "#a86a10"
 range = 30
 stock = []
 
-# body on the stock icon
+# body on stock icon
 [[swap]]
 from = "#ce0818"
 to = "#d08a1c"

@@ -18,7 +18,7 @@ namespace logo
 {
 	namespace
 	{
-		// joints of the title model in tree order
+		// joints of title model in tree order
 		const s32 kWord = 23;
 		const s32 kGlow = 24;
 
@@ -34,7 +34,7 @@ namespace logo
 
 		Art* g_art;
 
-		// the quad is centered on its joint
+		// quad centered on joint
 		HSD_TObj* swap(HSD_JObj* root, s32 joint, HSD_ImageDesc* image)
 		{
 			HSD_JObj* jobj;
@@ -49,7 +49,7 @@ namespace logo
 		}
 	}
 
-	// freed with the title scene heap
+	// freed with title scene heap
 	void load()
 	{
 		HSD_Archive* archive;
@@ -67,7 +67,7 @@ namespace logo
 			log::info("title logo loaded");
 	}
 
-	// runs between adding the animation and first frame
+	// run between adding animation and first frame
 	void apply(HSD_JObj* jobj)
 	{
 		if (g_art == NULL)

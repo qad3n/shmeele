@@ -1,9 +1,8 @@
-# an orangutan with a teal tie
 character = "Donkey Kong"
 base = "Nr"
 name = "Ginger"
 
-# mouth and eyelids keep their dark red
+# mouth and eyelids keep dark red
 [[swap]]
 from = "#4a1110"
 to = "#4a1110"

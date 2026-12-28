@@ -22,7 +22,7 @@ namespace step
 		bool g_running;
 		s32 g_held;
 
-		// evaluated input stops while frozen
+		// evaluated input stop while frozen
 		HSD_Pad read(bool triggered)
 		{
 			HSD_Pad buttons = 0;
@@ -38,7 +38,7 @@ namespace step
 			return buttons;
 		}
 
-		// the training menu leaves Z free
+		// training menu leave Z free
 		bool wanted() { return config::value(config::Step) != config::StepOff && config::training() && gm_GetDbPauseFlag(kTraining); }
 
 		void thaw()
@@ -69,7 +69,7 @@ namespace step
 		}
 	}
 
-	// runs before the frame
+	// run before frame
 	void poll()
 	{
 		if (g_running)

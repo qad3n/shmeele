@@ -4,7 +4,7 @@ name = "White"
 pack = "Donkey Kong - White"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 tie = "#f662cd"
 fur = "#b4b4b4"

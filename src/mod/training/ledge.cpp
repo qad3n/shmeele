@@ -27,7 +27,7 @@ namespace ledge
 
 		Slot g_slots[hud::kPlayers];
 
-		// scripted protection has no timer
+		// scripted protection have no timer
 		s32 guard(Fighter* fighter, char* str)
 		{
 			s32 frames = fighter::intangible(fighter);
@@ -63,7 +63,7 @@ namespace ledge
 
 	bool on() { return config::value(config::Ledge) != config::LedgeOff; }
 
-	// the game keeps the flag until landing
+	// game keep flag until landing
 	void update(s32 player)
 	{
 		Slot* slot = &g_slots[player];

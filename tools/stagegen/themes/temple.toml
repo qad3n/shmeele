@@ -1,22 +1,22 @@
 [kit]
-# stage code the archive runs on
+# stage code archive run on
 base = "NBa"
-# vanilla stage of the collision and params
+# vanilla stage of collision and params
 layout = "NBa"
-# gobj of the stage model and collision
+# gobj of stage model and collision
 stage_gobj = 6
-# background gobjs that are emptied
+# background gobjs emptied
 clear_gobjs = [1, 2, 4, 5]
-# transition gobj that draws nothing
+# transition gobj draw nothing
 strip_gobjs = [3]
-# code:gobj of the stage lights
+# code:gobj of stage lights
 lights = "Sh:2"
 
 [deck]
 hull_points = 2
 # back and front edge in game units
 depth = [-20.0, 20.0]
-# material is code:gobj:joint:dobj
+# material code:gobj:joint:dobj
 top = { material = "Sh:2:6:3", tile = [14.2, 18.0], colors = ["#FFFFFF", "#EEDDCC", "#FFDDBB", "#EEEEEE", "#DDDDDD", "#DDBBAA", "#CCCCCC"] }
 trim = { material = "Sh:2:6:4", tile = [26.0, 35.0], colors = ["#FFFFFF", "#EEDDCC", "#DDDDDD", "#FFDDBB"] }
 # outer edge first
@@ -24,13 +24,13 @@ under = { material = "Sh:2:6:5", tile = [14.2, 18.0], colors = ["#888888", "#555
 
 [deck.platform]
 depth = [-11.0, 11.0]
-# side band height and underside steps
+# side band height and underside step
 band = 4.0
 inset = 1.6
 top = { material = "Sh:2:6:3", tile = [14.2, 18.0], colors = ["#FFFFFF", "#FFEEDD", "#EEEEEE", "#FFDDBB"] }
 trim = { material = "Sh:2:6:1", tile = [24.0, 20.0], colors = ["#FFFFFF", "#EEDDCC", "#DDDDDD"] }
 
-# from is code:gobj:joint or code:gobj:joint#piece
+# from code:gobj:joint or code:gobj:joint#piece
 [[part]]
 name = "islet"
 from = ["Sh:2:22#1"]
@@ -58,7 +58,7 @@ bob = { height = 3.0, frames = 720.0 }
 
 [[part]]
 name = "colonnade"
-# moves in Temple archive units
+# move in Temple archive units
 from = [
     "Sh:2:22#0",
     { piece = "Sh:2:16#0", move = [-300.45, 27.5, 78.6] },
@@ -74,7 +74,7 @@ bob = { height = 4.0, frames = 900.0, phase = 0.5 }
 
 [[part]]
 name = "far temple"
-# the Temple island far off
+# Temple island far off
 from = ["Sh:2:17", "Sh:2:19", "Sh:2:9", "Sh:2:12", "Sh:2:14", "Sh:2:11", "Sh:2:22#0"]
 anchor = "center"
 at = [-430.0, 15.0, -900.0]
@@ -90,13 +90,13 @@ turn = -25.0
 
 [[part]]
 name = "sky"
-# the Temple sky dome with its cloud animation
+# Temple sky dome with cloud animation
 graft = "Sh:1:1"
 anchor = "origin"
 at = [0.0, 0.0, 0.0]
 
 [preview]
-# camera in that stage's archive units
+# camera in stage archive units
 reference = [
     { source = "Sh", x = -210.0, y = 20.0, width = 190.0 },
     { source = "NBa", x = 0.0, y = 40.0, width = 300.0, gobjs = [6] },

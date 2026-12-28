@@ -4,7 +4,7 @@ name = "White"
 pack = "Ganondorf - White"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 cloth = "#4a4a41"
 sash = "#dedede"

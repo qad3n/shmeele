@@ -123,7 +123,7 @@
 #ifndef MUST_MATCH
 #include <mod/hooks/loader.h>
 
-/* archive names below go through the mod loader */
+/* archive names below go through mod loader */
 #define lbDvd_800178E8(a, name, c, d, e, f, g, h, i)                          \
     lbDvd_800178E8(a, loader_redirect(name), c, d, e, f, g, h, i)
 #define grDatFiles_801C6038(name, a, b)                                       \

@@ -12,7 +12,7 @@ namespace letters
 {
 	const s32 kPieces = 8;
 
-	// indexes the rules menu image table
+	// indexes rules menu image table
 	enum Sheet
 	{
 		Handicap = 3,
@@ -29,12 +29,12 @@ namespace letters
 		u8 sheet;
 		u8 x;
 
-		// zero ends the list
+		// zero end list
 		u8 width;
 		u8 gap;
 	};
 
-	// art wider than 152 is squeezed
+	// art wider than 152 squeezed
 	struct Word
 	{
 		// multiple of 8

@@ -14,7 +14,7 @@ namespace stages
 {
 	namespace
 	{
-		// last id stays before St_Kind_Unk328
+		// last id stay before St_Kind_Unk328
 		const s32 kStages = 42;
 		const s32 kPages = 8;
 
@@ -184,7 +184,7 @@ namespace stages
 			g_rows[i] = table->rows[i];
 			g_rows[i].name[kName - 1] = '\0';
 
-			// the index is file name and save bit
+			// index file name and save bit
 			if (!vanilla(g_rows[i].base))
 			{
 				log::error("stage list refused, stage %d has base %d", i, g_rows[i].base);
@@ -207,7 +207,7 @@ namespace stages
 		log::info("stage list loaded %d stages", count);
 	}
 
-	// a soft reset never unloads the old archive
+	// soft reset never unload old archive
 	void open(bool wanted)
 	{
 		g_archive = NULL;

@@ -21,15 +21,15 @@ namespace combo
 {
 	namespace
 	{
-		// frames after the flinch ends
+		// frames after flinch end
 		const s32 kGrace = 12;
 		const s32 kHold = 90;
 		const s32 kPop = 8;
 		const s32 kShake = 14;
-		// DmgNum reach under the card origin
+		// DmgNum reach under card origin
 		const f32 kUnder = 10.6f;
 		const f32 kPad = 0.3f;
-		// glyph cells are blank on top
+		// glyph cells blank on top
 		const f32 kGap = -0.3f;
 
 		struct Heat
@@ -125,7 +125,7 @@ namespace combo
 		Slot g_slots[hud::kPlayers];
 		f32 g_percents[hud::kPlayers];
 
-		// a clank also reaches the stale queue
+		// clank also reach stale queue
 		s32 Slot::find(s32 attacker)
 		{
 			s32 found = fighter::kNobody;
@@ -261,7 +261,7 @@ namespace combo
 				log::debug("combo P%d %d hits %d%%", attacker + 1, hits, damage);
 		}
 
-		// an attack instance that had hitboxes out
+		// attack instance had hitboxes out
 		void Slot::whiff(s32 attacker)
 		{
 			Fighter* fighter = fighter::find(attacker);
@@ -312,7 +312,7 @@ namespace combo
 				return;
 			}
 
-			// later hits never reach the stale queue
+			// later hits never reach stale queue
 			tally(target);
 
 			if (fighter::reeling(target))
@@ -392,7 +392,7 @@ namespace combo
 
 	bool on() { return config::value(config::Combo) != config::ComboOff; }
 
-	// waits for the last slot
+	// wait for last slot
 	void update(s32 player)
 	{
 		if (player != hud::kPlayers - 1)

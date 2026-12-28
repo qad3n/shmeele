@@ -4,7 +4,7 @@ name = "Cyan"
 pack = "Link - Cyan"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 hat = "#00738b"
 tunic = "#00738b"

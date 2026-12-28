@@ -7,7 +7,7 @@ import sys
 import bpy
 import numpy as np
 
-# gamecube shows these values as they are
+# gamecube show values as they
 DISPLAY_GAMMA = 2.2
 FIELD_OF_VIEW = math.radians(30.0)
 CLIP_START = 1.0
@@ -33,7 +33,6 @@ def unpack(text: str, width: int) -> np.ndarray:
 
 
 def to_blender(points: np.ndarray) -> np.ndarray:
-    """Game space is y up with z forward."""
     return np.stack([points[:, 0], -points[:, 2], points[:, 1]], axis=1)
 
 
@@ -171,7 +170,6 @@ def culled(mesh: dict) -> bool:
 
 
 def corner_order(mesh: dict, count: int) -> np.ndarray:
-    """Corner indices wound for blender."""
     order = np.arange(count - count % 3).reshape(-1, 3)
     if mesh["cull_front"]:
         order = order[:, [0, 2, 1]]

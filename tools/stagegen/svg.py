@@ -3,7 +3,7 @@ from .design import Layout
 
 PADDING = 10.0
 SCALE = 2.0
-# vanilla stage drawn behind the layout
+# vanilla stage drawn behind layout
 REFERENCE = "NBa"
 COLORS = {
     "blast": "#D9534F",

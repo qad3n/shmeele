@@ -1,9 +1,8 @@
-# teal scrubs over navy trousers
 character = "Dr. Mario"
 base = "Nr"
 name = "Surgeon"
 
-# scrubs
+# scrub
 [[swap]]
 from = "#d6d7ec"
 to = "#2f8c90"
@@ -11,7 +10,7 @@ textures = [0, 1, 3, 31]
 art = false
 paint = true
 
-# collar beside the neck
+# collar beside neck
 [[swap]]
 from = "#bdbdbe"
 to = "#2f8c90"
@@ -36,7 +35,7 @@ range = 20
 textures = [35, 36]
 art = false
 
-# scrubs on the stock icon
+# scrub on stock icon
 [[swap]]
 from = "#ffffff"
 to = "#2f8c90"

@@ -21,7 +21,6 @@ ART_SYMBOL = "bannerArt"
 
 
 class Model:
-    """Rows of ScInfCnt_scene_models."""
 
     TIME = 0
     DEATH = 1
@@ -32,23 +31,23 @@ class Model:
 @dataclass(frozen=True)
 class Banner:
     word: str
-    source: int  # vanilla banner whose fill and palette it borrows
+    source: int  # vanilla banner whose fill and palette it borrow
 
 
-# order mirrors Kind in src/mod/match/banner.cpp
+# order mirror Kind in src/mod/match/banner.cpp
 BANNERS = [Banner("Nice!", Model.TIME)]
 
 
 @dataclass(frozen=True)
 class Glyph:
 
-    bottom: int  # row under the letter on the new banner
-    sharp: bool  # the outline keeps square corners
+    bottom: int  # row under letter on new banner
+    sharp: bool  # outline keep square corners
     model: int = Model.GAME
     box: tuple = ()  # top and bottom and left and right
-    scale: tuple = (1.0, 1.0)  # rows and columns that match the Game! size
-    shape: tuple = ()  # column and row corners of a drawn letter
-    slit: bool = False  # its own ring shows a slit
+    scale: tuple = (1.0, 1.0)  # rows and columns match Game! size
+    shape: tuple = ()  # column and row corners of drawn letter
+    slit: bool = False  # own ring show slit
 
 
 FLAT = 121  # flat letters sit one row lower
@@ -86,7 +85,6 @@ class Gap:
 
 
 class Layer:
-    """Distances in texture pixels from the ring."""
 
     RING = 4.5  # inward
     OUTLINE = 10.0
@@ -97,7 +95,6 @@ class Layer:
 
 
 class Offset:
-    """HSD struct fields read from IfAll."""
 
     MODEL_JOINT = 0x0
     JOINT_FLAGS = 0x4
@@ -120,16 +117,16 @@ JOINT_SPLINE = 0x4000
 GX_C8 = 9
 TILE = (4, 8)  # C8 tile rows then columns
 LUT_SIZE = 256
-WHITE_MIN = 200  # channel floor of the white ring
-HOLE_AREA = 300  # counters are smaller than any letter body
+WHITE_MIN = 200  # channel floor of white ring
+HOLE_AREA = 300  # counters smaller than any letter body
 HOLE_REACH = 8
 STREAK_REACH = 60
 STREAK_BLEND = 0.7
 STREAK_FALLOFF = 3
 RAMP_SMOOTH = 5
-EDGE_MARGIN = 2  # distance from the ring with anti aliased fill
+EDGE_MARGIN = 2  # distance from ring with anti aliased fill
 TINT_WEIGHT = 4  # how fast tinted highlights stop being ring
-DARK_FLOOR = 24.0  # keeps streaks from lighting up the black rows
+DARK_FLOOR = 24.0  # keep streaks from lighting up black rows
 GLYPH_PAD = 2
 OPAQUE = 255
 ROW_SIZE = 8
@@ -259,7 +256,7 @@ def streak(detail: np.ndarray, known: np.ndarray) -> tuple:
     across = np.gradient(light, axis=1)[known]
     down = np.gradient(light, axis=0)[known]
     tensor = (across**2).sum() - (down**2).sum(), 2 * (across * down).sum()
-    # right angle to the streaks
+    # right angle to streaks
     angle = np.arctan2(tensor[1], tensor[0]) / 2 + np.pi / 2
     return np.sin(angle), np.cos(angle)
 
@@ -357,7 +354,7 @@ def glyph(letter: str, vanilla: Archive) -> tuple:
         outer = draw(look)
     else:
         outer, white = cut(look, vanilla)
-    # a redrawn ring keeps its width
+    # redrawn ring keep width
     fill = outer & ~white if look.slit else inside(outer, Layer.RING)
     rows, cols = np.nonzero(outer.any(1))[0], np.nonzero(outer.any(0))[0]
     box = slice(rows[0], rows[-1] + 1), slice(cols[0], cols[-1] + 1)
@@ -451,7 +448,6 @@ def compose(
 
 
 def quantize(rgba: np.ndarray, colors: np.ndarray) -> np.ndarray:
-    """Nearest palette entry compared premultiplied."""
 
     def premultiply(values: np.ndarray) -> np.ndarray:
         return np.concatenate(
@@ -484,7 +480,6 @@ def render(banner: Banner, vanilla: Archive) -> tuple:
 
 
 def write_art(path: Path, banners: list) -> None:
-    """Archive layout mirrors Art in src/mod/match/banner.cpp."""
     descs = ROW_SIZE * len(banners)
     data = stagepack.align(descs + IMAGE_DESC_SIZE * len(banners), IMAGE_ALIGN)
     body = bytearray(data)

@@ -43,7 +43,6 @@ namespace random
 			f32 bottom;
 		} kSlot = { 24.4f, 30.2f, 6.0f, -1.0f };
 
-		// vanilla token rest offset and edge pull
 		const struct
 		{
 			f32 x;
@@ -73,7 +72,7 @@ namespace random
 			HSD_ShapeAnimJoint* shape;
 		};
 
-		// the jobj keeps their address
+		// jobj keep address
 		HSD_Joint g_joint;
 		HSD_AnimJoint g_anim;
 		HSD_MatAnimJoint g_mat;

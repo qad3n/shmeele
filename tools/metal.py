@@ -11,19 +11,19 @@ import costumepack
 import portrait
 from costumepack import Archive
 
-# the extra texture of the installed copy
+# extra texture of installed copy
 LAYER = costumepack.SHINE_NAME
 
 
 class Room:
-    # metal material in the common fighter data
+    # metal material in common fighter data
     FILE = "PlCo.dat"
     SYMBOL = "ftLoadCommonData"
     ROW = 20
 
 
 class Relief:
-    # color step where a cut starts and ends
+    # color step where cut starts and ends
     STEP = (0.03, 0.14)
     BLUR = 0.7
     DEPTH = 0.65
@@ -43,7 +43,7 @@ class Shine:
 class Drawing:
     # lowest red over blue of skin
     SKIN = (0.12, 0.3)
-    # least light kept around a closed lid
+    # least light kept around closed lid
     LID = 0.45
     HAIR = 0.5
 
@@ -52,26 +52,25 @@ class Eye:
     WHITE = 0.8
     IRIS = 0.4
     PUPIL = 0.03
-    # iris of an eye drawn from outlines
+    # iris of eye drawn from outlines
     RING = 0.3
-    # least iris light and its shading
+    # least iris light and shading
     IRIS_LIGHT = (0.55, 0.9)
     BLUE = (0.15, 0.6)
     PALE = (0.45, 0.9)
     BLACK = (0.03, 0.2)
     BLACK_BLUE = (0.3, 0.6)
-    # pupil pixels and size and place of glints
     PUPIL_LEAST = 25
     GLINT_LEAST = 3
     GLINT = 2
     GLINT_PLACE = (55, 22)
-    # lid shadow on the eyeball
+    # lid shadow on eyeball
     LID = (0.45, 0.3, 0.15)
     LID_ROWS = 8
 
 
 class Art:
-    # brightness steps and pixels of the smoothing
+    # brightness steps and pixels of smoothing
     STEP = 0.075
     REACH = 1.5
     # one mid tone for every part
@@ -81,24 +80,24 @@ class Art:
     BROW = 3.0
     BROW_REACH = 4.0
     BROW_FULL = 0.12
-    # color step of a border and its crease
+    # color step of border and crease
     EDGE = 0.06
     CREASE = 2.0
     CALM = 1.2
     # percentiles of shadow and middle and light
     SPREAD = (4, 50, 96)
-    # depth and blur of a shape by size
+    # depth and blur of shape by size
     DEPTH = 0.75
     SWELL = 0.11
     SWELL_ENDS = (0.9, 5.5)
-    # pixels and shares of the shape light
+    # pixels and shares of shape light
     LARGE = 250
     SHAPE = 0.25
     FLAT_SHAPE = 0.4
     FLAT_STEP = 0.12
-    # smaller scraps join the part around them
+    # smaller scraps join part around them
     SCRAP = 40
-    # tone and border blur of the letter
+    # tone and border blur of letter
     LETTER = 0.09
     CUT = 0.45
     BLEND = 0.55
@@ -106,14 +105,14 @@ class Art:
 
 
 class Light:
-    # right and up and out of the picture
+    # right and up and out of picture
     KEY = (-0.38, 0.62, 0.69)
     BOUNCE = (0.35, -0.72, 0.60)
     # start and end and strength of each light
     GLOW = (0.80, 0.985, 0.24)
     HOT = (0.95, 0.995, 0.75)
     RETURN = (0.80, 1.0, 0.16)
-    # dark band under a shape's middle
+    # dark band under shape middle
     GROUND = (0.05, 0.35, 0.7, 0.45)
     # HAL's own highlights turn into glints
     GLINT = (0.55, 1.1, 0.7)
@@ -129,7 +128,7 @@ class Look:
     round: bool = False
 
 
-# parts that differ from a plain Look
+# parts differ from plain Look
 PARTS = {
     "cap": Look(0.46, 1.25, 1.1),
     "shirt": Look(gloss=0.7),
@@ -139,7 +138,7 @@ PARTS = {
     "skin": Look(0.46, 0.8, 0.7),
     "keep": Look(0.47, 0.9, 1.0),
 }
-# parts the skin of the face is in
+# parts skin of face in
 FACE = ("skin", "keep")
 SMALL_EYE = ("iris", "pupil", "glint")
 # later shapes cover earlier ones
@@ -172,7 +171,7 @@ def load(data: dict, color) -> Metal:
     )
 
 
-# neighbors without and with the corners
+# neighbors without and with corners
 CROSS = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]])
 AROUND = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]])
 
@@ -216,7 +215,7 @@ def eye_tones(rgb: np.ndarray) -> np.ndarray:
     pupil = (1 - rise(bright, *Eye.BLACK)) * (1 - rise(blue, *Eye.BLACK_BLUE))
     least, own = Eye.IRIS_LIGHT
     tone = Eye.WHITE * white
-    # iris blends at the rim are iris
+    # iris blend at rim iris
     tone += (1 - white) * Eye.IRIS * (least + own * bright)
     tone = tone * (1 - pupil) + Eye.PUPIL * pupil
     inner = ndimage.binary_fill_holes((iris > 0.5) | (pupil > 0.4))
@@ -227,7 +226,7 @@ def eye_tones(rgb: np.ndarray) -> np.ndarray:
 def drawn(rgb: np.ndarray) -> np.ndarray:
     skin = rise(rgb[..., 0] - rgb[..., 2], *Drawing.SKIN)
     bright = portrait.luma(rgb)
-    # only the shading of a lid
+    # only shading of lid
     around = ndimage.gaussian_filter(bright, rgb.shape[0] / 12, mode="nearest")
     lid = (bright / around.clip(0.05)).clip(Drawing.LID, 1)
     return skin * lid + (1 - skin) * eye_tones(rgb)
@@ -237,7 +236,7 @@ def paint_costume(archive: Archive, textures, metal: Metal, data: bytearray) -> 
     looks, tables = cosmos.pictures(archive, textures)
     numbers = {image: number for number, image in enumerate(textures.images)}
     layers = [layer for mesh in costumepack.meshes(archive) for layer in mesh.layers]
-    # the reflection replaces this texture
+    # reflection replace texture
     mirrors = {
         numbers[layer.image]
         for layer in layers
@@ -294,11 +293,11 @@ def swell(shape: np.ndarray, crease: np.ndarray) -> np.ndarray:
     pairs = pairs[:, (pairs >= 0).all(0)]
     pairs = np.concatenate([pairs, pairs[::-1]], 1)
     links = sparse.csc_matrix((np.ones(pairs.shape[1]), pairs), (count, count))
-    # the picture edge is no outline
+    # picture edge no outline
     sides = ndimage.convolve(np.ones(shape.shape), CROSS, mode="constant")
     system = sparse.diags(sides[shape] + crease[shape], format="csc") - links
     level = np.zeros(shape.shape)
-    # half a ball at any size
+    # half ball at any size
     level[shape] = np.sqrt(linalg.spsolve(system, np.full(count, 4.0)).clip(0))
     level = soft(level, shape, float(np.clip(Art.SWELL * count**0.5, *Art.SWELL_ENDS)))
     down, right = np.gradient(level)
@@ -313,7 +312,6 @@ def soft(value: np.ndarray, shape: np.ndarray, reach: float) -> np.ndarray:
 
 
 def polish(value: np.ndarray, solid: np.ndarray) -> np.ndarray:
-    """The picture without its dither."""
     reach = int(2 * Art.REACH)
     total, weight = np.zeros(value.shape), np.zeros(value.shape)
     for down in range(-reach, reach + 1):
@@ -334,7 +332,6 @@ def drained(rgba: np.ndarray) -> np.ndarray:
 
 
 def creases(rgb: np.ndarray) -> np.ndarray:
-    """The surface dips where colors meet."""
     calm = ndimage.gaussian_filter(
         ndimage.median_filter(rgb, (3, 3, 1)), (Art.CALM, Art.CALM, 0)
     )
@@ -347,7 +344,7 @@ def tidied(shapes: np.ndarray, first_solid: int, solid: np.ndarray) -> np.ndarra
     stray = np.zeros(shapes.shape, bool)
     for number in np.unique(shapes[(shapes >= 0) & (shapes < first_solid)]):
         part = shapes == number
-        # the picture edge is no border
+        # picture edge no border
         wide = np.pad(part, 2, mode="edge")
         core = ndimage.binary_opening(wide, box)[2:-2, 2:-2] & part
         pieces, count = ndimage.label(core)
@@ -360,7 +357,6 @@ def tidied(shapes: np.ndarray, first_solid: int, solid: np.ndarray) -> np.ndarra
 
 
 def spread(value: np.ndarray, sample: np.ndarray, least: float) -> np.ndarray:
-    """Value from shadow at -1 to light at 1."""
     low, middle, high = np.percentile(sample, Art.SPREAD)
     span = np.where(value < middle, middle - low, high - middle)
     return ((value - middle) / span.clip(least)).clip(-1.3, 1.1)
@@ -426,7 +422,7 @@ def gazing(rgb: np.ndarray, eyes: np.ndarray, small: dict) -> np.ndarray:
         tone[y : y + Eye.GLINT, x : x + Eye.GLINT] = 1
     for number in range(1, count + 1):
         covered = eye = pieces == number
-        # a small eye takes less shadow
+        # small eye take less shadow
         rows = int(np.ptp(np.nonzero(eye)[0])) // Eye.LID_ROWS
         for row, depth in enumerate(Eye.LID[:rows], 1):
             below = np.roll(eye, row, 0)
@@ -442,7 +438,6 @@ def borders(shapes: np.ndarray) -> np.ndarray:
 
 
 def own_light(light: np.ndarray, shapes: np.ndarray) -> np.ndarray:
-    """Border pixels take light from their shape."""
     edge = borders(shapes)
     out = light.copy()
     for number in np.unique(shapes[shapes >= 0]):
@@ -472,7 +467,7 @@ def paint_portrait(
     small = {name: masks[name] for name in SMALL_EYE}
     masks = {name: masks[name] & solid for name in SOLIDS}
     hole = ndimage.binary_dilation(masks["eyes"] | masks["brows"])
-    # these outlines are drawn wide
+    # outlines drawn wide
     dark = portrait.luma(arts[0][..., :3] / 255) < portrait.FILL_LUMA
     masks["brows"] &= dark
     rgb = arts[0][..., :3] / 255
@@ -480,7 +475,7 @@ def paint_portrait(
     pieces, _ = ndimage.label(masks["eyes"])
     redrawn = np.isin(pieces, np.unique(pieces[small["iris"] & masks["eyes"]]))
     masks["eyes"] &= redrawn | ~skin
-    # the shaded underside of a brim
+    # shaded underside of brim
     under = masks["brim"].copy()
     for row in range(1, 4):
         under |= np.roll(masks["brim"], row, 0) & dark
@@ -506,7 +501,7 @@ def paint_portrait(
             source = soft(light, piece, Art.GRAIN) if grainy else light
             bent = crease if number < first else np.zeros(solid.shape)
             tone[piece] = lit(source, piece, looks[number], bent)
-    # skin folds between and around the eyes
+    # skin fold between and around eyes
     face = np.isin(shapes, [names.index(name) for name in FACE if name in names])
     share = ndimage.gaussian_filter(hole.astype(float), Art.BROW_REACH)
     share = rise(share, 0.0, Art.BROW_FULL) * face
@@ -518,10 +513,10 @@ def paint_portrait(
     for number, look in enumerate(SOLIDS.values(), first):
         reach, depth = look.line
         shape = shapes == number
-        # the corners of a slanted border too
+        # corners of slanted border too
         ring = ndimage.binary_dilation(shape, np.ones((3, 3))) & ~shape
         near = ndimage.gaussian_filter(ring.astype(float), reach)
-        # a shape in front keeps its own light
+        # shape in front keep own light
         behind = (shapes >= 0) & (shapes < number)
         tone = np.where(behind, tone * (1 - depth * near), tone)
     cut = ndimage.gaussian_filter(letter.astype(float), Art.CUT)

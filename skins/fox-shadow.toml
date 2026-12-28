@@ -1,9 +1,8 @@
-# a black fox in a crimson jacket
 character = "Fox"
 base = "Nr"
 name = "Shadow"
 
-# jacket and its green shading
+# jacket and green shading
 [[swap]]
 from = "#cedfb2"
 to = "#8c1f28"

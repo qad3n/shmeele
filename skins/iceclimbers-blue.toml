@@ -4,7 +4,7 @@ name = "Blue"
 pack = "Ice Climbers - Blue"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 popo = "#00416a"
 nana = "#108b8b"

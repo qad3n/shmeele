@@ -9,12 +9,12 @@ from .design import DesignError, Layout, require
 # strip width and rows of vanilla slabs
 SPAN = 36.0
 ROWS = 4
-# the joint sits just under the floor
+# joint sit just under floor
 ORIGIN_DROP = 0.5
-# v where the trim texture starts
+# v where trim texture start
 TRIM_START = 0.01
 CULL = "front"
-# lowest normal of a wall
+# lowest normal of wall
 UNDER_NORMAL = -0.7
 ROLES = ("top", "trim", "under")
 
@@ -39,7 +39,6 @@ class Faces:
         self.uvs = []
 
     def quad(self, corners: list, colors: list, uvs: list, outward) -> None:
-        """Two triangles wound for CULLFRONT."""
         a, b, c = (np.array(corners[i], dtype=np.float32) for i in range(3))
         order = (0, 1, 2, 0, 2, 3)
         if np.dot(np.cross(b - a, c - a), outward) > 0:
@@ -100,7 +99,7 @@ class Slab:
     ):
         self.upper = upper
         self.lower = lower
-        # the lower chain reaches the floor ends
+        # lower chain reach floor end
         self.bottom = upper[:1] + lower + upper[-1:]
         self.back, self.front = depth
         self.faces = {role: Faces(recipes[role]) for role in ROLES}
@@ -200,7 +199,7 @@ def node(name: str, origin: list, meshes: list, scale: float) -> dict:
         "translate": [origin[0] / scale, origin[1] / scale, 0.0],
         "rotate": kit.IDENTITY,
         "scale": [1.0, 1.0, 1.0],
-        # its materials take fighter shadows
+        # materials take fighter shadows
         "shadow": True,
         "meshes": meshes,
     }

@@ -4,7 +4,7 @@ name = "Aqua"
 pack = "Mario - Aqua"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 cap = "#00b4de"
 letter = "#20ffff"

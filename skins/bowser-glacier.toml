@@ -1,4 +1,3 @@
-# an ice king
 character = "Bowser"
 base = "Nr"
 name = "Glacier"
@@ -35,7 +34,7 @@ range = 60
 textures = [3, 6, 27, 28]
 art = false
 
-# gold on the neck and around the eyes
+# gold on neck and around eyes
 [[swap]]
 from = "#6f5717"
 to = "#6d8398"
@@ -44,7 +43,7 @@ textures = [10, 37]
 art = false
 paint = true
 
-# face of the far model
+# face of far model
 [[swap]]
 from = "#a08040"
 to = "#cfdce4"
@@ -60,14 +59,14 @@ to = "#1f5c8c"
 range = 28
 stock = []
 
-# shell and head on the stock icon
+# shell and head on stock icon
 [[swap]]
 from = "#215210"
 to = "#2a6494"
 range = 24
 textures = []
 
-# snout on the stock icon
+# snout on stock icon
 [[swap]]
 from = "#e7f79c"
 to = "#dce8ee"
@@ -81,7 +80,7 @@ to = "#a4b8c8"
 range = 14
 textures = []
 
-# mane on the stock icon
+# mane on stock icon
 [[swap]]
 from = "#e85a18"
 to = "#d4e6f2"

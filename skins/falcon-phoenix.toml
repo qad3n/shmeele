@@ -1,4 +1,3 @@
-# burnt orange suit with charcoal and gold
 character = "Captain Falcon"
 base = "Nr"
 name = "Phoenix"
@@ -44,7 +43,7 @@ range = 20
 textures = [16, 18, 23]
 art = false
 
-# helmet on the stock icon
+# helmet on stock icon
 [[swap]]
 from = "#b52039"
 to = "#3a3a44"

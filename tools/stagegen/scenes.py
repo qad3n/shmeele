@@ -7,7 +7,7 @@ from PIL import Image
 
 from . import paths, toolchain
 
-# scene folder and its stage code
+# scene folder and stage code
 SCENES = [
     ("Battlefield", "NBa"),
     ("Brinstar", "Ze"),

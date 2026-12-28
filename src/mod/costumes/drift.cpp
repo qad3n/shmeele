@@ -14,11 +14,11 @@ namespace drift
 {
 	namespace
 	{
-		// world units a frame
+		// world units frame
 		const f32 kX = 0.012f;
 		const f32 kY = 0.02f;
 
-		// mirrors MARK in tools/costumepack.py
+		// mirror MARK in tools/costumepack.py
 		const u32 kLayer = 1 << 30;
 	}
 

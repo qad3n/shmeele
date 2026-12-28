@@ -3,7 +3,7 @@ base = "Nr"
 name = "Yellow"
 pack = "Fox - Yellow"
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 shirt = "#ffda00"
 scarf = "#41107b"

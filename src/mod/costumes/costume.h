@@ -13,7 +13,7 @@ extern "C"
 
 namespace costume
 {
-	// mirrors FILE_SIZE in tools/costumepack.py
+	// mirror FILE_SIZE in tools/costumepack.py
 	const s32 kName = 16;
 
 	// written by tools/costumepack.py
@@ -22,7 +22,7 @@ namespace costume
 		/* +0 */ u8 ckind;
 		/* +1 */ u8 kind;
 
-		// vanilla costume whose shape the recolor keeps
+		// vanilla costume shape kept by recolor
 		/* +2 */ u8 base;
 		/* +3 */ u8 slot;
 		/* +4 */ char file[kName];

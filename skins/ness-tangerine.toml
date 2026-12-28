@@ -1,4 +1,3 @@
-# orange cap and shoes with teal stripes
 character = "Ness"
 base = "Nr"
 name = "Tangerine"
@@ -43,7 +42,7 @@ textures = [10, 24]
 art = false
 paint = true
 
-# brim on the stock icon
+# brim on stock icon
 [[swap]]
 from = "#413f8d"
 to = "#2f8c8e"

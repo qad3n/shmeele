@@ -1639,7 +1639,7 @@ static struct CSSCharModel {
 }* mnCharSel_804A0BD0[4];
 
 #ifndef MUST_MATCH
-/* a resting random pick stays hidden */
+/* resting random pick stay hidden */
 static bool mnCharSel_Hidden(int door)
 {
     return random_door(door) && mnCharSel_804A0BD0[door]->x5 == 0;
@@ -1652,7 +1652,7 @@ static void mnCharSel_HideName(HSD_Text* text, int door)
     }
 }
 
-/* random picks roll again on css return */
+/* random pick roll again on css return */
 static void mnCharSel_Restore(s32 doors)
 {
     s32 door;

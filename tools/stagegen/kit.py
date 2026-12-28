@@ -9,7 +9,7 @@ from .design import DesignError, require
 
 REFERENCE = re.compile(r"^(\w+):(\d+):(\d+)(?:#(\d+))?$")
 MATERIAL = re.compile(r"^(\w+):(\d+):(\d+):(\d+)$")
-# origin keeps the archive's own place
+# origin keep archive own place
 ANCHORS = ("top", "bottom", "center", "origin")
 AXES = 3
 WHITE = "#FFFFFF"
@@ -18,7 +18,6 @@ IDENTITY = [0.0, 0.0, 0.0]
 
 @dataclass
 class Reference:
-    """A vanilla joint or one connected piece."""
 
     code: str
     gobj: int
@@ -140,7 +139,7 @@ def node(table: dict, base_scale: float) -> dict:
         ratio = source.stage_scale(item.code) / base_scale
         result["scale"] = [value * ratio for value in size]
         result["graft"] = item.graft
-        # the node moves its anchor
+        # node move anchor
         meshes = list(source.meshes(item.code, item.gobj, item.joint))
         offset = anchor_point(meshes, anchor(table, where)) * result["scale"]
         swung = [

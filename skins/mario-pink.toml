@@ -1,9 +1,8 @@
-# mario in pink and mauve
 character = "Mario"
 base = "Nr"
 name = "Pink"
 
-# the M on the stock icon
+# M on stock icon
 [[swap]]
 from = "#ff5a63"
 to = "#b0407a"
@@ -26,7 +25,7 @@ textures = [0, 1, 2, 4]
 art = false
 paint = true
 
-# overalls on the far body textures
+# overalls on far body textures
 [[swap]]
 from = "#1e3864"
 to = "#75425b"

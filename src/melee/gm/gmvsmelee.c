@@ -135,7 +135,7 @@ void gmVsMelee_ExitCss(GameModeState* state, VsModeData* vs)
     CSSData* css = gm_GetGameModeStateExitData(state);
     if (css->pending_scene_change == CSSPendingSceneChange_2) {
 #ifndef MUST_MATCH
-        /* stage first routes this back to stage select */
+        /* stage first routes back to stage select */
         if (order_active(gm_GetCurrentGameMode())) {
             gm_SetNextGameModeStateId(gmVsMode_State_Css);
             return;

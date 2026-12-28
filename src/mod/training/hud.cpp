@@ -34,7 +34,7 @@ namespace hud
 {
 	namespace
 	{
-		// draws before the text gobjs
+		// draw before text gobjs
 		const s32 kPass = 0;
 		const s32 kTextClass = 9;
 		const s32 kTextLink = 0x12;
@@ -100,7 +100,7 @@ namespace hud
 			{ 0xC0, 0xC0, 0xC0, 0xFF },
 		};
 
-		// status items show in this order
+		// status items show in order
 		const Widget kWidgets[] =
 		{
 			{ true, inputs::on, inputs::create, inputs::destroy, inputs::update, NULL, inputs::draw, inputs::hide },
@@ -126,7 +126,7 @@ namespace hud
 		{
 			HSD_Text* text = label::blank(label::kSpare, g_canvas, width, height);
 
-			// only applies to strings added after
+			// only apply to strings added after
 			text->default_alignment = align;
 
 			HSD_SisLib_803A6B98(text, 0.0f, 0.0f, " ");
@@ -222,7 +222,7 @@ namespace hud
 			}
 		}
 
-		// procs are frozen while paused
+		// procs frozen while paused
 		void draw(HSD_GObj* gobj, intptr_t pass)
 		{
 			if (pass != kPass)
@@ -278,7 +278,7 @@ namespace hud
 
 	f32 y() { return kLayout.input; }
 
-	// made before the text
+	// made before text
 	void Line::build(const GXColor& color, f32 width, f32 height, label::Align align)
 	{
 		m_shadow = print(kShadow, width, height, align);
@@ -290,7 +290,7 @@ namespace hud
 
 	void Line::create(const GXColor& color, label::Align align) { build(color, kLayout.width, kLayout.height, align); }
 
-	// the previous scene already freed the texts
+	// previous scene already freed texts
 	void Line::forget()
 	{
 		m_text = NULL;
@@ -378,7 +378,7 @@ namespace hud
 
 	void create()
 	{
-		// already freed with the previous scene
+		// already freed with previous scene
 		g_gobj = NULL;
 
 		for (s32 i = 0; i < kPlayers; i++)
@@ -446,7 +446,7 @@ namespace hud
 			g_slots[i].status.free();
 		}
 
-		// off widgets hold nothing from this scene
+		// off widgets hold nothing from scene
 		for (s32 i = 0; i < ARRAY_SIZE(kWidgets); i++)
 		{
 			if (kWidgets[i].destroy != NULL && kWidgets[i].on())

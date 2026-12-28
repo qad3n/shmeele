@@ -3,11 +3,11 @@ import json
 from . import paths, source, toolchain
 from .design import Design
 
-# layout a stage copies when design.toml names none
+# layout stage copy when design.toml names none
 DEFAULT_LAYOUT = "NBa"
 # dump keys of grGroundParam values
 PARAM_KEYS = ("raw", "rows")
-# padded byte size of the struct
+# padded byte size of struct
 COLLISION_SKIPPED = ("struct_size",)
 
 

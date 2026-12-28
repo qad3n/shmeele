@@ -10,14 +10,14 @@ KINDS = [("top", 1), ("bottom", 2), ("right", 4), ("left", 8)]
 PROPERTY_PLATFORM = 1
 PROPERTY_LEDGE = 2
 NO_LINE = -1
-# steepest underside that is a ceiling
+# steepest underside ceiling
 CEILING_COS = math.cos(math.radians(30))
 # steepest floor in degrees
 FLOOR_COS = math.cos(math.radians(40))
 # margin of vanilla group bounds
 GROUP_MARGIN = 8.0
 
-# general point types the stage archives share
+# general point types stage archives share
 SPAWN_TYPES = range(0, 4)
 RESPAWN_TYPES = range(4, 8)
 ITEM_TYPE = 127
@@ -52,7 +52,6 @@ class Collision:
 
 
 def main_loop(layout: Layout) -> list:
-    """Clockwise outline from the left ledge."""
     top = [list(point) for point in layout.top]
     hull = [list(point) for point in layout.hull]
     left_hull = [geometry.mirror(point) for point in reversed(hull)]
@@ -72,7 +71,6 @@ def classify(start: list, end: list) -> str:
 
 
 def build(layout: Layout) -> Collision:
-    """Lines in Battlefield archive order."""
     loop = main_loop(layout)
     vertices = [list(point) for point in loop]
     count = len(loop)
@@ -111,12 +109,10 @@ def ranges(collision: Collision) -> dict:
 
 
 def stage_point(point: list, scale: float) -> list:
-    """A game unit point in archive units."""
     return [round(point[0] / scale, 4), round(point[1] / scale, 4)]
 
 
 def scene_collision(collision: Collision, surface: str, scale: float) -> dict:
-    """coll_data contents in stage units for hsdgen."""
     physics = dict(KINDS)
     vertices = [stage_point(point, scale) for point in collision.vertices]
     xs = [point[0] for point in vertices]

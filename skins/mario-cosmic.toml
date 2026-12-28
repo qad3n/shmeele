@@ -1,4 +1,3 @@
-# cosmic mario from super mario galaxy
 character = "Mario"
 base = "Nr"
 name = "Cosmic"
@@ -8,11 +7,11 @@ name = "Cosmic"
 ramp = ["#120e6e", "#2420a8", "#3b3fe0"]
 # outlines of face and clothes and gloves
 line = "#7f8cff"
-# textures only the low poly model wears
+# textures only low poly model wear
 low = [29, 30, 31]
-# the nose
+# nose
 outline = [14]
-# the eyes
+# eyes
 plain = [9]
 # overall buttons and shoe shine
 reflection = [3]

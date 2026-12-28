@@ -4,7 +4,7 @@ name = "Pink ACE"
 pack = "Ness - Pink ACE"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 cap = "#d52094"
 brim = "#94ffd5"

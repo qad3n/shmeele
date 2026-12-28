@@ -27,7 +27,7 @@ namespace order
 	// other stage selection modes need characters first
 	bool active(u8 mode) { return enabled() && mode != GM_TOURNAMENT && versus::applies(mode) && gmMainLib_GetGameRules()->stage_sel == StageSelectMode_On; }
 
-	// every vs mode shares the melee state numbers
+	// every vs mode share melee state numbers
 	u8 route(u8 mode, u8 from, u8 next)
 	{
 		u8 routed = next;

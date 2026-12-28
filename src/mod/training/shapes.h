@@ -11,7 +11,7 @@ extern "C"
 
 namespace shapes
 {
-	// widths in pixels of the 480 line picture
+	// widths in pixels of 480 line picture
 	struct Style
 	{
 		GXColor fill;

@@ -22,15 +22,15 @@ namespace flight
 {
 	namespace
 	{
-		// the first frame is tested alone
+		// first frame tested alone
 		const s32 kStride = 3;
 		const s32 kFrames = (kPoints - 2) * kStride;
-		// a full speed fall needs fewer points
+		// full speed fall need fewer point
 		const s32 kLeap = 6;
-		// wall slides in one step
+		// wall slide in one step
 		const s32 kSlides = 3;
 		const f32 kTiny = 0.00001f;
-		// float error on the floor line
+		// float error on floor line
 		const f32 kTouch = 0.01f;
 
 		struct Fall
@@ -41,7 +41,7 @@ namespace flight
 			bool drops;
 		};
 
-		// states that fall through platforms
+		// state fall through platforms
 		const fighter::Span kDropping = { ftCo_MS_JumpF, ftCo_MS_FallSpecialB };
 		const fighter::Span kHelpless = { ftCo_MS_FallSpecial, ftCo_MS_FallSpecialB };
 
@@ -55,7 +55,7 @@ namespace flight
 			return 0.0f;
 		}
 
-		// friction past the reach of the stick
+		// friction past reach of stick
 		f32 steer(f32 speed, f32 reach, Fighter* fighter)
 		{
 			const ftCo_DatAttrs* attrs = &fighter->co_attrs;
@@ -72,7 +72,7 @@ namespace flight
 			return side * MIN(MAX(along - attrs->aerial_friction, reach), attrs->air_max_horizontal_velocity);
 		}
 
-		// each side meets its own diamond corner
+		// each side meet own diamond corner
 		const Vec2* facing(u32 flags, f32 normal, const ftECB& ecb)
 		{
 			if ((flags & CollLine_Floor) != 0)
@@ -83,7 +83,7 @@ namespace flight
 			return normal > 0.0f ? &ecb.left : &ecb.right;
 		}
 
-		// share of the move or 1 for none
+		// share of move or 1 for none
 		f32 meet(const Vec3& from, const Vec3& to, const Vec2& start, const Vec2& end, u32 flags, const ftECB& ecb)
 		{
 			f32 edgeX = end.x - start.x;
@@ -97,7 +97,7 @@ namespace flight
 			f32 before = fromY * edgeX - fromX * edgeY;
 			f32 change = moveY * edgeX - moveX * edgeY;
 
-			// only the solid side counts
+			// only solid side count
 			if (change >= 0.0f || before + change >= 0.0f)
 				return 1.0f;
 			if (before < 0.0f && before * before > kTouch * kTouch * length)
@@ -108,7 +108,7 @@ namespace flight
 			return along >= 0.0f && along <= length ? time : 1.0f;
 		}
 
-		// the game's own checks write culling flags
+		// game own checks write culling flags
 		const CollLine* strike(const Vec3& from, Vec3& to, Fighter* fighter, const CollLine* skip, bool drops)
 		{
 			const CollLine* lines = mpGetGroundCollLine();
@@ -144,7 +144,7 @@ namespace flight
 			return found;
 		}
 
-		// the rest of a move follows the wall
+		// rest of move follow wall
 		void slide(const CollLine* line, const Vec3& contact, Vec3& to)
 		{
 			const CollVtx* verts = mpGetGroundCollVtx();
@@ -158,7 +158,7 @@ namespace flight
 			to.y = contact.y + edgeY * part;
 		}
 
-		// true once a floor stops the fall
+		// true once floor stop fall
 		bool settle(const Vec3& start, Vec3& pos, Fighter* fighter, bool drops)
 		{
 			const CollLine* line = NULL;
@@ -234,7 +234,7 @@ namespace flight
 		pos.y += self.y + speed * dir.y;
 	}
 
-	// same order as the game
+	// same order as game
 	void Drift::advance(Fighter* fighter)
 	{
 		const ftCo_DatAttrs* attrs = &fighter->co_attrs;
@@ -250,7 +250,7 @@ namespace flight
 		if (pos.x > Stage_GetBlastZoneRightOffset() || pos.x < Stage_GetBlastZoneLeftOffset() || pos.y < Stage_GetBlastZoneBottomOffset())
 			return true;
 
-		// the top only kills during knockback
+		// top only kill during knockback
 		return pos.y > Stage_GetBlastZoneTopOffset() && (fighter->x2222_b3 || speed * dir.y > p_ftCommonData->x4F0);
 	}
 
@@ -294,7 +294,7 @@ namespace flight
 	// launch waiting for hitlag to end
 	bool pending(Fighter* fighter) { return fighter->x2219_b5 && fighter->post_hitlag_cb == ftCo_Damage_OnExitHitlag; }
 
-	// the stick across the launch counts squared
+	// stick across launch count squared
 	f32 di(Fighter* fighter)
 	{
 		const Vec3* launch = &fighter->x8c_kb_vel;
@@ -356,7 +356,7 @@ namespace flight
 		predict(fighter, stunned ? di(fighter) : 0.0f, stunned, flight);
 	}
 
-	// starts at the launch end or the fighter
+	// start at launch end or fighter
 	void fall(Fighter* fighter, const Path* launch, Path& flight)
 	{
 		Drift* drift = &flight.drift;

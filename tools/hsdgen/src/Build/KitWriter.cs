@@ -49,7 +49,7 @@ namespace HsdGen.Build
 					KitWriter.strip(gobjs, item.GetInt32(), head);
 			}
 
-			// these materials receive fighter shadows
+			// materials receive fighter shadows
 			head.MOBJs = new HSDFixedLengthPointerArrayAccessor<HSD_MOBJ> { Array = shadowed.ToArray() };
 		}
 
@@ -104,7 +104,7 @@ namespace HsdGen.Build
 			gobj._s.SetReferenceStruct(KitWriter.kLoopFlags, new HSDStruct(loops));
 		}
 
-		// keeps the joints but draws nothing
+		// keep joints but draw nothing
 		private static void strip(SBM_Map_GOBJ[] gobjs, int index, SBM_Map_Head head)
 		{
 			if (index < 0 || index >= gobjs.Length)
@@ -153,7 +153,7 @@ namespace HsdGen.Build
 
 				last = dobj;
 
-				// the vanilla joint carries the draw passes
+				// vanilla joint carry draw pass
 				joint.Flags |= sources.joint(item.GetProperty("material")).Flags & (KitWriter.kPasses | KitWriter.kShading);
 			}
 		}
@@ -184,7 +184,7 @@ namespace HsdGen.Build
 			return sourceAnim != null || sourceMaterial != null;
 		}
 
-		// the copy drops the siblings
+		// copy drop siblings
 		private static T detached<T>(T source) where T : HSDListAccessor<T>, new()
 		{
 			T copy = new T();

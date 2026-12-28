@@ -4,7 +4,7 @@ name = "Yellow"
 pack = "Luigi - Yellow"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 cap = "#ffbd00"
 letter = "#732900"

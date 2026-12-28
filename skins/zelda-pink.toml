@@ -2,7 +2,7 @@ character = "Zelda"
 base = "Nr"
 name = "Pink"
 
-# one source for the whole outfit
+# one source for whole outfit
 [[swap]]
 from = "#f2cbde"
 to = "#9e788a"

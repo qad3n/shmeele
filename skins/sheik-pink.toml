@@ -1,9 +1,8 @@
-# sheik in a magenta suit
 character = "Sheik"
 base = "Nr"
 name = "Pink"
 
-# the stock icon head wrap stays
+# stock icon head wrap stay
 [[swap]]
 from = "#638494"
 to = "#638494"

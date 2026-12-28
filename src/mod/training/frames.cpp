@@ -19,9 +19,9 @@ namespace frames
 	{
 		const s32 kNone = -1;
 		const s32 kLimit = 300;
-		// frames after jumpsquat that make a wavedash
+		// frames after jumpsquat make wavedash
 		const s32 kWavedash = 3;
-		// largest number a summary fits
+		// largest number summary fit
 		const s32 kCap = 999;
 		const s32 kLead = 99;
 		const s32 kHold = 180;
@@ -80,7 +80,7 @@ namespace frames
 			Advantage kind;
 		};
 
-		// the first match wins
+		// first match win
 		const State kStates[] =
 		{
 			{ { ftCo_MS_KneeBend, ftCo_MS_KneeBend }, "JUMPSQUAT" },
@@ -221,7 +221,7 @@ namespace frames
 			if (fighter::flinching(target) && source >= 0 && source < hud::kPlayers && source != defender && fighter::find(source) != NULL)
 				return source;
 
-			// a shield hit carries no source
+			// shield hit carry no source
 			for (s32 i = 0; i < ARRAY_SIZE(g_slots); i++)
 			{
 				if (i == defender || !g_slots[i].moving)
@@ -253,7 +253,7 @@ namespace frames
 			exchange->kind = fighter::flinching(target) ? AdvantageHit : AdvantageShield;
 		}
 
-		// advantage is attacker frames over the target
+		// advantage attacker frames over target
 		void settle()
 		{
 			Exchange* exchange = &g_exchange;
@@ -341,7 +341,7 @@ namespace frames
 		return true;
 	}
 
-	// waits for the last slot
+	// wait for last slot
 	void update(s32 player)
 	{
 		Slot* slot = &g_slots[player];

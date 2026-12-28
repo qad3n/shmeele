@@ -1,4 +1,3 @@
-# black armor with a crimson cape
 character = "Roy"
 base = "Nr"
 name = "Obsidian"
@@ -43,7 +42,7 @@ textures = [46]
 art = false
 paint = true
 
-# collar on the stock icon
+# collar on stock icon
 [[swap]]
 from = "#296394"
 to = "#34343e"

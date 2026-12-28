@@ -19,7 +19,7 @@ namespace picker
 {
 	namespace
 	{
-		// vanilla name of a stage it never offers
+		// vanilla name of stage it never offer
 		const s32 kLocked = 0x25;
 		const s32 kTitle = 83;
 
@@ -104,7 +104,7 @@ namespace picker
 		{
 			label::free(data->title);
 
-			// the baked title returns after the exit anim
+			// baked title return after exit anim
 			if (data->covered && (data->state == MENU_STATE_EXIT_FROM || mn_804A04F0.cur_menu == MENU_KIND_RULES_STAGE))
 			{
 				lb_80011E24(panel, &title, kTitle, -1);

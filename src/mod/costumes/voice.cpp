@@ -34,7 +34,7 @@ namespace voice
 			BankPikachu = 24,
 			BankCount = 55,
 
-			// mirrors VOICES in tools/costumepack.py
+			// mirror VOICES in tools/costumepack.py
 			BankWolf = BankCount,
 			BankLucina,
 			BankDaisy,
@@ -50,16 +50,16 @@ namespace voice
 		// sound memory group of fighter and stage banks
 		const s32 kGroup = 2;
 
-		// banks that stay loaded all session
+		// banks stay loaded all session
 		const u64 kResident = 0x48000000000003ULL;
 
-		// sound id is bank times this plus sound
+		// sound id bank times plus sound
 		const s32 kStride = 10000;
 
 		// clip ids sit past every vanilla sound
 		const s32 kClips = 5000;
 
-		// mirrors VoiceFile in tools/costumepack.py
+		// mirror VoiceFile in tools/costumepack.py
 		const s32 kFirst = 0x1000;
 
 		// sample ids per clip file
@@ -79,11 +79,11 @@ namespace voice
 			u8 count;
 			const Range* ranges;
 
-			// ranges lead to clips in this file
+			// range lead to clips in file
 			const char* file;
 		};
 
-		// move sounds are the same in both banks
+		// move sound same in both banks
 		const Range kDrLuigi[] =
 		{
 			{ 3, 3, 68 },
@@ -92,7 +92,7 @@ namespace voice
 			{ 39, 101, 41 },
 		};
 
-		// matched by the moment ace plays them
+		// matched by moment ace play them
 		const Range kWolf[] =
 		{
 			{ 0, 0, 0 },
@@ -388,7 +388,7 @@ namespace voice
 
 	bool known(u8 voice) { return voice < BankEnd; }
 
-	// a voice that does not fit is dropped
+	// voice do not fit dropped
 	u64 banks(u64 wanted, u32 (*sizes)[2], int room)
 	{
 		u64 left = 0;
@@ -421,7 +421,7 @@ namespace voice
 		return g_loaded & ((1ULL << BankCount) - 1);
 	}
 
-	// clips stay for the results screen
+	// clips stay for results screen
 	int room(int room, const int* wanted, const int* states, u32 (*sizes)[2])
 	{
 		u64 banks = 0;
@@ -507,7 +507,7 @@ namespace voice
 		return range == NULL ? sfx : base(pair->voice) + range->to + sound - range->first;
 	}
 
-	// runs after the size pitch is picked
+	// run after size pitch picked
 	s32 mark(Fighter* fighter, s32 sfx)
 	{
 		const Pair* pair = find(fighter, sfx);
@@ -518,7 +518,7 @@ namespace voice
 		return sfx + kClips;
 	}
 
-	// restores sfx and returns its sample or zero
+	// restore sfx and returns sample or zero
 	u16 sample(int* sfx)
 	{
 		s32 sound = *sfx % kStride - kClips;

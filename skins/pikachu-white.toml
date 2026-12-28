@@ -4,7 +4,7 @@ name = "White"
 pack = "Pikachu - White"
 own_stock = true
 
-# measured from the portrait the pack came with
+# measured from portrait pack came with
 [parts]
 body = "#fff618"
 hat = "#e8e8ee"

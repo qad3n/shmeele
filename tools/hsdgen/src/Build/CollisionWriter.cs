@@ -60,7 +60,7 @@ namespace HsdGen.Build
 					throw new BuildException($"collision line uses vertex {end} of {vertexCount}");
 			}
 
-			// the game reads +4 as the previous line
+			// game read +4 as previous line
 			return new SBM_CollLine
 			{
 				VertexIndex1 = ends[0],
