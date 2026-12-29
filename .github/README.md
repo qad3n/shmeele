@@ -4,6 +4,19 @@ A Super Smash Bros. Melee mod I make for my friends and me. It adds skins, stage
 
 It is built on the [doldecomp/melee](https://github.com/doldecomp/melee) decompilation and runs offline in Dolphin. Slippi, netplay and Gecko codes are not supported.
 
+## Play
+
+It runs on Windows, macOS and Linux. You need [Dolphin](https://dolphin-emu.org/download), [Python 3.9 or newer](https://www.python.org/downloads) and your own NTSC 1.02 Melee disc.
+
+Unzip `meelemod.zip`, then:
+
+- **Windows**: double click `setup.bat`.
+- **macOS and Linux**: run `sh setup.sh` inside the folder.
+
+It finds Dolphin and your disc, installs the mod and adds "Melee Mod" to your Start menu, `~/Applications` or app menu. Your disc file is never changed. Run it again to update, or with `--uninstall` to remove it.
+
+For a phone or another device, `--iso MeleeMod.iso` writes a modded disc image to open in Dolphin there.
+
 ## Features
 
 - **Extra costumes**: picked with X/Y like the normal ones.
@@ -32,17 +45,7 @@ These work in VS modes and Training. The 1P modes play like vanilla, and your sa
 
 ## Stages
 
-- Cool Cool Mountain
-- Edo Town
-- Gerudo Valley
-- Hyrule Castle 64
-- Maple Treeway
-- Pumpkin Hill
-- Shifting Sand Land
-- Sky Ruins
-- Small Battlefield
-- Smashville
-- Yoshi's Forest
+Cool Cool Mountain, Edo Town, Gerudo Valley, Hyrule Castle 64, Maple Treeway, Pumpkin Hill, Shifting Sand Land, Sky Ruins, Small Battlefield, Smashville and Yoshi's Forest.
 
 ## New models
 
@@ -64,6 +67,9 @@ Extra costumes that play exactly like the character they are on.
 ## Skins
 
 105 colors. Metal and Gold are shiny metal, Cosmic is a moving starfield.
+
+<details>
+<summary>All skins</summary>
 
 - **Bowser**: Glacier, White, Yellow
 - **Captain Falcon**: Aqua, Blood Falcon, Phoenix, Yellow
@@ -92,18 +98,7 @@ Extra costumes that play exactly like the character they are on.
 - **Young Link**: Fairy, Lavender, Orange
 - **Zelda**: Black, Pink, Snow, Yellow, Zora
 
-## Play
-
-It runs on Windows, macOS and Linux. You need [Dolphin](https://dolphin-emu.org/download), [Python 3.9 or newer](https://www.python.org/downloads) and your own NTSC 1.02 Melee disc.
-
-Unzip `meelemod.zip`, then:
-
-- **Windows**: double click `setup.bat`.
-- **macOS and Linux**: run `sh setup.sh` inside the folder.
-
-It finds Dolphin and your disc, installs the mod and adds "Melee Mod" to your Start menu, `~/Applications` or app menu. Your disc file is never changed. Run it again to update, or with `--uninstall` to remove it.
-
-For a phone or another device, `--iso MeleeMod.iso` writes a modded disc image to open in Dolphin there.
+</details>
 
 ## Build
 
